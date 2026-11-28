@@ -10,9 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   ca-certificates curl unzip && \
   rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL 'https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz' \
+RUN curl -fsSL 'https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz' \
     -o /tmp/java.tar.gz && \
-  echo '005e57ee860978acfeeff1be2b30f770664fe2b941e9b803c61c76992086d107  /tmp/java.tar.gz' | sha256sum -c - && \
+  echo '760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  /tmp/java.tar.gz' | sha256sum -c - && \
   mkdir -p "$JAVA_HOME" && \
   tar -xzf /tmp/java.tar.gz -C "$JAVA_HOME" --strip-components=1 && \
   rm /tmp/java.tar.gz
