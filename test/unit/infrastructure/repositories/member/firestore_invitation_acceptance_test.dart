@@ -64,7 +64,10 @@ void main() {
         'member_account_registrations/user',
       ]),
     );
-    expect(store.rows['member_account_registrations/user'], isEmpty);
+    expect(store.rows['member_account_registrations/user'], {
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
     expect(store.commits, 1);
   });
   for (final path in [

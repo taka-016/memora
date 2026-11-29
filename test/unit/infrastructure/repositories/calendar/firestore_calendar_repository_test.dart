@@ -440,7 +440,15 @@ void main() {
     verifyInOrder([
       transaction.get(eventRef),
       transaction.get(labelRef),
-      transaction.update(labelRef, argThat(containsPair('eventCount', 2))),
+      transaction.update(
+        labelRef,
+        argThat(
+          allOf(
+            containsPair('eventCount', 2),
+            containsPair('updatedAt', FieldValue.serverTimestamp()),
+          ),
+        ),
+      ),
       transaction.update(eventRef, argThat(containsPair('title', '変更'))),
       transaction.set(extraRef, argThat(containsPair('title', '個別予定'))),
     ]);
@@ -469,7 +477,15 @@ void main() {
     verifyInOrder([
       transaction.get(eventRef),
       transaction.get(labelRef),
-      transaction.update(labelRef, argThat(containsPair('eventCount', 2))),
+      transaction.update(
+        labelRef,
+        argThat(
+          allOf(
+            containsPair('eventCount', 2),
+            containsPair('updatedAt', FieldValue.serverTimestamp()),
+          ),
+        ),
+      ),
       transaction.update(
         eventRef,
         argThat(containsPair('recurrenceRule', 'FREQ=DAILY;COUNT=2')),
@@ -703,15 +719,33 @@ void main() {
     ).called(1);
     verify(transaction.update(labelRef, argThat(containsPair('eventCount', 0))))
         .called(1);
-    verify(transaction.update(otherRef, argThat(containsPair('eventCount', 2))))
-        .called(1);
+    verify(
+      transaction.update(
+        otherRef,
+        argThat(
+          allOf(
+            containsPair('eventCount', 2),
+            containsPair('updatedAt', FieldValue.serverTimestamp()),
+          ),
+        ),
+      ),
+    ).called(1);
   });
 
   test('予定の新規保存は同じグループのラベルを検証し参照数と予定を同時に保存する', () async {
     final id = await events.saveCalendarEvent(event());
     expect(id, 'event');
-    verify(transaction.update(labelRef, argThat(containsPair('eventCount', 2))))
-        .called(1);
+    verify(
+      transaction.update(
+        labelRef,
+        argThat(
+          allOf(
+            containsPair('eventCount', 2),
+            containsPair('updatedAt', FieldValue.serverTimestamp()),
+          ),
+        ),
+      ),
+    ).called(1);
     final data =
         verify(transaction.set(eventRef, captureAny)).captured.single
             as Map<String, dynamic>;
@@ -781,8 +815,17 @@ void main() {
     );
     verify(transaction.update(labelRef, argThat(containsPair('eventCount', 0))))
         .called(1);
-    verify(transaction.update(otherRef, argThat(containsPair('eventCount', 2))))
-        .called(1);
+    verify(
+      transaction.update(
+        otherRef,
+        argThat(
+          allOf(
+            containsPair('eventCount', 2),
+            containsPair('updatedAt', FieldValue.serverTimestamp()),
+          ),
+        ),
+      ),
+    ).called(1);
     await events.deleteCalendarEvent('event', expectedVersion: 1);
     verify(transaction.delete(eventRef)).called(1);
     verify(transaction.update(labelRef, argThat(containsPair('eventCount', 0))))

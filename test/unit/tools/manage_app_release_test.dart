@@ -131,6 +131,21 @@ void main() {
     expect(commits, hasLength(3));
   });
 
+  test('設定と採番の作成時は共通日時を付け更新時は作成日時を変更しない', () async {
+    await client.allocateBuildNumber();
+    await client.allocateBuildNumber();
+    await client.setMaintenance(true);
+    await client.setMaintenance(false);
+    for (var index = 0; index < commits.length; index++) {
+      final transforms = commits[index]['writes'][0]['updateTransforms'];
+      expect(transforms, [
+        if (index.isEven)
+          {'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'},
+        {'fieldPath': 'updatedAt', 'setToServerValue': 'REQUEST_TIME'},
+      ]);
+    }
+  });
+
   test('競合が続く場合は有限回で終了する', () async {
     rejectedCommits = 10;
     await expectLater(

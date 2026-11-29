@@ -104,6 +104,12 @@ void main() {
   test('所属色だけの変更ではメンバー文書を更新しない', () async {
     store.rows['groups/g'] = {'version': 3, 'ownerId': 'self'};
     const before = GroupMember(groupId: 'g', memberId: 'self');
+    final created = Timestamp.fromDate(DateTime.utc(2026, 11, 1));
+    store.rows['group_members/g:self'] = {
+      'groupId': 'g',
+      'memberId': 'self',
+      'createdAt': created,
+    };
     await repo.updateGroup(
       Group(
         id: 'g',
@@ -115,6 +121,11 @@ void main() {
       ),
     );
     expect(store.rows['group_members/g:self']!['color'], '#FF0000');
+    expect(store.rows['group_members/g:self']!['createdAt'], created);
+    expect(
+      store.rows['group_members/g:self']!['updatedAt'],
+      FieldValue.serverTimestamp(),
+    );
     expect(store.rows['members/self']!['version'], 1);
   });
 
