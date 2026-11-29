@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 import 'package:memora/infrastructure/services/firestore_version_check.dart';
 import 'package:memora/infrastructure/services/calendar_event_content.dart';
@@ -79,6 +80,7 @@ class FirestoreCalendarEventRepository implements CalendarEventRepository {
       if (delta != 0) {
         transaction.update(_label(id), {
           'eventCount': (snapshots[id]!.data()!['eventCount'] as int) + delta,
+          ...FirestoreWriteMetadata.forUpdate(),
         });
       }
     }
@@ -130,6 +132,7 @@ class FirestoreCalendarEventRepository implements CalendarEventRepository {
         if (delta != 0) {
           transaction.update(_label(entry.key), {
             'eventCount': (entry.value.data()!['eventCount'] as int) + delta,
+            ...FirestoreWriteMetadata.forUpdate(),
           });
         }
       }
@@ -243,6 +246,7 @@ class FirestoreCalendarEventRepository implements CalendarEventRepository {
         if (delta != 0) {
           transaction.update(_label(id), {
             'eventCount': (snapshots[id]!.data()!['eventCount'] as int) + delta,
+            ...FirestoreWriteMetadata.forUpdate(),
           });
         }
       }

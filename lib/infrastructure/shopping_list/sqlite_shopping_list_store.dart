@@ -95,7 +95,7 @@ class SqliteShoppingListStore
   Stream<List<ShoppingListItemDto>> watchUnchecked(String groupId) => _database
       .customSelect(
         'SELECT * FROM $_table WHERE group_id = ? AND is_listed = 1 '
-        'ORDER BY name, id',
+        'ORDER BY updated_at, id',
         variables: [Variable(groupId)],
         readsFrom: {_database.shoppingListItems},
       )

@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 import 'package:memora/domain/entities/member/member.dart';
 import 'package:memora/infrastructure/services/firestore_version_check.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -31,11 +32,11 @@ class FirestoreMemberInvitationRepository
         );
         FirestoreVersionCheck.requireMatch(current.data(), invitation.version);
       }
-      transaction.set(registration, <String, dynamic>{});
+      transaction.set(registration, FirestoreWriteMetadata.forCreate());
       transaction.update(memberRef, {
         'accountId': member.accountId,
         'version': member.version! + 1,
-        'updatedAt': FieldValue.serverTimestamp(),
+        ...FirestoreWriteMetadata.forUpdate(),
       });
       for (final invitation in targets) {
         transaction.delete(

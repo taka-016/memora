@@ -12,7 +12,11 @@ void main() {
   tearDown(() => db.close());
 
   test('親の全項目を元のIDで退避先へ保存できる', () async {
+    final createdAt = DateTime.utc(2026, 11, 1).microsecondsSinceEpoch;
+    final updatedAt = DateTime.utc(2026, 11, 2).microsecondsSinceEpoch;
     final member = <String, Object?>{
+      'created_at': createdAt,
+      'updated_at': updatedAt,
       'id': 'member',
       'account_id': 'account',
       'owner_id': 'owner',
@@ -30,6 +34,8 @@ void main() {
       'phone_number': '09012345678',
     };
     final group = <String, Object?>{
+      'created_at': createdAt,
+      'updated_at': updatedAt,
       'id': 'group',
       'owner_id': 'owner',
       'name': '家族',

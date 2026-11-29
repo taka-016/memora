@@ -8,6 +8,36 @@ class Members extends Table with TableInfo<Members, SqliteMemberRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   Members(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -168,6 +198,8 @@ class Members extends Table with TableInfo<Members, SqliteMemberRow> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     accountId,
     ownerId,
@@ -196,6 +228,18 @@ class Members extends Table with TableInfo<Members, SqliteMemberRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -318,6 +362,14 @@ class Members extends Table with TableInfo<Members, SqliteMemberRow> {
   SqliteMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteMemberRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -393,6 +445,8 @@ class Members extends Table with TableInfo<Members, SqliteMemberRow> {
 }
 
 class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String? accountId;
   final String? ownerId;
@@ -409,6 +463,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   final String? email;
   final String? phoneNumber;
   const SqliteMemberRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     this.accountId,
     this.ownerId,
@@ -428,6 +484,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     if (!nullToAbsent || accountId != null) {
       map['account_id'] = Variable<String>(accountId);
@@ -474,6 +532,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
 
   MembersCompanion toCompanion(bool nullToAbsent) {
     return MembersCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       accountId: accountId == null && nullToAbsent
           ? const Value.absent()
@@ -522,6 +582,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteMemberRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       accountId: serializer.fromJson<String?>(json['account_id']),
       ownerId: serializer.fromJson<String?>(json['owner_id']),
@@ -547,6 +609,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'account_id': serializer.toJson<String?>(accountId),
       'owner_id': serializer.toJson<String?>(ownerId),
@@ -566,6 +630,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   }
 
   SqliteMemberRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     Value<String?> accountId = const Value.absent(),
     Value<String?> ownerId = const Value.absent(),
@@ -582,6 +648,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
     Value<String?> email = const Value.absent(),
     Value<String?> phoneNumber = const Value.absent(),
   }) => SqliteMemberRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     accountId: accountId.present ? accountId.value : this.accountId,
     ownerId: ownerId.present ? ownerId.value : this.ownerId,
@@ -608,6 +676,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   );
   SqliteMemberRow copyWithCompanion(MembersCompanion data) {
     return SqliteMemberRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
       ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
@@ -641,6 +711,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   @override
   String toString() {
     return (StringBuffer('SqliteMemberRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
           ..write('ownerId: $ownerId, ')
@@ -662,6 +734,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
 
   @override
   int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
     id,
     accountId,
     ownerId,
@@ -682,6 +756,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteMemberRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.accountId == this.accountId &&
           other.ownerId == this.ownerId &&
@@ -700,6 +776,8 @@ class SqliteMemberRow extends DataClass implements Insertable<SqliteMemberRow> {
 }
 
 class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String?> accountId;
   final Value<String?> ownerId;
@@ -717,6 +795,8 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
   final Value<String?> phoneNumber;
   final Value<int> rowid;
   const MembersCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.accountId = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -735,6 +815,8 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
     this.rowid = const Value.absent(),
   });
   MembersCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     this.accountId = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -754,6 +836,8 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
   }) : id = Value(id),
        displayName = Value(displayName);
   static Insertable<SqliteMemberRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? accountId,
     Expression<String>? ownerId,
@@ -772,6 +856,8 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (accountId != null) 'account_id': accountId,
       if (ownerId != null) 'owner_id': ownerId,
@@ -792,6 +878,8 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
   }
 
   MembersCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String?>? accountId,
     Value<String?>? ownerId,
@@ -810,6 +898,8 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
     Value<int>? rowid,
   }) {
     return MembersCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       accountId: accountId ?? this.accountId,
       ownerId: ownerId ?? this.ownerId,
@@ -832,6 +922,12 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -886,6 +982,8 @@ class MembersCompanion extends UpdateCompanion<SqliteMemberRow> {
   @override
   String toString() {
     return (StringBuffer('MembersCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
           ..write('ownerId: $ownerId, ')
@@ -912,6 +1010,36 @@ class Groups extends Table with TableInfo<Groups, SqliteGroupRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   Groups(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -973,6 +1101,8 @@ class Groups extends Table with TableInfo<Groups, SqliteGroupRow> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     ownerId,
     name,
@@ -992,6 +1122,18 @@ class Groups extends Table with TableInfo<Groups, SqliteGroupRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -1040,6 +1182,14 @@ class Groups extends Table with TableInfo<Groups, SqliteGroupRow> {
   SqliteGroupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteGroupRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1077,6 +1227,8 @@ class Groups extends Table with TableInfo<Groups, SqliteGroupRow> {
 }
 
 class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String ownerId;
   final String name;
@@ -1084,6 +1236,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   final String color;
   final String? textColor;
   const SqliteGroupRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.ownerId,
     required this.name,
@@ -1094,6 +1248,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['owner_id'] = Variable<String>(ownerId);
     map['name'] = Variable<String>(name);
@@ -1109,6 +1265,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
 
   GroupsCompanion toCompanion(bool nullToAbsent) {
     return GroupsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       ownerId: Value(ownerId),
       name: Value(name),
@@ -1126,6 +1284,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteGroupRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       ownerId: serializer.fromJson<String>(json['owner_id']),
       name: serializer.fromJson<String>(json['name']),
@@ -1138,6 +1298,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'owner_id': serializer.toJson<String>(ownerId),
       'name': serializer.toJson<String>(name),
@@ -1148,6 +1310,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   }
 
   SqliteGroupRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? ownerId,
     String? name,
@@ -1155,6 +1319,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
     String? color,
     Value<String?> textColor = const Value.absent(),
   }) => SqliteGroupRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     ownerId: ownerId ?? this.ownerId,
     name: name ?? this.name,
@@ -1164,6 +1330,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   );
   SqliteGroupRow copyWithCompanion(GroupsCompanion data) {
     return SqliteGroupRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
       name: data.name.present ? data.name.value : this.name,
@@ -1176,6 +1344,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   @override
   String toString() {
     return (StringBuffer('SqliteGroupRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('ownerId: $ownerId, ')
           ..write('name: $name, ')
@@ -1187,11 +1357,22 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, ownerId, name, memo, color, textColor);
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    id,
+    ownerId,
+    name,
+    memo,
+    color,
+    textColor,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteGroupRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.ownerId == this.ownerId &&
           other.name == this.name &&
@@ -1201,6 +1382,8 @@ class SqliteGroupRow extends DataClass implements Insertable<SqliteGroupRow> {
 }
 
 class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> ownerId;
   final Value<String> name;
@@ -1209,6 +1392,8 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
   final Value<String?> textColor;
   final Value<int> rowid;
   const GroupsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.ownerId = const Value.absent(),
     this.name = const Value.absent(),
@@ -1218,6 +1403,8 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
     this.rowid = const Value.absent(),
   });
   GroupsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String ownerId,
     required String name,
@@ -1229,6 +1416,8 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
        ownerId = Value(ownerId),
        name = Value(name);
   static Insertable<SqliteGroupRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? ownerId,
     Expression<String>? name,
@@ -1238,6 +1427,8 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (ownerId != null) 'owner_id': ownerId,
       if (name != null) 'name': name,
@@ -1249,6 +1440,8 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
   }
 
   GroupsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? ownerId,
     Value<String>? name,
@@ -1258,6 +1451,8 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
     Value<int>? rowid,
   }) {
     return GroupsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       ownerId: ownerId ?? this.ownerId,
       name: name ?? this.name,
@@ -1271,6 +1466,12 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -1298,6 +1499,8 @@ class GroupsCompanion extends UpdateCompanion<SqliteGroupRow> {
   @override
   String toString() {
     return (StringBuffer('GroupsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('ownerId: $ownerId, ')
           ..write('name: $name, ')
@@ -1316,6 +1519,36 @@ class GroupMembers extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   GroupMembers(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _groupIdMeta = const VerificationMeta(
     'groupId',
   );
@@ -1383,6 +1616,8 @@ class GroupMembers extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     groupId,
     memberId,
     isAdministrator,
@@ -1402,6 +1637,18 @@ class GroupMembers extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('group_id')) {
       context.handle(
         _groupIdMeta,
@@ -1458,6 +1705,14 @@ class GroupMembers extends Table
   SqliteGroupMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteGroupMemberRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       groupId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}group_id'],
@@ -1500,6 +1755,8 @@ class GroupMembers extends Table
 
 class SqliteGroupMemberRow extends DataClass
     implements Insertable<SqliteGroupMemberRow> {
+  final int createdAt;
+  final int updatedAt;
   final String groupId;
   final String memberId;
   final int isAdministrator;
@@ -1507,6 +1764,8 @@ class SqliteGroupMemberRow extends DataClass
   final String color;
   final String? textColor;
   const SqliteGroupMemberRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.groupId,
     required this.memberId,
     required this.isAdministrator,
@@ -1517,6 +1776,8 @@ class SqliteGroupMemberRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['group_id'] = Variable<String>(groupId);
     map['member_id'] = Variable<String>(memberId);
     map['is_administrator'] = Variable<int>(isAdministrator);
@@ -1530,6 +1791,8 @@ class SqliteGroupMemberRow extends DataClass
 
   GroupMembersCompanion toCompanion(bool nullToAbsent) {
     return GroupMembersCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       groupId: Value(groupId),
       memberId: Value(memberId),
       isAdministrator: Value(isAdministrator),
@@ -1547,6 +1810,8 @@ class SqliteGroupMemberRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteGroupMemberRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       groupId: serializer.fromJson<String>(json['group_id']),
       memberId: serializer.fromJson<String>(json['member_id']),
       isAdministrator: serializer.fromJson<int>(json['is_administrator']),
@@ -1559,6 +1824,8 @@ class SqliteGroupMemberRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'group_id': serializer.toJson<String>(groupId),
       'member_id': serializer.toJson<String>(memberId),
       'is_administrator': serializer.toJson<int>(isAdministrator),
@@ -1569,6 +1836,8 @@ class SqliteGroupMemberRow extends DataClass
   }
 
   SqliteGroupMemberRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? groupId,
     String? memberId,
     int? isAdministrator,
@@ -1576,6 +1845,8 @@ class SqliteGroupMemberRow extends DataClass
     String? color,
     Value<String?> textColor = const Value.absent(),
   }) => SqliteGroupMemberRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     groupId: groupId ?? this.groupId,
     memberId: memberId ?? this.memberId,
     isAdministrator: isAdministrator ?? this.isAdministrator,
@@ -1585,6 +1856,8 @@ class SqliteGroupMemberRow extends DataClass
   );
   SqliteGroupMemberRow copyWithCompanion(GroupMembersCompanion data) {
     return SqliteGroupMemberRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       memberId: data.memberId.present ? data.memberId.value : this.memberId,
       isAdministrator: data.isAdministrator.present
@@ -1601,6 +1874,8 @@ class SqliteGroupMemberRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteGroupMemberRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('groupId: $groupId, ')
           ..write('memberId: $memberId, ')
           ..write('isAdministrator: $isAdministrator, ')
@@ -1613,6 +1888,8 @@ class SqliteGroupMemberRow extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
     groupId,
     memberId,
     isAdministrator,
@@ -1624,6 +1901,8 @@ class SqliteGroupMemberRow extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteGroupMemberRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.groupId == this.groupId &&
           other.memberId == this.memberId &&
           other.isAdministrator == this.isAdministrator &&
@@ -1633,6 +1912,8 @@ class SqliteGroupMemberRow extends DataClass
 }
 
 class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> groupId;
   final Value<String> memberId;
   final Value<int> isAdministrator;
@@ -1641,6 +1922,8 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
   final Value<String?> textColor;
   final Value<int> rowid;
   const GroupMembersCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.groupId = const Value.absent(),
     this.memberId = const Value.absent(),
     this.isAdministrator = const Value.absent(),
@@ -1650,6 +1933,8 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
     this.rowid = const Value.absent(),
   });
   GroupMembersCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String groupId,
     required String memberId,
     required int isAdministrator,
@@ -1662,6 +1947,8 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
        isAdministrator = Value(isAdministrator),
        orderIndex = Value(orderIndex);
   static Insertable<SqliteGroupMemberRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? groupId,
     Expression<String>? memberId,
     Expression<int>? isAdministrator,
@@ -1671,6 +1958,8 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (groupId != null) 'group_id': groupId,
       if (memberId != null) 'member_id': memberId,
       if (isAdministrator != null) 'is_administrator': isAdministrator,
@@ -1682,6 +1971,8 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
   }
 
   GroupMembersCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? groupId,
     Value<String>? memberId,
     Value<int>? isAdministrator,
@@ -1691,6 +1982,8 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
     Value<int>? rowid,
   }) {
     return GroupMembersCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       groupId: groupId ?? this.groupId,
       memberId: memberId ?? this.memberId,
       isAdministrator: isAdministrator ?? this.isAdministrator,
@@ -1704,6 +1997,12 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (groupId.present) {
       map['group_id'] = Variable<String>(groupId.value);
     }
@@ -1731,6 +2030,8 @@ class GroupMembersCompanion extends UpdateCompanion<SqliteGroupMemberRow> {
   @override
   String toString() {
     return (StringBuffer('GroupMembersCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('groupId: $groupId, ')
           ..write('memberId: $memberId, ')
           ..write('isAdministrator: $isAdministrator, ')
@@ -1749,6 +2050,36 @@ class TripEntries extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   TripEntries(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -1820,6 +2151,8 @@ class TripEntries extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     groupId,
     year,
@@ -1840,6 +2173,18 @@ class TripEntries extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -1894,6 +2239,14 @@ class TripEntries extends Table
   SqliteTripEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteTripEntryRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1936,6 +2289,8 @@ class TripEntries extends Table
 
 class SqliteTripEntryRow extends DataClass
     implements Insertable<SqliteTripEntryRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final int year;
@@ -1944,6 +2299,8 @@ class SqliteTripEntryRow extends DataClass
   final int? endDate;
   final String? memo;
   const SqliteTripEntryRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.year,
@@ -1955,6 +2312,8 @@ class SqliteTripEntryRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['year'] = Variable<int>(year);
@@ -1975,6 +2334,8 @@ class SqliteTripEntryRow extends DataClass
 
   TripEntriesCompanion toCompanion(bool nullToAbsent) {
     return TripEntriesCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       year: Value(year),
@@ -1995,6 +2356,8 @@ class SqliteTripEntryRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteTripEntryRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       year: serializer.fromJson<int>(json['year']),
@@ -2008,6 +2371,8 @@ class SqliteTripEntryRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'year': serializer.toJson<int>(year),
@@ -2019,6 +2384,8 @@ class SqliteTripEntryRow extends DataClass
   }
 
   SqliteTripEntryRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     int? year,
@@ -2027,6 +2394,8 @@ class SqliteTripEntryRow extends DataClass
     Value<int?> endDate = const Value.absent(),
     Value<String?> memo = const Value.absent(),
   }) => SqliteTripEntryRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     year: year ?? this.year,
@@ -2037,6 +2406,8 @@ class SqliteTripEntryRow extends DataClass
   );
   SqliteTripEntryRow copyWithCompanion(TripEntriesCompanion data) {
     return SqliteTripEntryRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       year: data.year.present ? data.year.value : this.year,
@@ -2050,6 +2421,8 @@ class SqliteTripEntryRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteTripEntryRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('year: $year, ')
@@ -2062,12 +2435,23 @@ class SqliteTripEntryRow extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, groupId, year, name, startDate, endDate, memo);
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    id,
+    groupId,
+    year,
+    name,
+    startDate,
+    endDate,
+    memo,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteTripEntryRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.year == this.year &&
@@ -2078,6 +2462,8 @@ class SqliteTripEntryRow extends DataClass
 }
 
 class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<int> year;
@@ -2087,6 +2473,8 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
   final Value<String?> memo;
   final Value<int> rowid;
   const TripEntriesCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.year = const Value.absent(),
@@ -2097,6 +2485,8 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
     this.rowid = const Value.absent(),
   });
   TripEntriesCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required int year,
@@ -2109,6 +2499,8 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
        groupId = Value(groupId),
        year = Value(year);
   static Insertable<SqliteTripEntryRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<int>? year,
@@ -2119,6 +2511,8 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (year != null) 'year': year,
@@ -2131,6 +2525,8 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
   }
 
   TripEntriesCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<int>? year,
@@ -2141,6 +2537,8 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
     Value<int>? rowid,
   }) {
     return TripEntriesCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       year: year ?? this.year,
@@ -2155,6 +2553,12 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -2185,6 +2589,8 @@ class TripEntriesCompanion extends UpdateCompanion<SqliteTripEntryRow> {
   @override
   String toString() {
     return (StringBuffer('TripEntriesCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('year: $year, ')
@@ -2203,6 +2609,36 @@ class Tasks extends Table with TableInfo<Tasks, SqliteTaskRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   Tasks(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -2296,6 +2732,8 @@ class Tasks extends Table with TableInfo<Tasks, SqliteTaskRow> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     tripId,
     orderIndex,
@@ -2318,6 +2756,18 @@ class Tasks extends Table with TableInfo<Tasks, SqliteTaskRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -2401,6 +2851,14 @@ class Tasks extends Table with TableInfo<Tasks, SqliteTaskRow> {
   SqliteTaskRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteTaskRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -2455,6 +2913,8 @@ class Tasks extends Table with TableInfo<Tasks, SqliteTaskRow> {
 }
 
 class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String tripId;
   final int orderIndex;
@@ -2465,6 +2925,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   final String? memo;
   final String? assignedMemberId;
   const SqliteTaskRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.tripId,
     required this.orderIndex,
@@ -2478,6 +2940,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['trip_id'] = Variable<String>(tripId);
     map['order_index'] = Variable<int>(orderIndex);
@@ -2500,6 +2964,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
 
   TasksCompanion toCompanion(bool nullToAbsent) {
     return TasksCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       tripId: Value(tripId),
       orderIndex: Value(orderIndex),
@@ -2524,6 +2990,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteTaskRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       tripId: serializer.fromJson<String>(json['trip_id']),
       orderIndex: serializer.fromJson<int>(json['order_index']),
@@ -2541,6 +3009,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'trip_id': serializer.toJson<String>(tripId),
       'order_index': serializer.toJson<int>(orderIndex),
@@ -2554,6 +3024,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   }
 
   SqliteTaskRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? tripId,
     int? orderIndex,
@@ -2564,6 +3036,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
     Value<String?> memo = const Value.absent(),
     Value<String?> assignedMemberId = const Value.absent(),
   }) => SqliteTaskRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     tripId: tripId ?? this.tripId,
     orderIndex: orderIndex ?? this.orderIndex,
@@ -2578,6 +3052,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   );
   SqliteTaskRow copyWithCompanion(TasksCompanion data) {
     return SqliteTaskRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       tripId: data.tripId.present ? data.tripId.value : this.tripId,
       orderIndex: data.orderIndex.present
@@ -2601,6 +3077,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   @override
   String toString() {
     return (StringBuffer('SqliteTaskRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('tripId: $tripId, ')
           ..write('orderIndex: $orderIndex, ')
@@ -2616,6 +3094,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
 
   @override
   int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
     id,
     tripId,
     orderIndex,
@@ -2630,6 +3110,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteTaskRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.tripId == this.tripId &&
           other.orderIndex == this.orderIndex &&
@@ -2642,6 +3124,8 @@ class SqliteTaskRow extends DataClass implements Insertable<SqliteTaskRow> {
 }
 
 class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> tripId;
   final Value<int> orderIndex;
@@ -2653,6 +3137,8 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
   final Value<String?> assignedMemberId;
   final Value<int> rowid;
   const TasksCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.tripId = const Value.absent(),
     this.orderIndex = const Value.absent(),
@@ -2665,6 +3151,8 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String tripId,
     required int orderIndex,
@@ -2681,6 +3169,8 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
        name = Value(name),
        isCompleted = Value(isCompleted);
   static Insertable<SqliteTaskRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? tripId,
     Expression<int>? orderIndex,
@@ -2693,6 +3183,8 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (tripId != null) 'trip_id': tripId,
       if (orderIndex != null) 'order_index': orderIndex,
@@ -2707,6 +3199,8 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
   }
 
   TasksCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? tripId,
     Value<int>? orderIndex,
@@ -2719,6 +3213,8 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
     Value<int>? rowid,
   }) {
     return TasksCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       tripId: tripId ?? this.tripId,
       orderIndex: orderIndex ?? this.orderIndex,
@@ -2735,6 +3231,12 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -2771,6 +3273,8 @@ class TasksCompanion extends UpdateCompanion<SqliteTaskRow> {
   @override
   String toString() {
     return (StringBuffer('TasksCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('tripId: $tripId, ')
           ..write('orderIndex: $orderIndex, ')
@@ -2792,6 +3296,36 @@ class ItineraryItems extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   ItineraryItems(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -2852,6 +3386,8 @@ class ItineraryItems extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     tripId,
     name,
@@ -2871,6 +3407,18 @@ class ItineraryItems extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -2925,6 +3473,14 @@ class ItineraryItems extends Table
   SqliteItineraryItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteItineraryItemRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -2963,6 +3519,8 @@ class ItineraryItems extends Table
 
 class SqliteItineraryItemRow extends DataClass
     implements Insertable<SqliteItineraryItemRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String tripId;
   final String name;
@@ -2970,6 +3528,8 @@ class SqliteItineraryItemRow extends DataClass
   final int? endDateTime;
   final String? memo;
   const SqliteItineraryItemRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.tripId,
     required this.name,
@@ -2980,6 +3540,8 @@ class SqliteItineraryItemRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['trip_id'] = Variable<String>(tripId);
     map['name'] = Variable<String>(name);
@@ -2997,6 +3559,8 @@ class SqliteItineraryItemRow extends DataClass
 
   ItineraryItemsCompanion toCompanion(bool nullToAbsent) {
     return ItineraryItemsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       tripId: Value(tripId),
       name: Value(name),
@@ -3016,6 +3580,8 @@ class SqliteItineraryItemRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteItineraryItemRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       tripId: serializer.fromJson<String>(json['trip_id']),
       name: serializer.fromJson<String>(json['name']),
@@ -3028,6 +3594,8 @@ class SqliteItineraryItemRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'trip_id': serializer.toJson<String>(tripId),
       'name': serializer.toJson<String>(name),
@@ -3038,6 +3606,8 @@ class SqliteItineraryItemRow extends DataClass
   }
 
   SqliteItineraryItemRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? tripId,
     String? name,
@@ -3045,6 +3615,8 @@ class SqliteItineraryItemRow extends DataClass
     Value<int?> endDateTime = const Value.absent(),
     Value<String?> memo = const Value.absent(),
   }) => SqliteItineraryItemRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     tripId: tripId ?? this.tripId,
     name: name ?? this.name,
@@ -3056,6 +3628,8 @@ class SqliteItineraryItemRow extends DataClass
   );
   SqliteItineraryItemRow copyWithCompanion(ItineraryItemsCompanion data) {
     return SqliteItineraryItemRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       tripId: data.tripId.present ? data.tripId.value : this.tripId,
       name: data.name.present ? data.name.value : this.name,
@@ -3072,6 +3646,8 @@ class SqliteItineraryItemRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteItineraryItemRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('tripId: $tripId, ')
           ..write('name: $name, ')
@@ -3083,12 +3659,22 @@ class SqliteItineraryItemRow extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, tripId, name, startDateTime, endDateTime, memo);
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    id,
+    tripId,
+    name,
+    startDateTime,
+    endDateTime,
+    memo,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteItineraryItemRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.tripId == this.tripId &&
           other.name == this.name &&
@@ -3098,6 +3684,8 @@ class SqliteItineraryItemRow extends DataClass
 }
 
 class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> tripId;
   final Value<String> name;
@@ -3106,6 +3694,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
   final Value<String?> memo;
   final Value<int> rowid;
   const ItineraryItemsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.tripId = const Value.absent(),
     this.name = const Value.absent(),
@@ -3115,6 +3705,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
     this.rowid = const Value.absent(),
   });
   ItineraryItemsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String tripId,
     required String name,
@@ -3126,6 +3718,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
        tripId = Value(tripId),
        name = Value(name);
   static Insertable<SqliteItineraryItemRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? tripId,
     Expression<String>? name,
@@ -3135,6 +3729,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (tripId != null) 'trip_id': tripId,
       if (name != null) 'name': name,
@@ -3146,6 +3742,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
   }
 
   ItineraryItemsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? tripId,
     Value<String>? name,
@@ -3155,6 +3753,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
     Value<int>? rowid,
   }) {
     return ItineraryItemsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       tripId: tripId ?? this.tripId,
       name: name ?? this.name,
@@ -3168,6 +3768,12 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -3195,6 +3801,8 @@ class ItineraryItemsCompanion extends UpdateCompanion<SqliteItineraryItemRow> {
   @override
   String toString() {
     return (StringBuffer('ItineraryItemsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('tripId: $tripId, ')
           ..write('name: $name, ')
@@ -3213,6 +3821,36 @@ class MemberEvents extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   MemberEvents(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -3263,7 +3901,15 @@ class MemberEvents extends Table
     $customConstraints: 'NOT NULL',
   );
   @override
-  List<GeneratedColumn> get $columns => [id, groupId, memberId, year, memo];
+  List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
+    id,
+    groupId,
+    memberId,
+    year,
+    memo,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3276,6 +3922,18 @@ class MemberEvents extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -3326,6 +3984,14 @@ class MemberEvents extends Table
   SqliteMemberEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteMemberEventRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -3364,12 +4030,16 @@ class MemberEvents extends Table
 
 class SqliteMemberEventRow extends DataClass
     implements Insertable<SqliteMemberEventRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final String memberId;
   final int year;
   final String memo;
   const SqliteMemberEventRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.memberId,
@@ -3379,6 +4049,8 @@ class SqliteMemberEventRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['member_id'] = Variable<String>(memberId);
@@ -3389,6 +4061,8 @@ class SqliteMemberEventRow extends DataClass
 
   MemberEventsCompanion toCompanion(bool nullToAbsent) {
     return MemberEventsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       memberId: Value(memberId),
@@ -3403,6 +4077,8 @@ class SqliteMemberEventRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteMemberEventRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       memberId: serializer.fromJson<String>(json['member_id']),
@@ -3414,6 +4090,8 @@ class SqliteMemberEventRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'member_id': serializer.toJson<String>(memberId),
@@ -3423,12 +4101,16 @@ class SqliteMemberEventRow extends DataClass
   }
 
   SqliteMemberEventRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     String? memberId,
     int? year,
     String? memo,
   }) => SqliteMemberEventRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     memberId: memberId ?? this.memberId,
@@ -3437,6 +4119,8 @@ class SqliteMemberEventRow extends DataClass
   );
   SqliteMemberEventRow copyWithCompanion(MemberEventsCompanion data) {
     return SqliteMemberEventRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       memberId: data.memberId.present ? data.memberId.value : this.memberId,
@@ -3448,6 +4132,8 @@ class SqliteMemberEventRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteMemberEventRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('memberId: $memberId, ')
@@ -3458,11 +4144,14 @@ class SqliteMemberEventRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, groupId, memberId, year, memo);
+  int get hashCode =>
+      Object.hash(createdAt, updatedAt, id, groupId, memberId, year, memo);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteMemberEventRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.memberId == this.memberId &&
@@ -3471,6 +4160,8 @@ class SqliteMemberEventRow extends DataClass
 }
 
 class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<String> memberId;
@@ -3478,6 +4169,8 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
   final Value<String> memo;
   final Value<int> rowid;
   const MemberEventsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.memberId = const Value.absent(),
@@ -3486,6 +4179,8 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
     this.rowid = const Value.absent(),
   });
   MemberEventsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required String memberId,
@@ -3498,6 +4193,8 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
        year = Value(year),
        memo = Value(memo);
   static Insertable<SqliteMemberEventRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<String>? memberId,
@@ -3506,6 +4203,8 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (memberId != null) 'member_id': memberId,
@@ -3516,6 +4215,8 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
   }
 
   MemberEventsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<String>? memberId,
@@ -3524,6 +4225,8 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
     Value<int>? rowid,
   }) {
     return MemberEventsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       memberId: memberId ?? this.memberId,
@@ -3536,6 +4239,12 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -3560,6 +4269,8 @@ class MemberEventsCompanion extends UpdateCompanion<SqliteMemberEventRow> {
   @override
   String toString() {
     return (StringBuffer('MemberEventsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('memberId: $memberId, ')
@@ -3577,6 +4288,36 @@ class GroupEvents extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   GroupEvents(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -3616,7 +4357,14 @@ class GroupEvents extends Table
     $customConstraints: 'NOT NULL',
   );
   @override
-  List<GeneratedColumn> get $columns => [id, groupId, year, memo];
+  List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
+    id,
+    groupId,
+    year,
+    memo,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3629,6 +4377,18 @@ class GroupEvents extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -3667,6 +4427,14 @@ class GroupEvents extends Table
   SqliteGroupEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteGroupEventRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -3697,11 +4465,15 @@ class GroupEvents extends Table
 
 class SqliteGroupEventRow extends DataClass
     implements Insertable<SqliteGroupEventRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final int year;
   final String memo;
   const SqliteGroupEventRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.year,
@@ -3710,6 +4482,8 @@ class SqliteGroupEventRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['year'] = Variable<int>(year);
@@ -3719,6 +4493,8 @@ class SqliteGroupEventRow extends DataClass
 
   GroupEventsCompanion toCompanion(bool nullToAbsent) {
     return GroupEventsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       year: Value(year),
@@ -3732,6 +4508,8 @@ class SqliteGroupEventRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteGroupEventRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       year: serializer.fromJson<int>(json['year']),
@@ -3742,6 +4520,8 @@ class SqliteGroupEventRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'year': serializer.toJson<int>(year),
@@ -3750,11 +4530,15 @@ class SqliteGroupEventRow extends DataClass
   }
 
   SqliteGroupEventRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     int? year,
     String? memo,
   }) => SqliteGroupEventRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     year: year ?? this.year,
@@ -3762,6 +4546,8 @@ class SqliteGroupEventRow extends DataClass
   );
   SqliteGroupEventRow copyWithCompanion(GroupEventsCompanion data) {
     return SqliteGroupEventRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       year: data.year.present ? data.year.value : this.year,
@@ -3772,6 +4558,8 @@ class SqliteGroupEventRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteGroupEventRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('year: $year, ')
@@ -3781,11 +4569,14 @@ class SqliteGroupEventRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, groupId, year, memo);
+  int get hashCode =>
+      Object.hash(createdAt, updatedAt, id, groupId, year, memo);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteGroupEventRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.year == this.year &&
@@ -3793,12 +4584,16 @@ class SqliteGroupEventRow extends DataClass
 }
 
 class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<int> year;
   final Value<String> memo;
   final Value<int> rowid;
   const GroupEventsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.year = const Value.absent(),
@@ -3806,6 +4601,8 @@ class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
     this.rowid = const Value.absent(),
   });
   GroupEventsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required int year,
@@ -3816,6 +4613,8 @@ class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
        year = Value(year),
        memo = Value(memo);
   static Insertable<SqliteGroupEventRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<int>? year,
@@ -3823,6 +4622,8 @@ class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (year != null) 'year': year,
@@ -3832,6 +4633,8 @@ class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
   }
 
   GroupEventsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<int>? year,
@@ -3839,6 +4642,8 @@ class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
     Value<int>? rowid,
   }) {
     return GroupEventsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       year: year ?? this.year,
@@ -3850,6 +4655,12 @@ class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -3871,6 +4682,8 @@ class GroupEventsCompanion extends UpdateCompanion<SqliteGroupEventRow> {
   @override
   String toString() {
     return (StringBuffer('GroupEventsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('year: $year, ')
@@ -3887,6 +4700,36 @@ class DvcPointContracts extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   DvcPointContracts(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -3962,6 +4805,8 @@ class DvcPointContracts extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     groupId,
     contractName,
@@ -3982,6 +4827,18 @@ class DvcPointContracts extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -4062,6 +4919,14 @@ class DvcPointContracts extends Table
   }) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteDvcPointContractRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -4104,6 +4969,8 @@ class DvcPointContracts extends Table
 
 class SqliteDvcPointContractRow extends DataClass
     implements Insertable<SqliteDvcPointContractRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final String contractName;
@@ -4112,6 +4979,8 @@ class SqliteDvcPointContractRow extends DataClass
   final int useYearStartMonth;
   final int annualPoint;
   const SqliteDvcPointContractRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.contractName,
@@ -4123,6 +4992,8 @@ class SqliteDvcPointContractRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['contract_name'] = Variable<String>(contractName);
@@ -4135,6 +5006,8 @@ class SqliteDvcPointContractRow extends DataClass
 
   DvcPointContractsCompanion toCompanion(bool nullToAbsent) {
     return DvcPointContractsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       contractName: Value(contractName),
@@ -4151,6 +5024,8 @@ class SqliteDvcPointContractRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteDvcPointContractRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       contractName: serializer.fromJson<String>(json['contract_name']),
@@ -4168,6 +5043,8 @@ class SqliteDvcPointContractRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'contract_name': serializer.toJson<String>(contractName),
@@ -4181,6 +5058,8 @@ class SqliteDvcPointContractRow extends DataClass
   }
 
   SqliteDvcPointContractRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     String? contractName,
@@ -4189,6 +5068,8 @@ class SqliteDvcPointContractRow extends DataClass
     int? useYearStartMonth,
     int? annualPoint,
   }) => SqliteDvcPointContractRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     contractName: contractName ?? this.contractName,
@@ -4200,6 +5081,8 @@ class SqliteDvcPointContractRow extends DataClass
   );
   SqliteDvcPointContractRow copyWithCompanion(DvcPointContractsCompanion data) {
     return SqliteDvcPointContractRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       contractName: data.contractName.present
@@ -4223,6 +5106,8 @@ class SqliteDvcPointContractRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteDvcPointContractRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('contractName: $contractName, ')
@@ -4236,6 +5121,8 @@ class SqliteDvcPointContractRow extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
     id,
     groupId,
     contractName,
@@ -4248,6 +5135,8 @@ class SqliteDvcPointContractRow extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteDvcPointContractRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.contractName == this.contractName &&
@@ -4259,6 +5148,8 @@ class SqliteDvcPointContractRow extends DataClass
 
 class DvcPointContractsCompanion
     extends UpdateCompanion<SqliteDvcPointContractRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<String> contractName;
@@ -4268,6 +5159,8 @@ class DvcPointContractsCompanion
   final Value<int> annualPoint;
   final Value<int> rowid;
   const DvcPointContractsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.contractName = const Value.absent(),
@@ -4278,6 +5171,8 @@ class DvcPointContractsCompanion
     this.rowid = const Value.absent(),
   });
   DvcPointContractsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required String contractName,
@@ -4294,6 +5189,8 @@ class DvcPointContractsCompanion
        useYearStartMonth = Value(useYearStartMonth),
        annualPoint = Value(annualPoint);
   static Insertable<SqliteDvcPointContractRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<String>? contractName,
@@ -4304,6 +5201,8 @@ class DvcPointContractsCompanion
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (contractName != null) 'contract_name': contractName,
@@ -4318,6 +5217,8 @@ class DvcPointContractsCompanion
   }
 
   DvcPointContractsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<String>? contractName,
@@ -4328,6 +5229,8 @@ class DvcPointContractsCompanion
     Value<int>? rowid,
   }) {
     return DvcPointContractsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       contractName: contractName ?? this.contractName,
@@ -4343,6 +5246,12 @@ class DvcPointContractsCompanion
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -4377,6 +5286,8 @@ class DvcPointContractsCompanion
   @override
   String toString() {
     return (StringBuffer('DvcPointContractsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('contractName: $contractName, ')
@@ -4396,6 +5307,36 @@ class DvcLimitedPoints extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   DvcLimitedPoints(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -4470,6 +5411,8 @@ class DvcLimitedPoints extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     groupId,
     contractId,
@@ -4490,6 +5433,18 @@ class DvcLimitedPoints extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -4559,6 +5514,14 @@ class DvcLimitedPoints extends Table
   }) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteDvcLimitedPointRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -4601,6 +5564,8 @@ class DvcLimitedPoints extends Table
 
 class SqliteDvcLimitedPointRow extends DataClass
     implements Insertable<SqliteDvcLimitedPointRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final String contractId;
@@ -4609,6 +5574,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   final int point;
   final String? memo;
   const SqliteDvcLimitedPointRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.contractId,
@@ -4620,6 +5587,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['contract_id'] = Variable<String>(contractId);
@@ -4634,6 +5603,8 @@ class SqliteDvcLimitedPointRow extends DataClass
 
   DvcLimitedPointsCompanion toCompanion(bool nullToAbsent) {
     return DvcLimitedPointsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       contractId: Value(contractId),
@@ -4650,6 +5621,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteDvcLimitedPointRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       contractId: serializer.fromJson<String>(json['contract_id']),
@@ -4663,6 +5636,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'contract_id': serializer.toJson<String>(contractId),
@@ -4674,6 +5649,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   }
 
   SqliteDvcLimitedPointRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     String? contractId,
@@ -4682,6 +5659,8 @@ class SqliteDvcLimitedPointRow extends DataClass
     int? point,
     Value<String?> memo = const Value.absent(),
   }) => SqliteDvcLimitedPointRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     contractId: contractId ?? this.contractId,
@@ -4692,6 +5671,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   );
   SqliteDvcLimitedPointRow copyWithCompanion(DvcLimitedPointsCompanion data) {
     return SqliteDvcLimitedPointRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       contractId: data.contractId.present
@@ -4711,6 +5692,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteDvcLimitedPointRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('contractId: $contractId, ')
@@ -4724,6 +5707,8 @@ class SqliteDvcLimitedPointRow extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
     id,
     groupId,
     contractId,
@@ -4736,6 +5721,8 @@ class SqliteDvcLimitedPointRow extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteDvcLimitedPointRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.contractId == this.contractId &&
@@ -4747,6 +5734,8 @@ class SqliteDvcLimitedPointRow extends DataClass
 
 class DvcLimitedPointsCompanion
     extends UpdateCompanion<SqliteDvcLimitedPointRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<String> contractId;
@@ -4756,6 +5745,8 @@ class DvcLimitedPointsCompanion
   final Value<String?> memo;
   final Value<int> rowid;
   const DvcLimitedPointsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.contractId = const Value.absent(),
@@ -4766,6 +5757,8 @@ class DvcLimitedPointsCompanion
     this.rowid = const Value.absent(),
   });
   DvcLimitedPointsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required String contractId,
@@ -4781,6 +5774,8 @@ class DvcLimitedPointsCompanion
        endYearMonth = Value(endYearMonth),
        point = Value(point);
   static Insertable<SqliteDvcLimitedPointRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<String>? contractId,
@@ -4791,6 +5786,8 @@ class DvcLimitedPointsCompanion
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (contractId != null) 'contract_id': contractId,
@@ -4803,6 +5800,8 @@ class DvcLimitedPointsCompanion
   }
 
   DvcLimitedPointsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<String>? contractId,
@@ -4813,6 +5812,8 @@ class DvcLimitedPointsCompanion
     Value<int>? rowid,
   }) {
     return DvcLimitedPointsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       contractId: contractId ?? this.contractId,
@@ -4827,6 +5828,12 @@ class DvcLimitedPointsCompanion
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -4857,6 +5864,8 @@ class DvcLimitedPointsCompanion
   @override
   String toString() {
     return (StringBuffer('DvcLimitedPointsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('contractId: $contractId, ')
@@ -4876,6 +5885,36 @@ class DvcPointUsages extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   DvcPointUsages(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -4941,6 +5980,8 @@ class DvcPointUsages extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     groupId,
     contractId,
@@ -4960,6 +6001,18 @@ class DvcPointUsages extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -5015,6 +6068,14 @@ class DvcPointUsages extends Table
   SqliteDvcPointUsageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteDvcPointUsageRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -5053,6 +6114,8 @@ class DvcPointUsages extends Table
 
 class SqliteDvcPointUsageRow extends DataClass
     implements Insertable<SqliteDvcPointUsageRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final String contractId;
@@ -5060,6 +6123,8 @@ class SqliteDvcPointUsageRow extends DataClass
   final int usedPoint;
   final String? memo;
   const SqliteDvcPointUsageRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.contractId,
@@ -5070,6 +6135,8 @@ class SqliteDvcPointUsageRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['contract_id'] = Variable<String>(contractId);
@@ -5083,6 +6150,8 @@ class SqliteDvcPointUsageRow extends DataClass
 
   DvcPointUsagesCompanion toCompanion(bool nullToAbsent) {
     return DvcPointUsagesCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       contractId: Value(contractId),
@@ -5098,6 +6167,8 @@ class SqliteDvcPointUsageRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteDvcPointUsageRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       contractId: serializer.fromJson<String>(json['contract_id']),
@@ -5110,6 +6181,8 @@ class SqliteDvcPointUsageRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'contract_id': serializer.toJson<String>(contractId),
@@ -5120,6 +6193,8 @@ class SqliteDvcPointUsageRow extends DataClass
   }
 
   SqliteDvcPointUsageRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     String? contractId,
@@ -5127,6 +6202,8 @@ class SqliteDvcPointUsageRow extends DataClass
     int? usedPoint,
     Value<String?> memo = const Value.absent(),
   }) => SqliteDvcPointUsageRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     contractId: contractId ?? this.contractId,
@@ -5136,6 +6213,8 @@ class SqliteDvcPointUsageRow extends DataClass
   );
   SqliteDvcPointUsageRow copyWithCompanion(DvcPointUsagesCompanion data) {
     return SqliteDvcPointUsageRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       contractId: data.contractId.present
@@ -5152,6 +6231,8 @@ class SqliteDvcPointUsageRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteDvcPointUsageRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('contractId: $contractId, ')
@@ -5163,12 +6244,22 @@ class SqliteDvcPointUsageRow extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, groupId, contractId, usageYearMonth, usedPoint, memo);
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    id,
+    groupId,
+    contractId,
+    usageYearMonth,
+    usedPoint,
+    memo,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteDvcPointUsageRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.contractId == this.contractId &&
@@ -5178,6 +6269,8 @@ class SqliteDvcPointUsageRow extends DataClass
 }
 
 class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<String> contractId;
@@ -5186,6 +6279,8 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
   final Value<String?> memo;
   final Value<int> rowid;
   const DvcPointUsagesCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.contractId = const Value.absent(),
@@ -5195,6 +6290,8 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
     this.rowid = const Value.absent(),
   });
   DvcPointUsagesCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required String contractId,
@@ -5208,6 +6305,8 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
        usageYearMonth = Value(usageYearMonth),
        usedPoint = Value(usedPoint);
   static Insertable<SqliteDvcPointUsageRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<String>? contractId,
@@ -5217,6 +6316,8 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (contractId != null) 'contract_id': contractId,
@@ -5228,6 +6329,8 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
   }
 
   DvcPointUsagesCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<String>? contractId,
@@ -5237,6 +6340,8 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
     Value<int>? rowid,
   }) {
     return DvcPointUsagesCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       contractId: contractId ?? this.contractId,
@@ -5250,6 +6355,12 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -5277,6 +6388,8 @@ class DvcPointUsagesCompanion extends UpdateCompanion<SqliteDvcPointUsageRow> {
   @override
   String toString() {
     return (StringBuffer('DvcPointUsagesCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('contractId: $contractId, ')
@@ -5295,6 +6408,36 @@ class CalendarLabels extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   CalendarLabels(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -5359,6 +6502,8 @@ class CalendarLabels extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     groupId,
     name,
@@ -5378,6 +6523,18 @@ class CalendarLabels extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -5432,6 +6589,14 @@ class CalendarLabels extends Table
   SqliteCalendarLabelRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteCalendarLabelRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -5472,6 +6637,8 @@ class CalendarLabels extends Table
 
 class SqliteCalendarLabelRow extends DataClass
     implements Insertable<SqliteCalendarLabelRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final String name;
@@ -5479,6 +6646,8 @@ class SqliteCalendarLabelRow extends DataClass
   final String textColor;
   final int sortOrder;
   const SqliteCalendarLabelRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.name,
@@ -5489,6 +6658,8 @@ class SqliteCalendarLabelRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['name'] = Variable<String>(name);
@@ -5500,6 +6671,8 @@ class SqliteCalendarLabelRow extends DataClass
 
   CalendarLabelsCompanion toCompanion(bool nullToAbsent) {
     return CalendarLabelsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       name: Value(name),
@@ -5515,6 +6688,8 @@ class SqliteCalendarLabelRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteCalendarLabelRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       name: serializer.fromJson<String>(json['name']),
@@ -5527,6 +6702,8 @@ class SqliteCalendarLabelRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'name': serializer.toJson<String>(name),
@@ -5537,6 +6714,8 @@ class SqliteCalendarLabelRow extends DataClass
   }
 
   SqliteCalendarLabelRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     String? name,
@@ -5544,6 +6723,8 @@ class SqliteCalendarLabelRow extends DataClass
     String? textColor,
     int? sortOrder,
   }) => SqliteCalendarLabelRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     name: name ?? this.name,
@@ -5553,6 +6734,8 @@ class SqliteCalendarLabelRow extends DataClass
   );
   SqliteCalendarLabelRow copyWithCompanion(CalendarLabelsCompanion data) {
     return SqliteCalendarLabelRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       name: data.name.present ? data.name.value : this.name,
@@ -5565,6 +6748,8 @@ class SqliteCalendarLabelRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteCalendarLabelRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('name: $name, ')
@@ -5576,12 +6761,22 @@ class SqliteCalendarLabelRow extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, groupId, name, color, textColor, sortOrder);
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    id,
+    groupId,
+    name,
+    color,
+    textColor,
+    sortOrder,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteCalendarLabelRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.name == this.name &&
@@ -5591,6 +6786,8 @@ class SqliteCalendarLabelRow extends DataClass
 }
 
 class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<String> name;
@@ -5599,6 +6796,8 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
   final Value<int> sortOrder;
   final Value<int> rowid;
   const CalendarLabelsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.name = const Value.absent(),
@@ -5608,6 +6807,8 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
     this.rowid = const Value.absent(),
   });
   CalendarLabelsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required String name,
@@ -5620,6 +6821,8 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
        name = Value(name),
        color = Value(color);
   static Insertable<SqliteCalendarLabelRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<String>? name,
@@ -5629,6 +6832,8 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (name != null) 'name': name,
@@ -5640,6 +6845,8 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
   }
 
   CalendarLabelsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<String>? name,
@@ -5649,6 +6856,8 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
     Value<int>? rowid,
   }) {
     return CalendarLabelsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       name: name ?? this.name,
@@ -5662,6 +6871,12 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -5689,6 +6904,8 @@ class CalendarLabelsCompanion extends UpdateCompanion<SqliteCalendarLabelRow> {
   @override
   String toString() {
     return (StringBuffer('CalendarLabelsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('name: $name, ')
@@ -5707,6 +6924,36 @@ class CalendarEvents extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   CalendarEvents(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _notificationMinutesBeforeMeta =
       const VerificationMeta('notificationMinutesBefore');
   late final GeneratedColumn<String> notificationMinutesBefore =
@@ -5914,6 +7161,8 @@ class CalendarEvents extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     notificationMinutesBefore,
     id,
     groupId,
@@ -5946,6 +7195,18 @@ class CalendarEvents extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('notification_minutes_before')) {
       context.handle(
         _notificationMinutesBeforeMeta,
@@ -6105,6 +7366,14 @@ class CalendarEvents extends Table
   SqliteCalendarEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteCalendarEventRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       notificationMinutesBefore: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notification_minutes_before'],
@@ -6203,6 +7472,8 @@ class CalendarEvents extends Table
 
 class SqliteCalendarEventRow extends DataClass
     implements Insertable<SqliteCalendarEventRow> {
+  final int createdAt;
+  final int updatedAt;
   final String notificationMinutesBefore;
   final String id;
   final String groupId;
@@ -6223,6 +7494,8 @@ class SqliteCalendarEventRow extends DataClass
   final String overridesFingerprint;
   final String? timeZone;
   const SqliteCalendarEventRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.notificationMinutesBefore,
     required this.id,
     required this.groupId,
@@ -6246,6 +7519,8 @@ class SqliteCalendarEventRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['notification_minutes_before'] = Variable<String>(
       notificationMinutesBefore,
     );
@@ -6286,6 +7561,8 @@ class SqliteCalendarEventRow extends DataClass
 
   CalendarEventsCompanion toCompanion(bool nullToAbsent) {
     return CalendarEventsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       notificationMinutesBefore: Value(notificationMinutesBefore),
       id: Value(id),
       groupId: Value(groupId),
@@ -6328,6 +7605,8 @@ class SqliteCalendarEventRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteCalendarEventRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       notificationMinutesBefore: serializer.fromJson<String>(
         json['notification_minutes_before'],
       ),
@@ -6359,6 +7638,8 @@ class SqliteCalendarEventRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'notification_minutes_before': serializer.toJson<String>(
         notificationMinutesBefore,
       ),
@@ -6386,6 +7667,8 @@ class SqliteCalendarEventRow extends DataClass
   }
 
   SqliteCalendarEventRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? notificationMinutesBefore,
     String? id,
     String? groupId,
@@ -6406,6 +7689,8 @@ class SqliteCalendarEventRow extends DataClass
     String? overridesFingerprint,
     Value<String?> timeZone = const Value.absent(),
   }) => SqliteCalendarEventRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     notificationMinutesBefore:
         notificationMinutesBefore ?? this.notificationMinutesBefore,
     id: id ?? this.id,
@@ -6433,6 +7718,8 @@ class SqliteCalendarEventRow extends DataClass
   );
   SqliteCalendarEventRow copyWithCompanion(CalendarEventsCompanion data) {
     return SqliteCalendarEventRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       notificationMinutesBefore: data.notificationMinutesBefore.present
           ? data.notificationMinutesBefore.value
           : this.notificationMinutesBefore,
@@ -6472,6 +7759,8 @@ class SqliteCalendarEventRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteCalendarEventRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('notificationMinutesBefore: $notificationMinutesBefore, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
@@ -6496,7 +7785,9 @@ class SqliteCalendarEventRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
+    createdAt,
+    updatedAt,
     notificationMinutesBefore,
     id,
     groupId,
@@ -6516,11 +7807,13 @@ class SqliteCalendarEventRow extends DataClass
     recurrenceEndDateTime,
     overridesFingerprint,
     timeZone,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteCalendarEventRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.notificationMinutesBefore == this.notificationMinutesBefore &&
           other.id == this.id &&
           other.groupId == this.groupId &&
@@ -6543,6 +7836,8 @@ class SqliteCalendarEventRow extends DataClass
 }
 
 class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> notificationMinutesBefore;
   final Value<String> id;
   final Value<String> groupId;
@@ -6564,6 +7859,8 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
   final Value<String?> timeZone;
   final Value<int> rowid;
   const CalendarEventsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.notificationMinutesBefore = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
@@ -6586,6 +7883,8 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     this.rowid = const Value.absent(),
   });
   CalendarEventsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.notificationMinutesBefore = const Value.absent(),
     required String id,
     required String groupId,
@@ -6614,6 +7913,8 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
        endDateTime = Value(endDateTime),
        isAllDay = Value(isAllDay);
   static Insertable<SqliteCalendarEventRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? notificationMinutesBefore,
     Expression<String>? id,
     Expression<String>? groupId,
@@ -6636,6 +7937,8 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (notificationMinutesBefore != null)
         'notification_minutes_before': notificationMinutesBefore,
       if (id != null) 'id': id,
@@ -6663,6 +7966,8 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
   }
 
   CalendarEventsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? notificationMinutesBefore,
     Value<String>? id,
     Value<String>? groupId,
@@ -6685,6 +7990,8 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     Value<int>? rowid,
   }) {
     return CalendarEventsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       notificationMinutesBefore:
           notificationMinutesBefore ?? this.notificationMinutesBefore,
       id: id ?? this.id,
@@ -6713,6 +8020,12 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (notificationMinutesBefore.present) {
       map['notification_minutes_before'] = Variable<String>(
         notificationMinutesBefore.value,
@@ -6785,6 +8098,8 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
   @override
   String toString() {
     return (StringBuffer('CalendarEventsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('notificationMinutesBefore: $notificationMinutesBefore, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
@@ -6816,6 +8131,36 @@ class CalendarEventOverrides extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   CalendarEventOverrides(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _eventIdMeta = const VerificationMeta(
     'eventId',
   );
@@ -6872,6 +8217,8 @@ class CalendarEventOverrides extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     eventId,
     groupId,
     originalStartDateTime,
@@ -6890,6 +8237,18 @@ class CalendarEventOverrides extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('event_id')) {
       context.handle(
         _eventIdMeta,
@@ -6951,6 +8310,14 @@ class CalendarEventOverrides extends Table
   }) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteCalendarEventOverrideRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       eventId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}event_id'],
@@ -6990,12 +8357,16 @@ class CalendarEventOverrides extends Table
 
 class SqliteCalendarEventOverrideRow extends DataClass
     implements Insertable<SqliteCalendarEventOverrideRow> {
+  final int createdAt;
+  final int updatedAt;
   final String eventId;
   final String groupId;
   final int originalStartDateTime;
   final int originalEndDateTime;
   final int isCancelled;
   const SqliteCalendarEventOverrideRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.eventId,
     required this.groupId,
     required this.originalStartDateTime,
@@ -7005,6 +8376,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['event_id'] = Variable<String>(eventId);
     map['group_id'] = Variable<String>(groupId);
     map['original_start_date_time'] = Variable<int>(originalStartDateTime);
@@ -7015,6 +8388,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
 
   CalendarEventOverridesCompanion toCompanion(bool nullToAbsent) {
     return CalendarEventOverridesCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       eventId: Value(eventId),
       groupId: Value(groupId),
       originalStartDateTime: Value(originalStartDateTime),
@@ -7029,6 +8404,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteCalendarEventOverrideRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       eventId: serializer.fromJson<String>(json['event_id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       originalStartDateTime: serializer.fromJson<int>(
@@ -7044,6 +8421,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'event_id': serializer.toJson<String>(eventId),
       'group_id': serializer.toJson<String>(groupId),
       'original_start_date_time': serializer.toJson<int>(originalStartDateTime),
@@ -7053,12 +8432,16 @@ class SqliteCalendarEventOverrideRow extends DataClass
   }
 
   SqliteCalendarEventOverrideRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? eventId,
     String? groupId,
     int? originalStartDateTime,
     int? originalEndDateTime,
     int? isCancelled,
   }) => SqliteCalendarEventOverrideRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     eventId: eventId ?? this.eventId,
     groupId: groupId ?? this.groupId,
     originalStartDateTime: originalStartDateTime ?? this.originalStartDateTime,
@@ -7069,6 +8452,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
     CalendarEventOverridesCompanion data,
   ) {
     return SqliteCalendarEventOverrideRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       eventId: data.eventId.present ? data.eventId.value : this.eventId,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       originalStartDateTime: data.originalStartDateTime.present
@@ -7086,6 +8471,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteCalendarEventOverrideRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('eventId: $eventId, ')
           ..write('groupId: $groupId, ')
           ..write('originalStartDateTime: $originalStartDateTime, ')
@@ -7097,6 +8484,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
     eventId,
     groupId,
     originalStartDateTime,
@@ -7107,6 +8496,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteCalendarEventOverrideRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.eventId == this.eventId &&
           other.groupId == this.groupId &&
           other.originalStartDateTime == this.originalStartDateTime &&
@@ -7116,6 +8507,8 @@ class SqliteCalendarEventOverrideRow extends DataClass
 
 class CalendarEventOverridesCompanion
     extends UpdateCompanion<SqliteCalendarEventOverrideRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> eventId;
   final Value<String> groupId;
   final Value<int> originalStartDateTime;
@@ -7123,6 +8516,8 @@ class CalendarEventOverridesCompanion
   final Value<int> isCancelled;
   final Value<int> rowid;
   const CalendarEventOverridesCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.eventId = const Value.absent(),
     this.groupId = const Value.absent(),
     this.originalStartDateTime = const Value.absent(),
@@ -7131,6 +8526,8 @@ class CalendarEventOverridesCompanion
     this.rowid = const Value.absent(),
   });
   CalendarEventOverridesCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String eventId,
     required String groupId,
     required int originalStartDateTime,
@@ -7143,6 +8540,8 @@ class CalendarEventOverridesCompanion
        originalEndDateTime = Value(originalEndDateTime),
        isCancelled = Value(isCancelled);
   static Insertable<SqliteCalendarEventOverrideRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? eventId,
     Expression<String>? groupId,
     Expression<int>? originalStartDateTime,
@@ -7151,6 +8550,8 @@ class CalendarEventOverridesCompanion
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (eventId != null) 'event_id': eventId,
       if (groupId != null) 'group_id': groupId,
       if (originalStartDateTime != null)
@@ -7163,6 +8564,8 @@ class CalendarEventOverridesCompanion
   }
 
   CalendarEventOverridesCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? eventId,
     Value<String>? groupId,
     Value<int>? originalStartDateTime,
@@ -7171,6 +8574,8 @@ class CalendarEventOverridesCompanion
     Value<int>? rowid,
   }) {
     return CalendarEventOverridesCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       eventId: eventId ?? this.eventId,
       groupId: groupId ?? this.groupId,
       originalStartDateTime:
@@ -7184,6 +8589,12 @@ class CalendarEventOverridesCompanion
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (eventId.present) {
       map['event_id'] = Variable<String>(eventId.value);
     }
@@ -7210,6 +8621,8 @@ class CalendarEventOverridesCompanion
   @override
   String toString() {
     return (StringBuffer('CalendarEventOverridesCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('eventId: $eventId, ')
           ..write('groupId: $groupId, ')
           ..write('originalStartDateTime: $originalStartDateTime, ')
@@ -7227,6 +8640,36 @@ class DeletedMembers extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   DeletedMembers(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -7387,6 +8830,8 @@ class DeletedMembers extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     accountId,
     ownerId,
@@ -7415,6 +8860,18 @@ class DeletedMembers extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -7533,6 +8990,14 @@ class DeletedMembers extends Table
   SqliteDeletedMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteDeletedMemberRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -7607,6 +9072,8 @@ class DeletedMembers extends Table
 
 class SqliteDeletedMemberRow extends DataClass
     implements Insertable<SqliteDeletedMemberRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String? accountId;
   final String? ownerId;
@@ -7623,6 +9090,8 @@ class SqliteDeletedMemberRow extends DataClass
   final String? email;
   final String? phoneNumber;
   const SqliteDeletedMemberRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     this.accountId,
     this.ownerId,
@@ -7642,6 +9111,8 @@ class SqliteDeletedMemberRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     if (!nullToAbsent || accountId != null) {
       map['account_id'] = Variable<String>(accountId);
@@ -7688,6 +9159,8 @@ class SqliteDeletedMemberRow extends DataClass
 
   DeletedMembersCompanion toCompanion(bool nullToAbsent) {
     return DeletedMembersCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       accountId: accountId == null && nullToAbsent
           ? const Value.absent()
@@ -7736,6 +9209,8 @@ class SqliteDeletedMemberRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteDeletedMemberRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       accountId: serializer.fromJson<String?>(json['account_id']),
       ownerId: serializer.fromJson<String?>(json['owner_id']),
@@ -7761,6 +9236,8 @@ class SqliteDeletedMemberRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'account_id': serializer.toJson<String?>(accountId),
       'owner_id': serializer.toJson<String?>(ownerId),
@@ -7780,6 +9257,8 @@ class SqliteDeletedMemberRow extends DataClass
   }
 
   SqliteDeletedMemberRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     Value<String?> accountId = const Value.absent(),
     Value<String?> ownerId = const Value.absent(),
@@ -7796,6 +9275,8 @@ class SqliteDeletedMemberRow extends DataClass
     Value<String?> email = const Value.absent(),
     Value<String?> phoneNumber = const Value.absent(),
   }) => SqliteDeletedMemberRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     accountId: accountId.present ? accountId.value : this.accountId,
     ownerId: ownerId.present ? ownerId.value : this.ownerId,
@@ -7822,6 +9303,8 @@ class SqliteDeletedMemberRow extends DataClass
   );
   SqliteDeletedMemberRow copyWithCompanion(DeletedMembersCompanion data) {
     return SqliteDeletedMemberRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
       ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
@@ -7855,6 +9338,8 @@ class SqliteDeletedMemberRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteDeletedMemberRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
           ..write('ownerId: $ownerId, ')
@@ -7876,6 +9361,8 @@ class SqliteDeletedMemberRow extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
     id,
     accountId,
     ownerId,
@@ -7896,6 +9383,8 @@ class SqliteDeletedMemberRow extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteDeletedMemberRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.accountId == this.accountId &&
           other.ownerId == this.ownerId &&
@@ -7914,6 +9403,8 @@ class SqliteDeletedMemberRow extends DataClass
 }
 
 class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String?> accountId;
   final Value<String?> ownerId;
@@ -7931,6 +9422,8 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
   final Value<String?> phoneNumber;
   final Value<int> rowid;
   const DeletedMembersCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.accountId = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -7949,6 +9442,8 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
     this.rowid = const Value.absent(),
   });
   DeletedMembersCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     this.accountId = const Value.absent(),
     this.ownerId = const Value.absent(),
@@ -7968,6 +9463,8 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
   }) : id = Value(id),
        displayName = Value(displayName);
   static Insertable<SqliteDeletedMemberRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? accountId,
     Expression<String>? ownerId,
@@ -7986,6 +9483,8 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (accountId != null) 'account_id': accountId,
       if (ownerId != null) 'owner_id': ownerId,
@@ -8006,6 +9505,8 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
   }
 
   DeletedMembersCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String?>? accountId,
     Value<String?>? ownerId,
@@ -8024,6 +9525,8 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
     Value<int>? rowid,
   }) {
     return DeletedMembersCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       accountId: accountId ?? this.accountId,
       ownerId: ownerId ?? this.ownerId,
@@ -8046,6 +9549,12 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -8100,6 +9609,8 @@ class DeletedMembersCompanion extends UpdateCompanion<SqliteDeletedMemberRow> {
   @override
   String toString() {
     return (StringBuffer('DeletedMembersCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
           ..write('ownerId: $ownerId, ')
@@ -8127,6 +9638,36 @@ class DeletedGroups extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   DeletedGroups(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -8188,6 +9729,8 @@ class DeletedGroups extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     ownerId,
     name,
@@ -8207,6 +9750,18 @@ class DeletedGroups extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -8255,6 +9810,14 @@ class DeletedGroups extends Table
   SqliteDeletedGroupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteDeletedGroupRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -8293,6 +9856,8 @@ class DeletedGroups extends Table
 
 class SqliteDeletedGroupRow extends DataClass
     implements Insertable<SqliteDeletedGroupRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String ownerId;
   final String name;
@@ -8300,6 +9865,8 @@ class SqliteDeletedGroupRow extends DataClass
   final String color;
   final String? textColor;
   const SqliteDeletedGroupRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.ownerId,
     required this.name,
@@ -8310,6 +9877,8 @@ class SqliteDeletedGroupRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['owner_id'] = Variable<String>(ownerId);
     map['name'] = Variable<String>(name);
@@ -8325,6 +9894,8 @@ class SqliteDeletedGroupRow extends DataClass
 
   DeletedGroupsCompanion toCompanion(bool nullToAbsent) {
     return DeletedGroupsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       ownerId: Value(ownerId),
       name: Value(name),
@@ -8342,6 +9913,8 @@ class SqliteDeletedGroupRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteDeletedGroupRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       ownerId: serializer.fromJson<String>(json['owner_id']),
       name: serializer.fromJson<String>(json['name']),
@@ -8354,6 +9927,8 @@ class SqliteDeletedGroupRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'owner_id': serializer.toJson<String>(ownerId),
       'name': serializer.toJson<String>(name),
@@ -8364,6 +9939,8 @@ class SqliteDeletedGroupRow extends DataClass
   }
 
   SqliteDeletedGroupRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? ownerId,
     String? name,
@@ -8371,6 +9948,8 @@ class SqliteDeletedGroupRow extends DataClass
     String? color,
     Value<String?> textColor = const Value.absent(),
   }) => SqliteDeletedGroupRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     ownerId: ownerId ?? this.ownerId,
     name: name ?? this.name,
@@ -8380,6 +9959,8 @@ class SqliteDeletedGroupRow extends DataClass
   );
   SqliteDeletedGroupRow copyWithCompanion(DeletedGroupsCompanion data) {
     return SqliteDeletedGroupRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
       name: data.name.present ? data.name.value : this.name,
@@ -8392,6 +9973,8 @@ class SqliteDeletedGroupRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteDeletedGroupRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('ownerId: $ownerId, ')
           ..write('name: $name, ')
@@ -8403,11 +9986,22 @@ class SqliteDeletedGroupRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, ownerId, name, memo, color, textColor);
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    id,
+    ownerId,
+    name,
+    memo,
+    color,
+    textColor,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteDeletedGroupRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.ownerId == this.ownerId &&
           other.name == this.name &&
@@ -8417,6 +10011,8 @@ class SqliteDeletedGroupRow extends DataClass
 }
 
 class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> ownerId;
   final Value<String> name;
@@ -8425,6 +10021,8 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
   final Value<String?> textColor;
   final Value<int> rowid;
   const DeletedGroupsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.ownerId = const Value.absent(),
     this.name = const Value.absent(),
@@ -8434,6 +10032,8 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
     this.rowid = const Value.absent(),
   });
   DeletedGroupsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String ownerId,
     required String name,
@@ -8445,6 +10045,8 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
        ownerId = Value(ownerId),
        name = Value(name);
   static Insertable<SqliteDeletedGroupRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? ownerId,
     Expression<String>? name,
@@ -8454,6 +10056,8 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (ownerId != null) 'owner_id': ownerId,
       if (name != null) 'name': name,
@@ -8465,6 +10069,8 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
   }
 
   DeletedGroupsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? ownerId,
     Value<String>? name,
@@ -8474,6 +10080,8 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
     Value<int>? rowid,
   }) {
     return DeletedGroupsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       ownerId: ownerId ?? this.ownerId,
       name: name ?? this.name,
@@ -8487,6 +10095,12 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -8514,6 +10128,8 @@ class DeletedGroupsCompanion extends UpdateCompanion<SqliteDeletedGroupRow> {
   @override
   String toString() {
     return (StringBuffer('DeletedGroupsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('ownerId: $ownerId, ')
           ..write('name: $name, ')
@@ -8532,6 +10148,36 @@ class ShoppingListItems extends Table
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   ShoppingListItems(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT (CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER))',
+    defaultValue: const CustomExpression(
+      'CAST(unixepoch(\'subsec\') * 1000000 AS INTEGER)',
+    ),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
@@ -8609,6 +10255,8 @@ class ShoppingListItems extends Table
   );
   @override
   List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
     id,
     groupId,
     name,
@@ -8629,6 +10277,18 @@ class ShoppingListItems extends Table
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -8695,6 +10355,14 @@ class ShoppingListItems extends Table
   }) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SqliteShoppingListItemRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -8742,6 +10410,8 @@ class ShoppingListItems extends Table
 
 class SqliteShoppingListItemRow extends DataClass
     implements Insertable<SqliteShoppingListItemRow> {
+  final int createdAt;
+  final int updatedAt;
   final String id;
   final String groupId;
   final String name;
@@ -8750,6 +10420,8 @@ class SqliteShoppingListItemRow extends DataClass
   final int? purchasedAt;
   final int version;
   const SqliteShoppingListItemRow({
+    required this.createdAt,
+    required this.updatedAt,
     required this.id,
     required this.groupId,
     required this.name,
@@ -8761,6 +10433,8 @@ class SqliteShoppingListItemRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     map['id'] = Variable<String>(id);
     map['group_id'] = Variable<String>(groupId);
     map['name'] = Variable<String>(name);
@@ -8775,6 +10449,8 @@ class SqliteShoppingListItemRow extends DataClass
 
   ShoppingListItemsCompanion toCompanion(bool nullToAbsent) {
     return ShoppingListItemsCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
       id: Value(id),
       groupId: Value(groupId),
       name: Value(name),
@@ -8793,6 +10469,8 @@ class SqliteShoppingListItemRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SqliteShoppingListItemRow(
+      createdAt: serializer.fromJson<int>(json['created_at']),
+      updatedAt: serializer.fromJson<int>(json['updated_at']),
       id: serializer.fromJson<String>(json['id']),
       groupId: serializer.fromJson<String>(json['group_id']),
       name: serializer.fromJson<String>(json['name']),
@@ -8806,6 +10484,8 @@ class SqliteShoppingListItemRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'created_at': serializer.toJson<int>(createdAt),
+      'updated_at': serializer.toJson<int>(updatedAt),
       'id': serializer.toJson<String>(id),
       'group_id': serializer.toJson<String>(groupId),
       'name': serializer.toJson<String>(name),
@@ -8817,6 +10497,8 @@ class SqliteShoppingListItemRow extends DataClass
   }
 
   SqliteShoppingListItemRow copyWith({
+    int? createdAt,
+    int? updatedAt,
     String? id,
     String? groupId,
     String? name,
@@ -8825,6 +10507,8 @@ class SqliteShoppingListItemRow extends DataClass
     Value<int?> purchasedAt = const Value.absent(),
     int? version,
   }) => SqliteShoppingListItemRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
     name: name ?? this.name,
@@ -8835,6 +10519,8 @@ class SqliteShoppingListItemRow extends DataClass
   );
   SqliteShoppingListItemRow copyWithCompanion(ShoppingListItemsCompanion data) {
     return SqliteShoppingListItemRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       name: data.name.present ? data.name.value : this.name,
@@ -8850,6 +10536,8 @@ class SqliteShoppingListItemRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SqliteShoppingListItemRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('name: $name, ')
@@ -8862,12 +10550,23 @@ class SqliteShoppingListItemRow extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, groupId, name, quantity, isListed, purchasedAt, version);
+  int get hashCode => Object.hash(
+    createdAt,
+    updatedAt,
+    id,
+    groupId,
+    name,
+    quantity,
+    isListed,
+    purchasedAt,
+    version,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SqliteShoppingListItemRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
           other.id == this.id &&
           other.groupId == this.groupId &&
           other.name == this.name &&
@@ -8879,6 +10578,8 @@ class SqliteShoppingListItemRow extends DataClass
 
 class ShoppingListItemsCompanion
     extends UpdateCompanion<SqliteShoppingListItemRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
   final Value<String> id;
   final Value<String> groupId;
   final Value<String> name;
@@ -8888,6 +10589,8 @@ class ShoppingListItemsCompanion
   final Value<int> version;
   final Value<int> rowid;
   const ShoppingListItemsCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.groupId = const Value.absent(),
     this.name = const Value.absent(),
@@ -8898,6 +10601,8 @@ class ShoppingListItemsCompanion
     this.rowid = const Value.absent(),
   });
   ShoppingListItemsCompanion.insert({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     required String id,
     required String groupId,
     required String name,
@@ -8911,6 +10616,8 @@ class ShoppingListItemsCompanion
        name = Value(name),
        version = Value(version);
   static Insertable<SqliteShoppingListItemRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
     Expression<String>? id,
     Expression<String>? groupId,
     Expression<String>? name,
@@ -8921,6 +10628,8 @@ class ShoppingListItemsCompanion
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (id != null) 'id': id,
       if (groupId != null) 'group_id': groupId,
       if (name != null) 'name': name,
@@ -8933,6 +10642,8 @@ class ShoppingListItemsCompanion
   }
 
   ShoppingListItemsCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
     Value<String>? id,
     Value<String>? groupId,
     Value<String>? name,
@@ -8943,6 +10654,8 @@ class ShoppingListItemsCompanion
     Value<int>? rowid,
   }) {
     return ShoppingListItemsCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       id: id ?? this.id,
       groupId: groupId ?? this.groupId,
       name: name ?? this.name,
@@ -8957,6 +10670,12 @@ class ShoppingListItemsCompanion
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -8987,6 +10706,8 @@ class ShoppingListItemsCompanion
   @override
   String toString() {
     return (StringBuffer('ShoppingListItemsCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('id: $id, ')
           ..write('groupId: $groupId, ')
           ..write('name: $name, ')

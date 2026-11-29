@@ -44,7 +44,10 @@ void main() {
         (entry) => entry.key.startsWith('members/'),
       );
       expect(members, hasLength(2));
-      expect(store.rows['member_account_registrations/uid'], isEmpty);
+      expect(store.rows['member_account_registrations/uid'], {
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
       expect(store.rows, hasLength(3));
       for (final document in members.map((entry) => entry.value)) {
         expect(document.keys, isNot(contains('groupIds')));

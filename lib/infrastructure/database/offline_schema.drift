@@ -1,4 +1,6 @@
 CREATE TABLE members (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   account_id TEXT,
   owner_id TEXT,
@@ -20,6 +22,8 @@ CREATE TABLE members (
 CREATE INDEX members_owner_id_idx ON members (owner_id);
 
 CREATE TABLE "groups" (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   owner_id TEXT NOT NULL,
   name TEXT NOT NULL,
@@ -31,6 +35,8 @@ CREATE TABLE "groups" (
 CREATE INDEX groups_owner_id_idx ON "groups" (owner_id);
 
 CREATE TABLE group_members (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   group_id TEXT NOT NULL,
   member_id TEXT NOT NULL,
   is_administrator INTEGER NOT NULL CHECK (is_administrator IN (0, 1)),
@@ -45,6 +51,8 @@ CREATE INDEX group_members_group_id_idx ON group_members (group_id, order_index)
 CREATE INDEX group_members_member_id_idx ON group_members (member_id, order_index);
 
 CREATE TABLE trip_entries (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   year INTEGER NOT NULL,
@@ -57,6 +65,8 @@ CREATE TABLE trip_entries (
 CREATE INDEX trip_entries_group_id_idx ON trip_entries (group_id, year);
 
 CREATE TABLE tasks (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   trip_id TEXT NOT NULL REFERENCES trip_entries(id) ON DELETE CASCADE,
   order_index INTEGER NOT NULL,
@@ -77,6 +87,8 @@ CREATE INDEX tasks_assigned_member_id_idx ON tasks (assigned_member_id, order_in
 CREATE INDEX tasks_parent_task_id_idx ON tasks (parent_task_id, order_index);
 
 CREATE TABLE itinerary_items (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   trip_id TEXT NOT NULL REFERENCES trip_entries(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -90,6 +102,8 @@ CREATE INDEX itinerary_items_start_idx ON itinerary_items (start_date_time);
 CREATE INDEX itinerary_items_trip_id_idx ON itinerary_items (trip_id, start_date_time);
 
 CREATE TABLE member_events (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   member_id TEXT NOT NULL,
@@ -99,6 +113,8 @@ CREATE TABLE member_events (
 ) AS SqliteMemberEventRow;
 
 CREATE TABLE group_events (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   year INTEGER NOT NULL,
@@ -106,6 +122,8 @@ CREATE TABLE group_events (
 ) AS SqliteGroupEventRow;
 
 CREATE TABLE dvc_point_contracts (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   contract_name TEXT NOT NULL,
@@ -116,6 +134,8 @@ CREATE TABLE dvc_point_contracts (
 ) AS SqliteDvcPointContractRow;
 
 CREATE TABLE dvc_limited_points (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   contract_id TEXT NOT NULL REFERENCES dvc_point_contracts(id) ON DELETE RESTRICT,
@@ -126,6 +146,8 @@ CREATE TABLE dvc_limited_points (
 ) AS SqliteDvcLimitedPointRow;
 
 CREATE TABLE dvc_point_usages (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   contract_id TEXT NOT NULL REFERENCES dvc_point_contracts(id) ON DELETE RESTRICT,
@@ -142,6 +164,8 @@ CREATE INDEX dvc_limited_points_group_start_idx ON dvc_limited_points (group_id,
 CREATE INDEX dvc_point_usages_group_month_idx ON dvc_point_usages (group_id, usage_year_month);
 
 CREATE TABLE calendar_labels (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   name TEXT NOT NULL CHECK (length(trim(name)) > 0),
@@ -154,6 +178,8 @@ CREATE TABLE calendar_labels (
 CREATE INDEX calendar_labels_group_idx ON calendar_labels (group_id);
 
 CREATE TABLE calendar_events (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   notification_minutes_before TEXT NOT NULL DEFAULT '[]',
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
@@ -186,6 +212,8 @@ CREATE INDEX calendar_events_group_start_idx ON calendar_events (group_id, start
 CREATE INDEX calendar_events_label_idx ON calendar_events (label_id);
 
 CREATE TABLE calendar_event_overrides (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   event_id TEXT NOT NULL,
   group_id TEXT NOT NULL,
   original_start_date_time INTEGER NOT NULL,
@@ -197,6 +225,8 @@ CREATE TABLE calendar_event_overrides (
 CREATE INDEX calendar_overrides_group_period_idx ON calendar_event_overrides (group_id, original_end_date_time, original_start_date_time);
 
 CREATE TABLE deleted_members (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   account_id TEXT,
   owner_id TEXT,
@@ -215,6 +245,8 @@ CREATE TABLE deleted_members (
 ) AS SqliteDeletedMemberRow;
 
 CREATE TABLE deleted_groups (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   owner_id TEXT NOT NULL,
   name TEXT NOT NULL,
@@ -224,6 +256,8 @@ CREATE TABLE deleted_groups (
 ) AS SqliteDeletedGroupRow;
 
 CREATE TABLE shopping_list_items (
+  created_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000000 AS INTEGER)),
   id TEXT NOT NULL PRIMARY KEY,
   group_id TEXT NOT NULL,
   name TEXT NOT NULL CHECK (length(trim(name)) > 0),

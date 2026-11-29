@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 import 'package:memora/infrastructure/services/firestore_version_check.dart';
 import 'package:memora/infrastructure/repositories/firestore_write_context.dart';
 import 'package:memora/infrastructure/services/firestore_deleted_parent_store.dart';
@@ -21,7 +22,7 @@ class FirestoreMemberRepository implements MemberRepository {
     if (accountId != null) {
       batch.set(
         _firestore.collection('member_account_registrations').doc(accountId),
-        <String, dynamic>{},
+        FirestoreWriteMetadata.forCreate(),
       );
     }
     await batch.commit();

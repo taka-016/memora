@@ -48,4 +48,7 @@ class FirestoreGroupMemberMapper {
       ...FirestoreWriteMetadata.forCreate(),
     };
   }
+
+  static Map<String, dynamic> toUpdateFirestore(GroupMember groupMember) =>
+      toCreateFirestore(groupMember)..remove('createdAt');
 }

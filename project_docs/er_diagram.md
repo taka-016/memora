@@ -5,11 +5,15 @@
 ```mermaid
 erDiagram
     app_settings {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK "Firestore文書ID、availability固定"
         integer minimumBuildNumber "最低対応ビルド番号、0は制限なし"
         boolean isMaintenance "メンテナンス中ならtrue"
     }
     trip_entries {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId FK "NOT NULL"
         string name
@@ -19,6 +23,8 @@ erDiagram
         string memo
     }
     locations {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string tripId FK
         string groupId FK
@@ -27,6 +33,8 @@ erDiagram
         number longitude "NOT NULL"
     }
     tasks {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string groupId "オンライン専用・親旅行と同じ保存先"
         string id PK
         string tripId FK "NOT NULL"
@@ -39,6 +47,8 @@ erDiagram
         string assignedMemberId FK
     }
     itinerary_items {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string groupId "Firestoreの期間検索用・親旅行と同じ値"
         string id PK
         string tripId FK "NOT NULL"
@@ -49,6 +59,8 @@ erDiagram
         string locationId FK
     }
     groups {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string textColor "#RRGGBB、未指定時は自動判定"
         string color "NOT NULL、#RRGGBB"
         string id PK
@@ -57,6 +69,8 @@ erDiagram
         string memo
     }
     deleted_groups {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string textColor "#RRGGBB、未指定時は自動判定"
         string color "#RRGGBB"
         string id PK "元のグループID"
@@ -65,6 +79,8 @@ erDiagram
         string memo
     }
     group_members {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string textColor "#RRGGBB、未指定時は自動判定"
         string color "NOT NULL、#RRGGBB、所属単位"
         string id PK "FirestoreはgroupId:memberId"
@@ -74,12 +90,16 @@ erDiagram
         number orderIndex "NOT NULL"
     }
     group_events {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId FK "NOT NULL"
         number year "NOT NULL"
         string memo "NOT NULL"
     }
     members {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string accountId
         string ownerId FK
@@ -97,6 +117,8 @@ erDiagram
         string phoneNumber
     }
     deleted_members {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK "元のメンバーID"
         string accountId
         string ownerId
@@ -114,6 +136,8 @@ erDiagram
         string phoneNumber
     }
     member_events {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId FK "NOT NULL"
         string memberId FK "NOT NULL"
@@ -121,12 +145,16 @@ erDiagram
         string memo "NOT NULL"
     }
     member_invitations {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK "Firestoreは招待コードと同値"
         string inviteeId FK "NOT NULL"
         string inviterId FK "NOT NULL"
         string invitationCode "NOT NULL"
     }
     dvc_point_contracts {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId FK "NOT NULL"
         string contractName "NOT NULL"
@@ -136,6 +164,8 @@ erDiagram
         number annualPoint "NOT NULL"
     }
     dvc_limited_points {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId "NOT NULL・集計用"
         string contractId FK "NOT NULL"
@@ -145,6 +175,8 @@ erDiagram
         string memo
     }
     dvc_point_usages {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId "NOT NULL・集計用"
         string contractId FK "NOT NULL"
@@ -153,6 +185,8 @@ erDiagram
         string memo
     }
     calendar_events {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId FK "NOT NULL"
         string labelType "NOT NULL、group/member/custom"
@@ -172,6 +206,8 @@ erDiagram
         string timeZone
     }
     calendar_event_overrides {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string eventId FK "NOT NULL"
         string groupId FK "NOT NULL"
@@ -180,6 +216,8 @@ erDiagram
         boolean isCancelled "NOT NULL、常にtrue"
     }
     shopping_list_items {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId FK "NOT NULL"
         string name "NOT NULL"
@@ -189,6 +227,8 @@ erDiagram
         integer version "NOT NULL、1以上"
     }
     calendar_labels {
+        timestamp createdAt "作成日時、SQLiteはcreated_at"
+        timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string id PK
         string groupId FK "NOT NULL"
         string name "NOT NULL"
@@ -231,7 +271,7 @@ erDiagram
 - 図は共通の業務モデルを示す。SQLiteの物理定義・制約・インデックスは[`offline_schema.drift`](../lib/infrastructure/database/offline_schema.drift)を参照。
 - `app_settings/availability`はオンライン専用の利用停止設定。文書が未作成なら`minimumBuildNumber: 0`・`isMaintenance: false`として扱う。SQLiteやオフラインバックアップには含めない。
 - オンライン版の本人のメンバー情報は `members.accountId` で取得する。所属グループと管理者設定は `group_members` に保持する。
-- `member_account_registrations` はアカウントIDを文書IDとする空の文書。アプリでの本人の登録と招待受理が同時に確定することを防ぐために作成し、本人のメンバー情報を探すときは使わない。
+- `member_account_registrations` はアカウントIDを文書IDとし、共通の作成日時・更新日時を持つ文書。アプリでの本人の登録と招待受理が同時に確定することを防ぐために作成し、本人のメンバー情報を探すときは使わない。
 - `member_events`はグループとメンバーの両方に属し、`groupId`・`memberId`・`year`の組ごとに1件のメモを持つ。同じメンバー・同じ年でもグループごとに別の記録を保持する。
 - `deleted_groups`・`deleted_members`はFirestoreの専用コレクションとSQLiteの専用テーブルに対応する。親の退避時は、元のドキュメントID・行IDをそのまま主キーにし、親の全フィールドを保存する。Firestoreでは取得データをそのまま保存し、`createdAt`・`updatedAt`やオンラインの`version`を含むフィールドを欠落させない。通常テーブルの親は残さず、退避保存と元データ削除を原子的に行う。
 - 図の通常グループ・メンバーへの関連線は元のIDによる論理的な関係を示す。退避後は同じIDの親が削除済み保存先にあり、関連データ・所属・タスク担当のIDは変更しない。通常の取得で退避先を参照して親を表示せず、削除済み一覧や復活機能は提供しない。
