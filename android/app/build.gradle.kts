@@ -123,6 +123,12 @@ android {
 }
 
 androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(
+            listOf("lib/armeabi-v7a/**", "lib/x86_64/**"),
+        )
+    }
+
     beforeVariants(selector().all()) { variantBuilder ->
         val variantAppMode = variantBuilder.productFlavors
             .firstOrNull { it.first == "appMode" }
