@@ -61,9 +61,10 @@ service cloud.firestore {
 
     match /member_account_registrations/{accountId} {
       allow create: if isVerifiedUser() && request.auth.uid == accountId
-                       && request.resource.data.keys().hasOnly(['createdAt', 'updatedAt'])
-                       && request.resource.data.createdAt == request.time
-                       && request.resource.data.updatedAt == request.time;
+                       && (request.resource.data.keys().size() == 0
+                           || (request.resource.data.keys().hasOnly(['createdAt', 'updatedAt'])
+                               && request.resource.data.createdAt == request.time
+                               && request.resource.data.updatedAt == request.time));
       allow delete: if isVerifiedUser() && request.auth.uid == accountId;
     }
 
