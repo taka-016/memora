@@ -94,7 +94,7 @@ void main() {
     await store.add(item);
     final created =
         verify(transaction.set(reference, captureAny)).captured.single
-            as Map<String, dynamic>;
+            as Map;
     expect(created['updatedAt'], FieldValue.serverTimestamp());
 
     final checked = item.check(DateTime.utc(2026, 11, 29));
@@ -102,14 +102,14 @@ void main() {
     await store.update(item, checked);
     final updated =
         verify(transaction.update(reference, captureAny)).captured.single
-            as Map<String, dynamic>;
+            as Map;
     expect(updated['updatedAt'], FieldValue.serverTimestamp());
 
-    when(snapshot.data()).thenReturn(updated);
+    when(snapshot.data()).thenReturn(Map<String, dynamic>.from(updated));
     await store.add(item);
     final registered =
         verify(transaction.update(reference, captureAny)).captured.single
-            as Map<String, dynamic>;
+            as Map;
     expect(registered['updatedAt'], FieldValue.serverTimestamp());
   });
 }
