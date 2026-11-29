@@ -53,6 +53,7 @@ ssh -n -i /tmp/memora-test-key -o StrictHostKeyChecking=no -o UserKnownHostsFile
   command -v codex
   codex-alt --version
   command -v firebase
+  compgen -G "/root/.cache/firebase/emulators/cloud-firestore-emulator-*.jar" >/dev/null
   command -v flutterfire
   command -v very_good
 '
