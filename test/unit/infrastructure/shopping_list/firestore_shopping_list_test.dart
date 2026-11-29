@@ -93,8 +93,7 @@ void main() {
     when(snapshot.data()).thenReturn(null);
     await store.add(item);
     final created =
-        verify(transaction.set(reference, captureAny)).captured.single
-            as Map;
+        verify(transaction.set(reference, captureAny)).captured.single as Map;
     expect(created['updatedAt'], FieldValue.serverTimestamp());
 
     final checked = item.check(DateTime.utc(2026, 11, 29));
