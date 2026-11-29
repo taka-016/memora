@@ -99,6 +99,11 @@ class FirestoreReleaseClient {
         {
           'update': {'name': '$_documentRoot/$path', 'fields': fields},
           'updateMask': {'fieldPaths': fields.keys.toList()},
+          'updateTransforms': [
+            if (previous == null)
+              {'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'},
+            {'fieldPath': 'updatedAt', 'setToServerValue': 'REQUEST_TIME'},
+          ],
           'currentDocument': previous == null
               ? {'exists': false}
               : {'updateTime': previous['updateTime']},

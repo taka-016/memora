@@ -61,7 +61,9 @@ service cloud.firestore {
 
     match /member_account_registrations/{accountId} {
       allow create: if isVerifiedUser() && request.auth.uid == accountId
-                       && request.resource.data.keys().size() == 0;
+                       && request.resource.data.keys().hasOnly(['createdAt', 'updatedAt'])
+                       && request.resource.data.createdAt == request.time
+                       && request.resource.data.updatedAt == request.time;
       allow delete: if isVerifiedUser() && request.auth.uid == accountId;
     }
 
@@ -135,7 +137,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isInitialVersion();
       allow update: if isVerifiedUser() && request.resource.data.groupId == resource.data.groupId
                        && (isNextVersion()
-                           || (isStoredVersion() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eventCount'])
+                           || (isStoredVersion() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eventCount', 'updatedAt'])
                                && request.resource.data.diff(resource.data).affectedKeys().hasAll(['eventCount'])
                                && request.resource.data.eventCount is int && request.resource.data.eventCount >= 0));
       allow delete: if isVerifiedUser() && isStoredVersion() && resource.data.eventCount == 0;

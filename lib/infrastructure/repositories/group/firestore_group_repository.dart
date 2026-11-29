@@ -71,6 +71,11 @@ class FirestoreGroupRepository implements GroupRepository {
         final member = after[id];
         if (member == null) {
           tx.delete(_membership(group.id, id));
+        } else if (before.containsKey(id)) {
+          tx.update(
+            _membership(group.id, id),
+            FirestoreGroupMemberMapper.toUpdateFirestore(member),
+          );
         } else {
           tx.set(
             _membership(group.id, id),
