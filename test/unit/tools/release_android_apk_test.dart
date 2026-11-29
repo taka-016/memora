@@ -78,6 +78,36 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
   });
 
   for (final mode in ['online', 'offline']) {
+    test('$modeのリリース対象はARM64だけにする', () {
+      final result = runReleaseScript([mode]);
+
+      expect(result.exitCode, 0, reason: result.stderr as String);
+      expect(
+        File('${testProject.path}/flutter_arguments.txt').readAsLinesSync(),
+        contains('--target-platform=android-arm64'),
+      );
+    });
+
+    for (final arguments in [
+      ['--target-platform', 'android-x64'],
+      ['--target-platform=android-arm,android-arm64'],
+    ]) {
+      test('$modeで対象CPUの追加指定は採番・ビルド前に拒否する（${arguments.join(' ')}）', () {
+        final result = runReleaseScript([mode, ...arguments]);
+
+        expect(result.exitCode, isNot(0));
+        expect(result.stderr, contains('ARM64'));
+        expect(
+          File('${testProject.path}/release_operations.txt').existsSync(),
+          isFalse,
+        );
+        expect(
+          File('${testProject.path}/flutter_arguments.txt').existsSync(),
+          isFalse,
+        );
+      });
+    }
+
     test('$modeの保存成功後は同じモードの過去のAPKだけを削除する', () {
       final apkDirectory = Directory(
         '${testProject.path}/build/app/outputs/flutter-apk',
