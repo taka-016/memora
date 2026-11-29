@@ -970,7 +970,11 @@ void main() {
         .where((data) => data.containsKey('eventCount'))
         .toList();
     expect(counts, hasLength(2));
-    expect(counts.every((data) => data.keys.length == 1), isTrue);
+    for (final data in counts) {
+      expect(data, isNot(contains('version')));
+      expect(data['updatedAt'], FieldValue.serverTimestamp());
+      expect(data, isNot(contains('createdAt')));
+    }
   });
 
   test('未使用ラベルの削除は取得した期待値が一致する場合に成功する', () async {
