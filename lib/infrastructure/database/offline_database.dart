@@ -36,11 +36,25 @@ class OfflineDatabase extends _$OfflineDatabase implements ReadTransaction {
   );
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) async => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      for (final table in allTables) {
+        final name = table.actualTableName;
+        await customStatement('''CREATE TRIGGER "${name}_write_metadata"
+          AFTER UPDATE ON "$name"
+          WHEN NEW.updated_at = OLD.updated_at
+          BEGIN
+            UPDATE "$name"
+            SET updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER),
+                created_at = OLD.created_at
+            WHERE rowid = NEW.rowid;
+          END''');
+      }
+    },
     onUpgrade: (m, from, to) async {
       throw StateError('未対応のDBバージョンです: $from → $to');
     },

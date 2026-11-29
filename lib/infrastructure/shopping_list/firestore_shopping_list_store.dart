@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:memora/application/dtos/shopping_list_item_dto.dart';
@@ -59,11 +61,14 @@ class FirestoreShoppingListStore
     await _firestore.runTransaction((tx) async {
       final current = (await tx.get(ref)).data();
       if (current == null) {
-        tx.set(ref, _data(item));
+        tx.set(ref, {..._data(item), ...FirestoreWriteMetadata.forCreate()});
         return;
       }
       final existing = ShoppingListItemMapper.toEntity(_dto(current));
-      tx.update(ref, _data(existing.register(item.quantity)));
+      tx.update(ref, {
+        ..._data(existing.register(item.quantity)),
+        ...FirestoreWriteMetadata.forUpdate(),
+      });
     });
   }
 
@@ -77,14 +82,22 @@ class FirestoreShoppingListStore
         ? source
         : await _reference(replacement);
     await _firestore.runTransaction((tx) async {
-      _requireMatch((await tx.get(source)).data(), expected);
+      final current = (await tx.get(source)).data();
+      _requireMatch(current, expected);
       if (destination == source) {
-        tx.update(source, _data(replacement));
+        tx.update(source, {
+          ..._data(replacement),
+          ...FirestoreWriteMetadata.forUpdate(),
+        });
       } else {
         if ((await tx.get(destination)).exists) {
           throw ValidationException('同名の品物は登録済みです');
         }
-        tx.set(destination, _data(replacement));
+        tx.set(destination, {
+          ..._data(replacement),
+          ...FirestoreWriteMetadata.forCreate(),
+          if (current?['createdAt'] != null) 'createdAt': current!['createdAt'],
+        });
         tx.delete(source);
       }
     });
@@ -112,13 +125,20 @@ class FirestoreShoppingListStore
       .where('isListed', isEqualTo: true)
       .snapshots(includeMetadataChanges: true)
       .where((snapshot) => !snapshot.metadata.hasPendingWrites)
-      .map(
-        (snapshot) =>
-            snapshot.docs.map((doc) => _dto(doc.data())).toList()..sort((a, b) {
-              final name = a.name.compareTo(b.name);
-              return name == 0 ? a.id.compareTo(b.id) : name;
-            }),
-      );
+      .map((snapshot) {
+        final data = snapshot.docs.map((doc) => doc.data()).toList()
+          ..sort((a, b) {
+            final first = a['updatedAt'] as Timestamp?;
+            final second = b['updatedAt'] as Timestamp?;
+            final date = first == null
+                ? (second == null ? 0 : -1)
+                : (second == null ? 1 : first.compareTo(second));
+            return date == 0
+                ? (a['id'] as String).compareTo(b['id'] as String)
+                : date;
+          });
+        return data.map(_dto).toList();
+      });
 
   @override
   Future<ShoppingHistoryPage> getHistory(

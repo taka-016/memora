@@ -109,7 +109,7 @@ service cloud.firestore {
 
     match /shopping_list_items/{document} {
       function validItem(data) {
-        return data.keys().hasOnly(['id', 'groupId', 'name', 'quantity', 'isListed', 'purchasedAt', 'version'])
+        return data.keys().hasOnly(['id', 'groupId', 'name', 'quantity', 'isListed', 'purchasedAt', 'version', 'createdAt', 'updatedAt'])
                && data.id is string && data.id.size() > 0
                && data.isListed is bool
                && data.groupId is string && data.groupId.size() > 0

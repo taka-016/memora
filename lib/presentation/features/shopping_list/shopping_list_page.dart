@@ -136,6 +136,8 @@ class ShoppingListPage extends HookConsumerWidget {
                             if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
+                                duration: const Duration(seconds: 5),
+                                persist: false,
                                 content: Text('${purchased.name}を購入履歴に追加しました'),
                                 action: SnackBarAction(
                                   label: '元に戻す',
