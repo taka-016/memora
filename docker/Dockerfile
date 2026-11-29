@@ -139,8 +139,9 @@ RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - && \
   apt-get clean && rm -rf /var/lib/apt/lists/* && \
   npm install -g npm@11
 
-# Firebase CLIのインストール
-RUN npm install -g firebase-tools
+# Firebase CLIとFirestore Emulator本体のインストール
+RUN npm install -g firebase-tools && \
+  firebase setup:emulators:firestore
 
 # FlutterFire CLIのインストール
 RUN dart pub global activate flutterfire_cli
