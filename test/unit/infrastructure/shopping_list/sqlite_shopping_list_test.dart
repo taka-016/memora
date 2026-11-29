@@ -16,6 +16,45 @@ void main() {
     addTearDown(database.close);
   });
 
+  test('未チェックの品物は更新日時の古い順になり、編集と再登録で末尾へ移る', () async {
+    final milk = ShoppingListItem(id: 'milk', groupId: 'group', name: '牛乳');
+    final eggs = ShoppingListItem(id: 'eggs', groupId: 'group', name: '卵');
+    await store.add(milk);
+    await store.add(eggs);
+    final rows = await database.rows('shopping_list_items');
+    expect(rows.every((row) => row['updated_at'] != null), isTrue);
+    final old = DateTime.utc(2020).microsecondsSinceEpoch;
+    await database.updateRow('shopping_list_items', milk.id, {
+      'updated_at': old,
+    });
+    await database.updateRow('shopping_list_items', eggs.id, {
+      'updated_at': old + 1,
+    });
+    Future<List<String>> order() async =>
+        (await store.watchUnchecked('group').first)
+            .map((item) => item.id)
+            .toList();
+    expect(await order(), ['milk', 'eggs']);
+    final edited = milk.edit('牛乳', '2本');
+    await store.update(milk, edited);
+    expect(await order(), ['eggs', 'milk']);
+    final checked = eggs.check(DateTime.utc(2026, 11, 29));
+    await store.update(eggs, checked);
+    await database.updateRow('shopping_list_items', milk.id, {
+      'updated_at': old,
+    });
+    await store.add(eggs);
+    expect(await order(), ['milk', 'eggs']);
+    expect(
+      (await database.rows(
+        'shopping_list_items',
+        where: 'id = ?',
+        args: [eggs.id],
+      )).single['updated_at'],
+      greaterThan(old),
+    );
+  });
+
   test('同じ品物を再登録しても1件にまとまり、購入履歴だけを一度で削除できる', () async {
     final item = ShoppingListItem(
       id: 'item',

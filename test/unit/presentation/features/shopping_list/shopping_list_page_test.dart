@@ -49,6 +49,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('購入後の元に戻すは5秒で消える', (tester) async {
+    final store = _ShoppingListStore()..item = _milk();
+    await _openShoppingList(tester, store);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(find.text('元に戻す'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('元に戻す'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('元に戻す'), findsNothing);
+    expect(store.item?.isListed, isFalse);
+  });
+
   testWidgets('別の品物が先頭に追加されても行内編集を保存できる', (tester) async {
     final store = _ShoppingListStore()..item = _milk();
     await _openShoppingList(tester, store);
