@@ -1,9 +1,5 @@
 # ToDo List
 
-## ARM64版AndroidリリースAPKの実機確認
-
-- ARM64対応のAndroid端末でonline／offlineのリリースAPKを配布し、既存インストールから更新できることを確認する。実機確認はユーザーが実施する。
-
 ## 外部プラグインのbuilt-in Kotlin対応版への更新
 
 - KGP未対応の外部プラグイン（home_widget、workmanager_android）がbuilt-in Kotlin対応版に更新されたら対応する
