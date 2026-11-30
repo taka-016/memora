@@ -22,7 +22,7 @@ build mode='online' *args:
 
 # 出力先: build/app/outputs/flutter-apk/memora-<version>-<mode>.apk
 # 保存成功後、同じモードの過去のAPKを削除する
-# release APKを作成する（online / offline、オンラインは毎回Firestoreで採番）
+# ARM64向けのrelease APKを作成する（online / offline、オンラインは毎回Firestoreで採番）
 release mode='online' *args:
   bash scripts/app/release_android_apk.sh "$@"
 
@@ -104,6 +104,10 @@ test-emulator:
 # Android側のカレンダーウィジェットの予定統合を検証する
 test-calendar-widget:
   ./android/gradlew -p android :app:testOnlineDebugUnitTest --console=plain
+
+# リリースAPKのネイティブライブラリがARM64だけであることを検証する（unzipが必要）
+test-release-apk +apks:
+  bash scripts/test/release_apk_abi.sh "$@"
 
 # configure: 設定生成、api-key: キー更新、project: プロジェクト選択
 # rules / indexes: 各デプロイ、sync-indexes: インデックス取得

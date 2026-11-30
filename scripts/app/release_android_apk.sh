@@ -12,6 +12,15 @@ fi
 validate_memora_app_arguments "$@"
 validate_memora_build_number_arguments "$app_mode" "$@"
 
+for arg in "$@"; do
+  case "$arg" in
+    --target-platform|--target-platform=*)
+      echo 'リリースAPKの対象CPUはARM64固定のため指定できません。' >&2
+      exit 1
+      ;;
+  esac
+done
+
 build_name=''
 prev=''
 for arg in "$@"; do
@@ -68,6 +77,7 @@ fi
 
 flutter build apk \
   --release \
+  --target-platform=android-arm64 \
   --flavor "$app_mode" \
   "${build_arguments[@]}" \
   "--dart-define=MEMORA_APP_MODE=$app_mode"

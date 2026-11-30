@@ -1,9 +1,8 @@
 # ToDo List
 
-## AndroidリリースAPKをARM64向けに限定する
+## ARM64版AndroidリリースAPKの実機確認
 
-- `scripts/app/release_android_apk.sh`のonline／offlineのリリース対象を`android-arm64`に限定し、APKに含まれるネイティブライブラリを`arm64-v8a`だけにする。既存のAPK保存名・旧APK削除・オンライン版の採番を維持し、デバッグ実行の対応CPUは変更しない。
-- READMEにARM64対応のAndroid端末が必要であることを記載する。対応端末への配布・更新ができ、同一条件の変更前APKよりサイズが小さくなることを完了条件とする。コード・リソース削減の有効化はこの作業に含めない。
+- ARM64対応のAndroid端末でonline／offlineのリリースAPKを配布し、既存インストールから更新できることを確認する。実機確認はユーザーが実施する。
 
 ## 外部プラグインのbuilt-in Kotlin対応版への更新
 
