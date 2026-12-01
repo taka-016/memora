@@ -217,7 +217,10 @@ ${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/${mode}Release/mapping.tx
               .writeAsStringSync('#!/usr/bin/env bash\nexit 0\n');
         case '保存':
           final cpStub = File('${testProject.path}/bin/cp')
-            ..writeAsStringSync('#!/usr/bin/env bash\nexit 1\n');
+            ..writeAsStringSync(r'''#!/usr/bin/env bash
+if [ "$1" = '-f' ]; then exit 1; fi
+exec /bin/cp "$@"
+''');
           Process.runSync('chmod', ['+x', cpStub.path]);
       }
 

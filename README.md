@@ -117,6 +117,7 @@ Googleログインには、Firebaseの各Androidアプリへの署名証明書�
 - 実行・ビルドはAndroid向け。オンライン版とオフライン版は同じ端末にインストールでき、データは共有しない。機能差は[ユースケース図](./project_docs/usecase_diagram.md)を参照。
 - バージョン名は`pubspec.yaml`で管理。オンライン版のビルド番号はリリース時に自動採番し、デバッグでは現在値を使う。`--build-number`は指定不可。
 - オフライン版はFirestoreに接続せず、`pubspec.yaml`のビルド番号を使う。
+- リリース版はR8でコードを削減する。障害解析に必要な難読化対応表も保存するため、配布するAPKと対応表をビルド環境の外へセットで保管する。保存先は[justfile](./justfile)を参照。
 - APKのインストール：`adb install -r <APKのパス>`。
 - 初期化：`adb shell pm clear <application ID>`。アンインストール：`adb uninstall <application ID>`。どちらも対象アプリのデータを削除する。
 

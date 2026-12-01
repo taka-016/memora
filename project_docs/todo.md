@@ -63,12 +63,10 @@
 
 この節は、実装できる粒度に達していない検討事項と調査結果の保管先とする。既存の実装タスクとは区別し、ユーザーが方針を決めるまで実装に着手しない。
 
-### AndroidリリースAPKのコード・リソース削減（調査済み・採用未決定）
+### AndroidリリースAPKのリソース削減・Dartデバッグ情報の外出し（採用未決定）
 
-- `android/app/build.gradle.kts`でR8によるコード削減とリソース削減が明示的に無効化されている。署名付きAPK設定を追加したコミット`ee3449e0`からの設定で、同コミットには不具合回避の説明はない。保存済みのオンライン版0.16.0のAPKは約97.7 MBで、圧縮後のDEXは約17.9 MB、Androidリソースは約3.7 MB。この全量が削減できるわけではなく、ARM64限定後の同一条件で比較するまで削減量・性能への影響は未確認。
-- R8はAndroid側のJava／Kotlinコードが対象で、FlutterエンジンやDartのコンパイル済みコードは別に扱う。採用する場合はコード削減を先に、リソース削減を後に有効化して影響を切り分ける。[Android公式資料](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization)
-- `flutter_local_notifications`は通知アイコンの保持設定を要求している。現在の`ic_stat_calendar`はDartから名前で指定しており、アプリ独自のリソース保持設定はないため、リソース削減時は保持対象とする。使用中の23.0.4ではGsonのProGuardルールは依存ライブラリから提供されるため、旧版向けのルールをそのまま追加しない。[プラグイン公式資料](https://pub.dev/packages/flutter_local_notifications#release-build-configuration)
-- `home_widget`はDartから渡したウィジェットのクラス名を`Class.forName`で解決する。Manifestと依存ライブラリ由来の保持ルールが最終的に適用されることを確認し、必要な範囲だけ保持する。ログイン、地図・位置検索、予定通知と通知からの起動、全Androidウィジェットの表示・操作・バックグラウンド更新をonline／offlineの利用可能な機能ごとにリリース版で確認する。既存インストールから更新し、登録済みの通知・バックグラウンド処理が継続する条件も含める。
+- `android/app/build.gradle.kts`のリソース削減は無効のまま。採用する場合は、コード削減のみの場合と同じ条件でAPKを比較し、追加の削減量と影響を確認する。[Android公式資料](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization)
+- `flutter_local_notifications`は通知アイコンの保持設定を要求している。現在の`ic_stat_calendar`はDartから名前で指定しており、アプリ独自のリソース保持設定はないため、リソース削減時は保持対象とする。online／offlineの利用可能な機能ごとに、通知・通知からの起動・全Androidウィジェットの表示と操作、バックグラウンド更新をリリース版で確認する。[プラグイン公式資料](https://pub.dev/packages/flutter_local_notifications#release-build-configuration)
 - Dart側は`--split-debug-info`によるデバッグ情報の外出しも削減候補になる。採用時はビルドに対応するシンボルを別途保存し、障害時にスタックトレースを復元できる運用を決める。難読化の採用とは分けて判断する。[Flutter公式資料](https://docs.flutter.dev/perf/app-size#reducing-app-size)
 
 ### Firestoreの読み取り削減の追加候補（優先度5以降）

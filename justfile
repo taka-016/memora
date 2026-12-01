@@ -21,6 +21,8 @@ build mode='online' *args:
   bash scripts/app/run_flutter_app.sh build "$@"
 
 # 出力先: build/app/outputs/flutter-apk/memora-<version>-<mode>.apk
+# 難読化対応表: 同フォルダのmappings/memora-<version>-<mode>-<APKのSHA-256>.mapping.txt
+# 難読化対応表は過去の分も残す（sha256sumが必要）
 # 保存成功後、同じモードの過去のAPKを削除する
 # ARM64向けのrelease APKを作成する（online / offline、オンラインは毎回Firestoreで採番）
 release mode='online' *args:
