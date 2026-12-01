@@ -18,6 +18,29 @@ CalendarEventDto event(
   isAllDay: allDay,
 );
 void main() {
+  test('通常予定と旅程のIDと日時が同じでも帯を混同しない', () {
+    final calendar = event(
+      'same',
+      DateTime(2026, 12, 1, 8),
+      DateTime(2026, 12, 3, 9),
+      allDay: false,
+    );
+    final itinerary = calendar.copyWith(
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'same',
+    );
+    final state = CalendarState(
+      selectedDate: DateTime(2026, 12),
+      events: [calendar, itinerary],
+    );
+    final layout = CalendarWeekLayout(
+      state: state,
+      weekStart: DateTime(2026, 11, 29),
+    );
+    expect(layout.entries, hasLength(2));
+    expect(layout.visibleCounts.sublist(2, 5), everyElement(2));
+  });
   test('最終週は翌月の予定を参照し月をまたぐ帯を重複させない', () {
     final trip = event(
       'trip',

@@ -21,6 +21,8 @@ void main() {
     final query = MockQuery<Map<String, dynamic>>();
     final snapshot = MockQuerySnapshot<Map<String, dynamic>>();
     final document = MockQueryDocumentSnapshot<Map<String, dynamic>>();
+    final missingStart = MockQueryDocumentSnapshot<Map<String, dynamic>>();
+    final missingEnd = MockQueryDocumentSnapshot<Map<String, dynamic>>();
     final from = DateTime(2026, 12, 1);
     final to = DateTime(2027, 1, 1);
     when(firestore.collection('itinerary_items')).thenReturn(collection);
@@ -36,7 +38,14 @@ void main() {
     when(query.orderBy('endDateTime')).thenReturn(query);
     when(query.orderBy('startDateTime')).thenReturn(query);
     when(query.get()).thenAnswer((_) async => snapshot);
-    when(snapshot.docs).thenReturn([document]);
+    when(snapshot.docs).thenReturn([document, missingStart, missingEnd]);
+    when(missingStart.id).thenReturn('開始未設定');
+    when(missingStart.data())
+        .thenReturn({'endDateTime': Timestamp.fromDate(DateTime(2026, 12, 2))});
+    when(missingEnd.id).thenReturn('終了未設定');
+    when(
+      missingEnd.data(),
+    ).thenReturn({'startDateTime': Timestamp.fromDate(DateTime(2026, 12, 2))});
     when(document.id).thenReturn('item');
     when(document.data()).thenReturn({
       'groupId': 'group',
