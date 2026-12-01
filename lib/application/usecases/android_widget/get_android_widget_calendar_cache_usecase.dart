@@ -20,6 +20,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
     required this.mode,
     this.currentUser,
     this.loadSharedGroup,
+    this.loadItineraries,
   });
 
   final CalendarEventQueryService events;
@@ -35,6 +36,11 @@ class GetAndroidWidgetCalendarCacheUsecase {
     required bool forceLabels,
   })?
   loadSharedGroup;
+  final Future<List<CalendarEventDto>> Function(
+    String groupId,
+    CalendarEventPeriod period,
+  )?
+  loadItineraries;
 
   Future<Map<String, Object?>?> execute(
     List<GroupDto> groups,
@@ -150,6 +156,11 @@ class GetAndroidWidgetCalendarCacheUsecase {
             (event) => expander.expand(event, bounds.from, bounds.to),
           ),
         );
+        if (loadItineraries != null) {
+          (occurrencesByPeriod[bounds] ??= []).addAll(
+            await loadItineraries!(groupId, bounds),
+          );
+        }
       }
     }
     for (final occurrences in occurrencesByPeriod.values) {
@@ -177,6 +188,9 @@ class GetAndroidWidgetCalendarCacheUsecase {
       return {
         'id': event.id,
         'groupId': event.groupId,
+        'source': event.source.name,
+        'tripId': event.tripId,
+        'itineraryItemId': event.itineraryItemId,
         'startMillis': event.startDateTime.millisecondsSinceEpoch,
         'occurrence': (event.originalStartDateTime ?? event.startDateTime)
             .toIso8601String(),
