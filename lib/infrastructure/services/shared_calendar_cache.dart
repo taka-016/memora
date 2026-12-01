@@ -21,12 +21,15 @@ typedef CalendarEventCacheChange = ({
 });
 
 class SharedCalendarCache {
-  SharedCalendarCache({Future<Directory> Function()? directory})
-    : _directory = directory ?? getApplicationSupportDirectory,
-      _lock = LocalCalendarWidgetLock(directory: directory);
+  SharedCalendarCache({
+    Future<Directory> Function()? directory,
+    this.namespace = 'calendar_cache_v1',
+  }) : _directory = directory ?? getApplicationSupportDirectory,
+       _lock = LocalCalendarWidgetLock(directory: directory);
 
   final Future<Directory> Function() _directory;
   final LocalCalendarWidgetLock _lock;
+  final String namespace;
   static const _maxCachedMonths = 48;
   static final _expander = CalendarRecurrenceExpander(IanaCalendarTimeZone());
 
@@ -502,7 +505,7 @@ class SharedCalendarCache {
   Future<File> _file(String ownerId, String groupId) async {
     final directory = await _directory();
     final key = base64Url.encode(utf8.encode(jsonEncode([ownerId, groupId])));
-    return File('${directory.path}/calendar_cache_v1/$key.json');
+    return File('${directory.path}/$namespace/$key.json');
   }
 
   Future<Map<String, dynamic>> _read(File file) async {
@@ -553,6 +556,9 @@ class SharedCalendarCache {
   }
 
   static Map<String, Object?> _encodeEvent(CalendarEventDto event) => {
+    'source': event.source.name,
+    'tripId': event.tripId,
+    'itineraryItemId': event.itineraryItemId,
     'id': event.id,
     'version': event.version,
     'title': event.title,
@@ -584,6 +590,12 @@ class SharedCalendarCache {
     DateTime date(dynamic value) =>
         DateTime.fromMicrosecondsSinceEpoch(value as int, isUtc: allDay);
     return CalendarEventDto(
+      source: CalendarEventSource.values.firstWhere(
+        (source) => source.name == row['source'],
+        orElse: () => CalendarEventSource.calendar,
+      ),
+      tripId: row['tripId'] as String? ?? '',
+      itineraryItemId: row['itineraryItemId'] as String? ?? '',
       id: row['id'] as String,
       groupId: groupId,
       version: row['version'] as int?,

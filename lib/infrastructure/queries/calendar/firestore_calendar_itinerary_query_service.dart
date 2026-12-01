@@ -43,7 +43,15 @@ class FirestoreCalendarItineraryQueryService
         : await query.get(options);
     return [
       for (final document in snapshot.docs)
-        _fromFirestore(document, fallbackGroupId: groupId),
+        if (FirestoreMapperValueParser.asDateTime(
+                  document.data()['startDateTime'],
+                ) !=
+                null &&
+            FirestoreMapperValueParser.asDateTime(
+                  document.data()['endDateTime'],
+                ) !=
+                null)
+          _fromFirestore(document, fallbackGroupId: groupId),
     ];
   }
 
