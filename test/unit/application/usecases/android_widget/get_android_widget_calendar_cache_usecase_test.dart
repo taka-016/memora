@@ -23,6 +23,46 @@ import 'get_android_widget_calendar_cache_usecase_test.mocks.dart';
   MockSpec<CurrentUserService>(),
 ])
 void main() {
+  test('ウィジェットに通常予定と同じIDの旅程と編集先を混在させる', () async {
+    final source = MockCalendarEventQueryService();
+    final labels = MockCalendarLabelQueryService();
+    final itinerary = CalendarEventDto(
+      id: 'same',
+      groupId: 'group',
+      title: '旅程',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'same',
+    );
+    when(
+      source.getCalendarEventsByGroupId(any, period: anyNamed('period')),
+    ).thenAnswer(
+      (_) async => [
+        itinerary.copyWith(source: CalendarEventSource.calendar, title: '予定'),
+      ],
+    );
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: source,
+      labels: labels,
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.offline,
+      loadItineraries: (_, period) async => [itinerary],
+    );
+    final cache = (await usecase.execute([
+      const GroupDto(id: 'group', ownerId: 'o', name: '家族', members: []),
+    ], DateTime(2026, 12)))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    final items = day['events'] as List;
+    expect(items, hasLength(2));
+    final item = items.singleWhere((e) => e['source'] == 'itinerary');
+    expect(item['tripId'], 'trip');
+    expect(item['itineraryItemId'], 'same');
+  });
   late MockCalendarEventQueryService events;
   late MockCalendarLabelQueryService labels;
   late GetAndroidWidgetCalendarCacheUsecase usecase;
