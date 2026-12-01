@@ -1,4 +1,7 @@
 import 'package:memora/application/queries/shopping_list_query_service.dart';
+import 'package:memora/application/queries/calendar/calendar_itinerary_query_service.dart';
+import 'package:memora/infrastructure/queries/calendar/firestore_calendar_itinerary_query_service.dart';
+import 'package:memora/infrastructure/queries/calendar/sqlite_calendar_itinerary_query_service.dart';
 import 'package:memora/infrastructure/shopping_list/firestore_shopping_list_store.dart';
 import 'package:memora/infrastructure/shopping_list/sqlite_shopping_list_store.dart';
 import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
@@ -130,6 +133,11 @@ class QueryServiceFactory {
       case AppMode.online:
         return _createFirestoreQueryService<T>(ref: ref);
       case AppMode.offline:
+        if (T == CalendarItineraryQueryService) {
+          return SqliteCalendarItineraryQueryService(
+            ref.watch(offlineDatabaseProvider),
+          ) as T;
+        }
         if (T == ShoppingListQueryService) {
           return SqliteShoppingListStore(ref.watch(offlineDatabaseProvider))
               as T;
@@ -220,6 +228,11 @@ class QueryServiceFactory {
   }
 
   static T _createFirestoreQueryService<T>({required Ref ref}) {
+    if (T == CalendarItineraryQueryService) {
+      return FirestoreCalendarItineraryQueryService(
+        ref.watch(firebaseFirestoreProvider),
+      ) as T;
+    }
     if (T == ShoppingListQueryService) {
       return FirestoreShoppingListStore(ref.watch(firebaseFirestoreProvider))
           as T;

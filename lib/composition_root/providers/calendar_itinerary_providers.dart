@@ -1,0 +1,43 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
+import 'package:memora/application/models/app_mode.dart';
+import 'package:memora/application/models/calendar_event_period.dart';
+import 'package:memora/application/queries/calendar/calendar_itinerary_query_service.dart';
+import 'package:memora/application/usecases/calendar/get_calendar_itinerary_events_usecase.dart';
+import 'package:memora/composition_root/factories/query_service_factory.dart';
+import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
+import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
+import 'package:memora/infrastructure/queries/calendar/firestore_calendar_itinerary_query_service.dart';
+import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
+
+final sharedCalendarItineraryCacheProvider = Provider<SharedCalendarCache>(
+  (ref) => SharedCalendarCache(namespace: 'calendar_itineraries_v1'),
+);
+
+final calendarItineraryQueryServiceProvider =
+    Provider<CalendarItineraryQueryService>(
+      (ref) =>
+          QueryServiceFactory.create<CalendarItineraryQueryService>(ref: ref),
+    );
+
+final getCalendarItineraryEventsUsecaseProvider =
+    Provider<GetCalendarItineraryEventsUsecase>(
+      (ref) => GetCalendarItineraryEventsUsecase(
+        ref.watch(calendarItineraryQueryServiceProvider),
+      ),
+    );
+
+typedef WatchCalendarItineraryEvents = Stream<List<CalendarEventDto>> Function(
+  String groupId,
+  CalendarEventPeriod period,
+);
+
+final watchCalendarItineraryEventsProvider =
+    Provider<WatchCalendarItineraryEvents?>((ref) {
+      if (ref.watch(appModeProvider) == AppMode.offline) return null;
+      return FirestoreCalendarItineraryQueryService(
+        ref.watch(firebaseFirestoreProvider),
+        cache: ref.watch(sharedCalendarItineraryCacheProvider),
+        currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
+      ).watch;
+    });

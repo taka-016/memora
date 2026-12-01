@@ -3,6 +3,9 @@ import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dar
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/queries/calendar/calendar_itinerary_query_service.dart';
 import 'package:memora/infrastructure/mappers/firestore_mapper_value_parser.dart';
+import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
+import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
+import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 
 Query<Map<String, dynamic>> firestoreCalendarItineraryQuery(
   FirebaseFirestore firestore,
@@ -27,10 +30,47 @@ Query<Map<String, dynamic>> firestoreCalendarItineraryQuery(
 
 class FirestoreCalendarItineraryQueryService
     implements CalendarItineraryQueryService {
-  const FirestoreCalendarItineraryQueryService(this.firestore, {this.options});
+  const FirestoreCalendarItineraryQueryService(
+    this.firestore, {
+    this.options,
+    this.cache,
+    this.currentOwnerId,
+  });
 
   final FirebaseFirestore firestore;
   final GetOptions? options;
+  final SharedCalendarCache? cache;
+  final String? Function()? currentOwnerId;
+
+  Stream<List<CalendarEventDto>> watch(
+    String groupId,
+    CalendarEventPeriod period,
+  ) async* {
+    final owner = currentOwnerId?.call();
+    if (owner != null && cache != null) {
+      final cached = await cache!.loadEvents(owner, groupId, period);
+      if (owner != currentOwnerId?.call()) return;
+      if (cached != null) yield cached;
+    }
+    await for (final snapshot in firestoreCalendarItineraryQuery(
+      firestore,
+      groupId,
+      period,
+    ).snapshots(includeMetadataChanges: true)) {
+      if (owner != currentOwnerId?.call()) return;
+      final events = _items(
+        snapshot,
+        groupId,
+      ).map(ItineraryCalendarEventMapper.toCalendarEvent).toList();
+      if (owner != null &&
+          cache != null &&
+          !snapshot.metadata.isFromCache &&
+          !snapshot.metadata.hasPendingWrites) {
+        await cache!.saveEvents(owner, groupId, period, events);
+      }
+      yield events;
+    }
+  }
 
   @override
   Future<List<CalendarItineraryItemDto>> getCalendarItineraryItems(
@@ -41,19 +81,24 @@ class FirestoreCalendarItineraryQueryService
     final snapshot = options == null
         ? await query.get()
         : await query.get(options);
-    return [
-      for (final document in snapshot.docs)
-        if (FirestoreMapperValueParser.asDateTime(
-                  document.data()['startDateTime'],
-                ) !=
-                null &&
-            FirestoreMapperValueParser.asDateTime(
-                  document.data()['endDateTime'],
-                ) !=
-                null)
-          _fromFirestore(document, fallbackGroupId: groupId),
-    ];
+    return _items(snapshot, groupId);
   }
+
+  static List<CalendarItineraryItemDto> _items(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+    String groupId,
+  ) => [
+    for (final document in snapshot.docs)
+      if (FirestoreMapperValueParser.asDateTime(
+                document.data()['startDateTime'],
+              ) !=
+              null &&
+          FirestoreMapperValueParser.asDateTime(
+                document.data()['endDateTime'],
+              ) !=
+              null)
+        _fromFirestore(document, fallbackGroupId: groupId),
+  ];
 
   static CalendarItineraryItemDto _fromFirestore(
     QueryDocumentSnapshot<Map<String, dynamic>> document, {
