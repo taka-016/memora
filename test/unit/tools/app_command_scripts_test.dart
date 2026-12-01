@@ -79,6 +79,8 @@ if [ "\${1:-}" = 'build' ] && [ "\${3:-}" = '--release' ]; then
   done
   mkdir -p build/app/outputs/flutter-apk
   touch "build/app/outputs/flutter-apk/app-\${flavor}-release.apk"
+  mkdir -p "build/app/outputs/mapping/\${flavor}Release"
+  printf '%s' '難読化対応表' > "build/app/outputs/mapping/\${flavor}Release/mapping.txt"
 fi
 ''');
     Process.runSync('chmod', ['+x', flutterStub.path]);
