@@ -91,6 +91,17 @@ if [ ! -f "$source_apk" ]; then
   exit 1
 fi
 
+source_mapping="$ROOT_DIR/build/app/outputs/mapping/${app_mode}Release/mapping.txt"
+if [ ! -s "$source_mapping" ]; then
+  echo "難読化対応表が見つからないか空です: $source_mapping" >&2
+  exit 1
+fi
+
+apk_sha256="$(sha256sum "$source_apk" | awk '{print $1}')"
+mapping_dir="$apk_dir/mappings"
+target_mapping="$mapping_dir/memora-${build_name}-${app_mode}-${apk_sha256}.mapping.txt"
+mkdir -p "$mapping_dir"
+cp -f "$source_mapping" "$target_mapping"
 cp -f "$source_apk" "$target_apk"
 
 for previous_apk in "$apk_dir"/memora-*-"$app_mode".apk; do
@@ -101,3 +112,4 @@ done
 
 echo "MEMORA_APP_MODE=${app_mode}"
 echo "リリースAPKを作成しました: $target_apk"
+echo "難読化対応表を保存しました: $target_mapping"

@@ -32,6 +32,8 @@ void main() {
         .copySync('${testProject.path}/scripts/app/app_mode_arguments.sh');
     File('${testProject.path}/pubspec.yaml')
         .writeAsStringSync('version: 1.2.3+4\n');
+    File('${testProject.path}/next_apk.txt').writeAsStringSync('APK');
+    File('${testProject.path}/next_mapping.txt').writeAsStringSync('難読化対応表');
 
     final dartStub = File('${testProject.path}/bin/dart');
     dartStub.writeAsStringSync(r'''#!/usr/bin/env bash
@@ -67,7 +69,9 @@ for argument in "\$@"; do
     previous='--flavor'
   fi
 done
-touch "build/app/outputs/flutter-apk/app-\${flavor}-release.apk"
+cp next_apk.txt "build/app/outputs/flutter-apk/app-\${flavor}-release.apk"
+mkdir -p "build/app/outputs/mapping/\${flavor}Release"
+cp next_mapping.txt "build/app/outputs/mapping/\${flavor}Release/mapping.txt"
 printf '%s\\n' "\$@" > flutter_arguments.txt
 ''');
     Process.runSync('chmod', ['+x', flutterStub.path]);
@@ -86,6 +90,60 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
         File('${testProject.path}/flutter_arguments.txt').readAsLinesSync(),
         contains('--target-platform=android-arm64'),
       );
+    });
+
+    test('$modeのAPKに対応する難読化対応表を保存し再ビルド前の対応表も残す', () {
+      final savedMappings = <File>[];
+      for (final revision in ['初回', '再ビルド']) {
+        File('${testProject.path}/next_apk.txt').writeAsStringSync(revision);
+        File('${testProject.path}/next_mapping.txt')
+            .writeAsStringSync('$revisionの対応表');
+
+        final result = runReleaseScript([mode]);
+
+        expect(result.exitCode, 0, reason: result.stderr as String);
+        final apk = File(
+          '${testProject.path}/build/app/outputs/flutter-apk/'
+          'memora-1.2.3-$mode.apk',
+        );
+        expect(apk.readAsStringSync(), revision);
+        final digest =
+            (Process.runSync('sha256sum', [apk.path]).stdout as String)
+                .split(' ')
+                .first;
+        final mapping = File(
+          '${apk.parent.path}/mappings/memora-1.2.3-$mode-$digest.mapping.txt',
+        );
+        expect(mapping.existsSync(), isTrue);
+        expect(mapping.readAsStringSync(), '$revisionの対応表');
+        expect(result.stdout, contains(mapping.path));
+        savedMappings.add(mapping);
+      }
+      expect(savedMappings.first.readAsStringSync(), '初回の対応表');
+      expect(savedMappings.last.readAsStringSync(), '再ビルドの対応表');
+    });
+
+    test('$modeの難読化対応表がないか空なら既存APKを置き換えず失敗する', () {
+      final target = File(
+        '${testProject.path}/build/app/outputs/flutter-apk/'
+        'memora-1.2.3-$mode.apk',
+      );
+      target.parent.createSync(recursive: true);
+      target.writeAsStringSync('配布済みAPK');
+      for (final empty in [false, true]) {
+        File('${testProject.path}/bin/flutter')
+            .writeAsStringSync('''#!/usr/bin/env bash
+mkdir -p build/app/outputs/flutter-apk build/app/outputs/mapping/${mode}Release
+printf '%s' '新しいAPK' > build/app/outputs/flutter-apk/app-$mode-release.apk
+${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/${mode}Release/mapping.txt
+''');
+
+        final result = runReleaseScript([mode]);
+
+        expect(result.exitCode, isNot(0));
+        expect(result.stderr, contains('難読化対応表'));
+        expect(target.readAsStringSync(), '配布済みAPK');
+      }
     });
 
     for (final arguments in [
@@ -159,7 +217,10 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
               .writeAsStringSync('#!/usr/bin/env bash\nexit 0\n');
         case '保存':
           final cpStub = File('${testProject.path}/bin/cp')
-            ..writeAsStringSync('#!/usr/bin/env bash\nexit 1\n');
+            ..writeAsStringSync(r'''#!/usr/bin/env bash
+if [ "$1" = '-f' ]; then exit 1; fi
+exec /bin/cp "$@"
+''');
           Process.runSync('chmod', ['+x', cpStub.path]);
       }
 
