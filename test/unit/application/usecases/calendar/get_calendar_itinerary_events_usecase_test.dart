@@ -6,6 +6,8 @@ import 'package:memora/application/usecases/calendar/get_calendar_itinerary_even
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 
+import '../../../../helpers/test_exception.dart';
+
 void main() {
   test('期間取得した旅程をカレンダー表示予定として返す', () async {
     final period = CalendarEventPeriod(
@@ -74,13 +76,32 @@ void main() {
     expect(trip.isAllDay, isTrue);
     expect(trip.endDateTime, DateTime.utc(2026, 12, 4));
   });
+
+  test('旅行の取得だけに失敗しても取得済みの旅程は表示する', () async {
+    final query = _Query([
+      CalendarItineraryItemDto(
+        id: 'item',
+        groupId: 'group',
+        tripId: 'trip',
+        name: '朝食',
+        startDateTime: DateTime(2026, 12, 2, 8),
+        endDateTime: DateTime(2026, 12, 2, 9),
+      ),
+    ], tripFails: true);
+    final result = await GetCalendarItineraryEventsUsecase(query).execute(
+      'group',
+      period: CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12)),
+    );
+    expect(result.single.source, CalendarEventSource.itinerary);
+  });
 }
 
 class _Query implements CalendarItineraryQueryService {
-  _Query(this.result, {this.trips = const []});
+  _Query(this.result, {this.trips = const [], this.tripFails = false});
 
   final List<CalendarItineraryItemDto> result;
   final List<TripEntryDto> trips;
+  final bool tripFails;
   (String, CalendarEventPeriod)? request;
   (String, CalendarEventPeriod)? tripRequest;
 
@@ -90,6 +111,7 @@ class _Query implements CalendarItineraryQueryService {
     required CalendarEventPeriod period,
   }) async {
     tripRequest = (groupId, period);
+    if (tripFails) throw TestException('旅行の取得に失敗');
     return trips;
   }
 

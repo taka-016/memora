@@ -4,6 +4,7 @@ import 'package:memora/application/models/calendar_display_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/presentation/features/calendar/calendar_month_grid.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_state.dart';
+import 'package:memora/application/dtos/group/group_dto.dart';
 
 Future<void> _pumpGrid(
   WidgetTester tester, {
@@ -12,10 +13,12 @@ Future<void> _pumpGrid(
   TargetPlatform platform = TargetPlatform.android,
   Brightness brightness = Brightness.light,
   Map<DateTime, List<CalendarEventDto>> previewEventsByMonth = const {},
+  GroupDto? group,
 }) async {
   var state = CalendarState(
     selectedDate: initialDate ?? DateTime(2026, 10, 1),
     previewEventsByMonth: previewEventsByMonth,
+    group: group,
   );
   await tester.pumpWidget(
     MaterialApp(
@@ -43,6 +46,29 @@ Future<void> _pumpGrid(
 }
 
 void main() {
+  testWidgets('月表示の旅行の読み上げはグループ名の旅行と案内する', (tester) async {
+    await _pumpGrid(
+      tester,
+      group: const GroupDto(id: 'g', ownerId: 'owner', name: '家族', members: []),
+      previewEventsByMonth: {
+        DateTime(2026, 10): [
+          CalendarEventDto(
+            id: 'trip',
+            groupId: 'g',
+            title: '沖縄旅行',
+            labelType: 'group',
+            startDateTime: DateTime.utc(2026, 10, 2),
+            endDateTime: DateTime.utc(2026, 10, 4),
+            isAllDay: true,
+            source: CalendarEventSource.trip,
+            tripId: 'trip',
+          ),
+        ],
+      },
+    );
+    expect(find.bySemanticsLabel('沖縄旅行、家族の旅行'), findsWidgets);
+  });
+
   testWidgets('同じIDの通常予定と旅程の帯を別々に表示できる', (tester) async {
     final event = CalendarEventDto(
       id: 'same',

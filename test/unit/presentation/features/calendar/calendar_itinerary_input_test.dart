@@ -12,6 +12,18 @@ import '../../notifiers/calendar/calendar_itinerary_editor_notifier_test.mocks.d
 import 'calendar_test_support.dart';
 
 void main() {
+  testWidgets('既定グループがなければ旅行追加前にグループ選択を案内する', (tester) async {
+    await CalendarTestHarness().pump(tester, noDefaultGroup: true);
+    await tester.tap(find.byKey(calendarTestDay2));
+    await tester.pump();
+    await tester.tap(find.byTooltip('予定を追加'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('旅行を追加'));
+    await tester.pump();
+    expect(find.text('旅行の保存先グループを選択してください'), findsOneWidget);
+    expect(find.byType(TripEditModal), findsNothing);
+  });
+
   testWidgets('予定一覧の旅行はグループ名の旅行と表示し旅行編集を開く', (tester) async {
     final trip = MockGetTripEntryByIdUsecase();
     when(trip.execute('trip')).thenAnswer(

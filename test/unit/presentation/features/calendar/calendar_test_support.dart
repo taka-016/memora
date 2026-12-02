@@ -114,6 +114,7 @@ class CalendarTestHarness {
     GetTripEntryByIdUsecase? trip,
     SaveCalendarItineraryItemUsecase? saveItinerary,
     CalendarScreen? calendar,
+    bool noDefaultGroup = false,
   }) async {
     when(eventQuery.getCalendarEventById(any)).thenAnswer((call) async {
       final id = call.positionalArguments.single;
@@ -202,7 +203,9 @@ class CalendarTestHarness {
           calendarEventQueryServiceProvider.overrideWithValue(eventQuery),
           calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
-            () => TestCalendarGroupSettingsNotifier(),
+            () => TestCalendarGroupSettingsNotifier(
+              defaultGroupId: noDefaultGroup ? null : 'g1',
+            ),
           ),
           currentMemberNotifierProvider.overrideWith(
             () => FakeCurrentMemberNotifier.loaded(
