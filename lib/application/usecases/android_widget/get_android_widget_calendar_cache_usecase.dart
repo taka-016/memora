@@ -21,6 +21,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
     this.currentUser,
     this.loadSharedGroup,
     this.loadItineraries,
+    this.loadSharedItineraries,
   });
 
   final CalendarEventQueryService events;
@@ -36,6 +37,14 @@ class GetAndroidWidgetCalendarCacheUsecase {
     required bool forceLabels,
   })?
   loadSharedGroup;
+  final Future<CalendarWidgetGroupData> Function(
+    String ownerId,
+    String groupId,
+    List<CalendarEventPeriod> periods, {
+    required bool force,
+    required bool forceLabels,
+  })?
+  loadSharedItineraries;
   final Future<List<CalendarEventDto>> Function(
     String groupId,
     CalendarEventPeriod period,
@@ -132,6 +141,20 @@ class GetAndroidWidgetCalendarCacheUsecase {
               labels: await labels.getCalendarLabelsByGroupId(groupId),
             );
       sourceFiles.addAll(data.sourceFiles);
+      CalendarWidgetGroupData? itineraries;
+      if (useShared && loadSharedItineraries != null) {
+        itineraries = await loadSharedItineraries!(
+          ownerId,
+          groupId,
+          onlinePeriods,
+          force: force,
+          forceLabels: false,
+        );
+        sourceFiles.addAll(itineraries.sourceFiles);
+        if (itineraries.loadError.isNotEmpty) {
+          itineraryLoadError = itineraries.loadError;
+        }
+      }
       if (useShared) {
         synchronized &= data.synchronizedPeriods.contains(selectedPeriod);
       }
@@ -152,6 +175,11 @@ class GetAndroidWidgetCalendarCacheUsecase {
       );
       for (final MapEntry(key: bounds, value: source)
           in data.eventsByPeriod.entries) {
+        if (itineraries != null) {
+          (occurrencesByPeriod[bounds] ??= []).addAll(
+            itineraries.eventsByPeriod[bounds] ?? const [],
+          );
+        }
         (occurrencesByPeriod[bounds] ??= []).addAll(
           source.expand(
             (event) => expander.expand(event, bounds.from, bounds.to),

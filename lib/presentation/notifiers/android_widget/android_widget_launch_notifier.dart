@@ -48,6 +48,8 @@ final class AndroidWidgetCalendarLaunchDestination
     required this.create,
     this.eventId,
     this.occurrence,
+    this.tripId,
+    this.itineraryItemId,
     required this.groups,
   });
   final String? groupId;
@@ -55,6 +57,8 @@ final class AndroidWidgetCalendarLaunchDestination
   final DateTime? date;
   final bool create;
   final String? eventId;
+  final String? tripId;
+  final String? itineraryItemId;
   final DateTime? occurrence;
   final List<GroupDto> groups;
   @override
@@ -65,6 +69,8 @@ final class AndroidWidgetCalendarLaunchDestination
     date,
     create,
     eventId,
+    tripId,
+    itineraryItemId,
     occurrence,
     groups,
   ];
@@ -314,6 +320,8 @@ class AndroidWidgetLaunchNotifier extends Notifier<AndroidWidgetLaunchState> {
             date: DateTime.tryParse(calendarUri.queryParameters['date'] ?? ''),
             create: calendarUri.queryParameters['create'] == 'true',
             eventId: calendarUri.queryParameters['eventId'],
+            tripId: calendarUri.queryParameters['tripId'],
+            itineraryItemId: calendarUri.queryParameters['itineraryItemId'],
             occurrence: DateTime.tryParse(
               calendarUri.queryParameters['occurrence'] ?? '',
             ),

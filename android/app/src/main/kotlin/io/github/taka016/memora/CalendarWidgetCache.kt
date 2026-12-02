@@ -20,9 +20,12 @@ internal data class CalendarWidgetEvent(
     val isHoliday: Boolean = false,
     val isMultiDay: Boolean = false,
     val groupId: String? = null,
+    val source: String = "calendar",
+    val tripId: String? = null,
+    val itineraryItemId: String? = null,
 ) {
     val openGroupId: String? get() = if (isExternal || isHoliday) null else groupId
-    val openEventId: String? get() = if (isHoliday) null else id
+    val openEventId: String? get() = if (isHoliday || source == "itinerary") null else id
 }
 
 internal val calendarWidgetEventOrder = compareByDescending<CalendarWidgetEvent> { it.isAllDay }
@@ -87,6 +90,9 @@ internal object CalendarWidgetData {
                             CalendarWidgetEvent(
                                 id = event.getString("id"),
                                 groupId = event.getString("groupId"),
+                                source = event.optString("source", "calendar"),
+                                tripId = event.optString("tripId").takeIf { it.isNotBlank() },
+                                itineraryItemId = event.optString("itineraryItemId").takeIf { it.isNotBlank() },
                                 occurrence = event.optString("occurrence").takeIf { it.isNotBlank() },
                                 title = event.getString("title"),
                                 isAllDay = event.optBoolean("isAllDay"),

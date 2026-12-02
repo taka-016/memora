@@ -10,6 +10,7 @@ class CalendarWidgetGroupData {
     this.labelsObservedAt = 0,
     this.sourceFiles = const {},
     this.synchronizedPeriods = const {},
+    this.loadError = '',
   });
 
   final Map<CalendarEventPeriod, List<CalendarEventDto>> eventsByPeriod;
@@ -18,4 +19,5 @@ class CalendarWidgetGroupData {
   final Map<CalendarEventPeriod, int> observedAt;
   final Map<String, int> sourceFiles;
   final Set<CalendarEventPeriod> synchronizedPeriods;
+  final String loadError;
 }
