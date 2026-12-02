@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 
 import '../../../application/usecases/calendar/calendar_usecases_test.mocks.dart'
@@ -175,6 +176,9 @@ class CalendarTestHarness {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          watchCalendarItineraryEventsProvider.overrideWithValue(
+            (_, _) => Stream.value([]),
+          ),
           calendarEventQueryServiceProvider.overrideWithValue(eventQuery),
           calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
