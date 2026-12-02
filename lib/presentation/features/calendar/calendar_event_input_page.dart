@@ -1,4 +1,5 @@
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
+import 'package:memora/presentation/features/calendar/calendar_trip_selection_page.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_draft_dto.dart';
 import 'package:memora/presentation/features/calendar/calendar_event_details.dart';
 import 'package:memora/presentation/shared/dialogs/edit_discard_confirm_dialog.dart';
@@ -351,6 +352,20 @@ class _CalendarEventInputPageState
           (_initialNotifications ?? []).join(',');
   bool _confirmingClose = false;
 
+  Future<void> _addItinerary() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CalendarTripSelectionPage(date: widget.date),
+      ),
+    );
+    if (!mounted || saved != true) return;
+    if (widget.onSaved != null) {
+      widget.onSaved!(widget.date);
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
   Future<void> _close() async {
     if (_saving || _confirmingClose) return;
     if (widget.onCancelled == null) {
@@ -698,12 +713,24 @@ class _CalendarEventInputPageState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  widget.event == null ? '予定を追加' : '予定を編集',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.event == null ? '予定を追加' : '予定を編集',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    if (widget.event == null)
+                      IconButton(
+                        tooltip: '旅程を追加',
+                        onPressed: _saving ? null : _addItinerary,
+                        icon: const Icon(Icons.travel_explore),
+                      ),
+                  ],
                 ),
                 if (widget.event != null)
                   Text(

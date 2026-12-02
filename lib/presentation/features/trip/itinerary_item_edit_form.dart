@@ -37,6 +37,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
     required this.onSaved,
     required this.clock,
     required this.onClose,
+    this.onCancelled,
     this.requireDateTimes = false,
     this.isSaving = false,
     this.saveError = '',
@@ -52,6 +53,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
   final MapViewBuilder? mapViewBuilder;
   final Future<bool> Function(ItineraryItemDto) onSaved;
   final VoidCallback onClose;
+  final VoidCallback? onCancelled;
   final bool requireDateTimes;
   final bool isSaving;
   final String saveError;
@@ -295,7 +297,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      onClose();
+      (onCancelled ?? onClose)();
     }
 
     Future<void> save() async {
@@ -552,88 +554,99 @@ class ItineraryItemEditForm extends HookConsumerWidget {
       );
     }
 
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          buildErrorBanner(),
-          if (saveError.isNotEmpty)
-            Text(
-              saveError,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('itinerary_edit_name_field'),
-            controller: nameController,
-            decoration: const InputDecoration(
-              labelText: '項目名',
-              border: OutlineInputBorder(),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                buildErrorBanner(),
+                if (saveError.isNotEmpty)
+                  Text(
+                    saveError,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('itinerary_edit_name_field'),
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: '項目名',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                buildDateTimeSection(
+                  context: context,
+                  label: '開始日時',
+                  dateValue: formatDate(startDate.value),
+                  timeValue: formatTime(startTime.value),
+                  dateFieldKey: const Key('itinerary_edit_start_date_field'),
+                  timeFieldKey: const Key('itinerary_edit_start_time_field'),
+                  onDateTap: selectStartDate,
+                  onTimeTap: selectStartTime,
+                  clearDateFieldKey: const Key(
+                    'itinerary_edit_start_datetime_clear_button',
+                  ),
+                  onClearDateTime:
+                      startDate.value != null || startTime.value != null
+                      ? clearStartDateTime
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                buildDateTimeSection(
+                  context: context,
+                  label: '終了日時',
+                  dateValue: formatDate(endDate.value),
+                  timeValue: formatTime(endTime.value),
+                  dateFieldKey: const Key('itinerary_edit_end_date_field'),
+                  timeFieldKey: const Key('itinerary_edit_end_time_field'),
+                  onDateTap: selectEndDate,
+                  onTimeTap: selectEndTime,
+                  clearDateFieldKey: const Key(
+                    'itinerary_edit_end_datetime_clear_button',
+                  ),
+                  onClearDateTime:
+                      endDate.value != null || endTime.value != null
+                      ? clearEndDateTime
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                if (mapsAvailable) buildLocationSection(),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('itinerary_edit_memo_field'),
+                  controller: memoController,
+                  decoration: const InputDecoration(
+                    labelText: 'メモ',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 16),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          buildDateTimeSection(
-            context: context,
-            label: '開始日時',
-            dateValue: formatDate(startDate.value),
-            timeValue: formatTime(startTime.value),
-            dateFieldKey: const Key('itinerary_edit_start_date_field'),
-            timeFieldKey: const Key('itinerary_edit_start_time_field'),
-            onDateTap: selectStartDate,
-            onTimeTap: selectStartTime,
-            clearDateFieldKey: const Key(
-              'itinerary_edit_start_datetime_clear_button',
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: closeWithoutSaving,
+              child: const Text('キャンセル'),
             ),
-            onClearDateTime: startDate.value != null || startTime.value != null
-                ? clearStartDateTime
-                : null,
-          ),
-          const SizedBox(height: 12),
-          buildDateTimeSection(
-            context: context,
-            label: '終了日時',
-            dateValue: formatDate(endDate.value),
-            timeValue: formatTime(endTime.value),
-            dateFieldKey: const Key('itinerary_edit_end_date_field'),
-            timeFieldKey: const Key('itinerary_edit_end_time_field'),
-            onDateTap: selectEndDate,
-            onTimeTap: selectEndTime,
-            clearDateFieldKey: const Key(
-              'itinerary_edit_end_datetime_clear_button',
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: isSaving ? null : save,
+              child: const Text('保存'),
             ),
-            onClearDateTime: endDate.value != null || endTime.value != null
-                ? clearEndDateTime
-                : null,
-          ),
-          const SizedBox(height: 12),
-          if (mapsAvailable) buildLocationSection(),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('itinerary_edit_memo_field'),
-            controller: memoController,
-            decoration: const InputDecoration(
-              labelText: 'メモ',
-              border: OutlineInputBorder(),
-            ),
-            maxLines: 2,
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: closeWithoutSaving,
-                child: const Text('キャンセル'),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton(
-                onPressed: isSaving ? null : save,
-                child: const Text('保存'),
-              ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -23,6 +23,7 @@ import 'package:memora/presentation/notifiers/calendar/calendar_group_settings_n
 import 'package:memora/presentation/features/calendar/calendar_group_selection_dialog.dart';
 import 'package:memora/presentation/features/calendar/calendar_day_events_sheet.dart';
 import 'package:memora/presentation/features/calendar/calendar_month_grid.dart';
+import 'package:memora/presentation/features/calendar/calendar_itinerary_dialog.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({
@@ -130,6 +131,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final provider = multiGroupCalendarNotifierProvider;
     if (!mounted) return;
     final date = ref.read(provider).calendar.selectedDate;
+    if (event?.source == CalendarEventSource.itinerary) {
+      await showCalendarItineraryDialog(
+        context,
+        groupId: event!.groupId,
+        tripId: event.tripId,
+        itemId: event.itineraryItemId,
+        date: date,
+      );
+      return;
+    }
     final series = event?.originalStartDateTime == null
         ? null
         : ref
