@@ -1,6 +1,5 @@
 import 'package:memora/composition_root/providers/calendar_group_settings_providers.dart';
 import 'package:memora/composition_root/providers/calendar_widget_providers.dart';
-import 'package:memora/application/usecases/android_widget/refresh_android_widget_caches_usecase.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_group_settings_notifier.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_display_settings_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +23,6 @@ import 'package:memora/infrastructure/backup/local_offline_backup_restore_sync_s
 import 'package:memora/infrastructure/backup/shared_preferences_offline_backup_settings_storage.dart';
 import 'package:memora/infrastructure/backup/sqlite_offline_backup_data_store.dart';
 import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
-import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/presentation/features/timeline/timeline_rows_refresh_provider.dart';
 import 'package:memora/presentation/notifiers/dvc/dvc_point_calculation_notifier.dart';
 import 'package:memora/presentation/notifiers/group/group_management_notifier.dart';
@@ -88,26 +86,6 @@ final synchronizeOfflineBackupRestoreUsecaseProvider =
     Provider<SynchronizeOfflineBackupRestoreUsecase>((ref) {
       _requireOffline(ref);
       return SynchronizeOfflineBackupRestoreUsecase(
-        loadTargetGroupId: ref
-            .watch(androidWidgetCacheStorageProvider)
-            .getTargetGroupId,
-        loadSelectedItineraryDateId: ref
-            .watch(androidWidgetCacheStorageProvider)
-            .getSelectedItineraryDateId,
-        targetGroupExists: (memberId, groupId) async {
-          final groups = await ref
-              .read(groupQueryServiceProvider)
-              .getGroupsWithMembersByMemberId(memberId);
-          return groups.any((group) => group.id == groupId);
-        },
-        clearWidgetCache: () async {
-          final storage = ref.read(androidWidgetCacheStorageProvider);
-          await storage.clearItinerary();
-          await storage.updateWidget();
-        },
-        refreshWidgetCache: (groupId, selectedItineraryDateId) => ref
-            .read(refreshAndroidWidgetCachesUsecaseProvider)
-            .execute(kinds: const {AndroidWidgetKind.itinerary}),
         refreshCalendarCache: () async {
           final member = await ref
               .read(offlineBackupCurrentMemberStorageProvider)

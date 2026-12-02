@@ -6,28 +6,20 @@ const _pubspecPath = 'pubspec.yaml';
 const _backgroundUpdatePath =
     'lib/composition_root/android_widget_background_update.dart';
 const _mainPath = 'lib/composition_root/app_bootstrap.dart';
-const _cacheUsecasesPath =
-    'lib/application/usecases/android_widget/android_widget_itinerary_cache_usecases.dart';
-const _itineraryWidgetPath =
-    'android/app/src/main/kotlin/io/github/taka016/memora/ItineraryWidget.kt';
 const _fallbackSchedulerPath =
     'android/app/src/main/kotlin/io/github/taka016/memora/AndroidWidgetUpdateFallbackScheduler.kt';
 const _fallbackReceiverPath =
     'android/app/src/main/kotlin/io/github/taka016/memora/AndroidWidgetUpdateFallbackReceiver.kt';
-const _widgetInfoPath =
-    'android/app/src/main/res/xml/itinerary_widget_info.xml';
+const _widgetInfoPath = 'android/app/src/main/res/xml/calendar_widget_info.xml';
 const _androidManifestPath = 'android/app/src/main/AndroidManifest.xml';
 const _buildGradlePath = 'android/app/build.gradle.kts';
 
 void main() {
   group('AndroidWidgetPeriodicUpdate', () {
-    test('旅程未設定でもカレンダーの利用者があれば定期更新を回復する', () {
+    test('カレンダーの利用者があれば定期更新を回復する', () {
       final source = File(_fallbackSchedulerPath).readAsStringSync();
       expect(source, contains('memora_widget_calendar_scope'));
-      expect(
-        source,
-        contains('targetGroupId.isEmpty() && calendarScope.isEmpty()'),
-      );
+      expect(source, contains('calendarScope.isEmpty()'));
     });
     test('workmanagerを依存関係に追加している', () {
       final pubspec = File(_pubspecPath).readAsStringSync();
@@ -141,37 +133,6 @@ void main() {
       );
     });
 
-    test('表示対象グループ設定時に定期更新タスクを登録する', () {
-      final source = File(_cacheUsecasesPath).readAsStringSync();
-
-      expect(source, contains('RegisterAndroidWidgetPeriodicUpdateTask'));
-      expect(source, contains('registerPeriodicUpdateTask'));
-    });
-
-    test('ライト版とダーク版の両方が標準Receiverの更新処理を使う', () {
-      final source = File(_itineraryWidgetPath).readAsStringSync();
-      final appearance = File(
-        'android/app/src/main/kotlin/io/github/taka016/memora/WidgetAppearance.kt',
-      ).readAsStringSync();
-      final manifest = File(_androidManifestPath).readAsStringSync();
-      expect(source, contains('ItineraryWidgetReceiver : AppWidgetProvider()'));
-      expect(
-        appearance,
-        contains('ItineraryDarkWidgetReceiver : ItineraryWidgetReceiver()'),
-      );
-      expect(manifest, contains('.ItineraryDarkWidgetReceiver'));
-      expect(manifest, contains('.CalendarDarkWidgetReceiver'));
-    });
-
-    test('描画用キャッシュは現在のモードと対象グループに限定する', () {
-      final source = File(
-        'android/app/src/main/kotlin/io/github/taka016/memora/ItineraryWidgetCache.kt',
-      ).readAsStringSync();
-      expect(source, contains('BuildConfig.RESOLVED_APP_MODE'));
-      expect(source, contains('it.groupId == targetGroup(context)'));
-      expect(source, contains('memora_widget_itinerary_cache'));
-    });
-
     test('Android標準のウィジェット定期更新に依存しない', () {
       final source = File(_widgetInfoPath).readAsStringSync();
 
@@ -198,35 +159,6 @@ void main() {
         contains('android.permission.RECEIVE_BOOT_COMPLETED'),
       );
       expect(manifestSource, contains('.AndroidWidgetUpdateFallbackReceiver'));
-    });
-
-    test('アプリを開かなくても期限超過した自動更新タスクをネイティブ側で復旧する', () {
-      final widgetSource = File(_itineraryWidgetPath).readAsStringSync();
-      final schedulerSource = File(_fallbackSchedulerPath).readAsStringSync();
-
-      expect(widgetSource, contains('override fun onReceive'));
-      expect(
-        widgetSource,
-        contains('HomeWidgetPlugin.TRIGGERED_FROM_HOME_WIDGET'),
-      );
-      expect(widgetSource, contains('AndroidWidgetUpdateFallbackScheduler'));
-      expect(schedulerSource, contains('FlutterSharedPreferences'));
-      expect(schedulerSource, contains('memora_widget_last_updated_at'));
-      expect(schedulerSource, contains('ExistingWorkPolicy.REPLACE'));
-      expect(
-        schedulerSource,
-        contains('ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE'),
-      );
-      expect(schedulerSource, contains('BackgroundWorker.DART_TASK_KEY'));
-      expect(
-        schedulerSource,
-        contains('memora_widget_fallback_recovery_enqueued_at'),
-      );
-      expect(schedulerSource, contains('FALLBACK_RECOVERY_COOLDOWN_MINUTES'));
-      expect(
-        schedulerSource,
-        contains('.setInitialDelay(updateIntervalMinutes, TimeUnit.MINUTES)'),
-      );
     });
   });
 }

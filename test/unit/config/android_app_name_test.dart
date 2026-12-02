@@ -20,8 +20,6 @@ void main() {
       contains('<string name="app_name">memora lite</string>'),
     );
     const variants = {
-      'ItineraryWidgetReceiver': ('itinerary_widget_light_name', '旅程（ライト）'),
-      'ItineraryDarkWidgetReceiver': ('itinerary_widget_dark_name', '旅程（ダーク）'),
       'CalendarWidgetReceiver': ('calendar_widget_name', 'カレンダー（ライト）'),
       'CalendarDarkWidgetReceiver': ('calendar_widget_dark_name', 'カレンダー（ダーク）'),
     };

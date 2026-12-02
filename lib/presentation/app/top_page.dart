@@ -64,13 +64,11 @@ class TopPage extends HookConsumerWidget {
         router.state.uri.path == '/calendar' &&
         router.state.uri.queryParameters['create'] == 'true';
     final previousLocation = useRef(router.state.uri.toString());
-    final pendingAndroidWidgetTripId = androidWidgetLaunchState.pendingTripId;
     final androidWidgetLaunchResolution = androidWidgetLaunchState.resolution;
     final shouldHideForAndroidWidgetLaunch =
         calendarLaunch.isLoading ||
         calendarLaunch.request != null ||
         androidWidgetLaunchState.isInitialUriLoading ||
-        pendingAndroidWidgetTripId != null ||
         androidWidgetLaunchState.pendingCalendarUri != null ||
         androidWidgetLaunchState.isSettingsLaunchPending ||
         androidWidgetLaunchState.isResolving ||
@@ -131,8 +129,7 @@ class TopPage extends HookConsumerWidget {
 
     useEffect(
       () {
-        if ((pendingAndroidWidgetTripId == null &&
-                androidWidgetLaunchState.pendingCalendarUri == null &&
+        if ((androidWidgetLaunchState.pendingCalendarUri == null &&
                 !androidWidgetLaunchState.isSettingsLaunchPending) ||
             currentMember == null) {
           return null;
@@ -150,7 +147,6 @@ class TopPage extends HookConsumerWidget {
         return null;
       },
       [
-        pendingAndroidWidgetTripId,
         androidWidgetLaunchState.pendingCalendarUri,
         androidWidgetLaunchState.isSettingsLaunchPending,
         currentMember?.id,
@@ -338,21 +334,6 @@ class TopPage extends HookConsumerWidget {
       ).go(context);
       return;
     }
-    final destination = resolution as AndroidWidgetLaunchDestination;
-    ref
-        .read(groupTimelineGroupSelectionNotifierProvider.notifier)
-        .setLoadedGroups(
-          memberId: currentMember.id,
-          groups: destination.groups,
-        );
-    if (!context.mounted) {
-      return;
-    }
-    TripManagementRoute(
-      groupId: destination.groupId,
-      year: destination.year,
-      tripId: destination.tripId,
-    ).go(context);
   }
 
   Future<void> _showAndroidWidgetLaunchFailure(

@@ -50,11 +50,8 @@ object AndroidWidgetUpdateFallbackScheduler {
             else -> return
         }
         val preferences = homeWidgetPreferences(context)
-        val targetGroupId = preferences
-            .getString(TARGET_GROUP_ID_KEY, null)
-            .orEmpty()
         val calendarScope = preferences.getString("memora_widget_calendar_scope", null).orEmpty()
-        if (targetGroupId.isEmpty() && calendarScope.isEmpty()) {
+        if (calendarScope.isEmpty()) {
             return
         }
 
@@ -138,7 +135,6 @@ object AndroidWidgetUpdateFallbackScheduler {
 
     private const val HOME_WIDGET_PREFERENCES = "HomeWidgetPreferences"
     private const val FLUTTER_PREFERENCES = "FlutterSharedPreferences"
-    private const val TARGET_GROUP_ID_KEY = "memora_widget_target_group_id"
     private const val LAST_UPDATED_AT_KEY = "memora_widget_last_updated_at"
     private const val FALLBACK_RECOVERY_ENQUEUED_AT_KEY =
         "memora_widget_fallback_recovery_enqueued_at"
