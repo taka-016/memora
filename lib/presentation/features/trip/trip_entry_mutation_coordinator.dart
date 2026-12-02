@@ -30,6 +30,11 @@ final tripEntryMutationCoordinatorProvider =
     });
 
 class TripEntryMutationCoordinator {
+  void refreshAfterMutation() {
+    _onTripEntriesChanged();
+    unawaited(_refreshWidgetAfterMutation());
+  }
+
   TripEntryMutationCoordinator._({
     required this._createTripEntry,
     required this._updateTripEntry,

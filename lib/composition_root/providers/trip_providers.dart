@@ -1,4 +1,6 @@
 import 'package:memora/application/models/app_capabilities.dart';
+import 'package:memora/application/usecases/trip/save_calendar_itinerary_item_usecase.dart';
+
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/usecases/trip/create_trip_entry_usecase.dart';
@@ -11,6 +13,13 @@ import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.da
 import 'package:memora/application/usecases/trip/update_trip_entry_usecase.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/composition_root/factories/repository_factory.dart';
+
+final saveCalendarItineraryItemUsecaseProvider =
+    Provider<SaveCalendarItineraryItemUsecase>(
+      (ref) => SaveCalendarItineraryItemUsecase(
+        ref.watch(updateTripEntryUsecaseProvider),
+      ),
+    );
 
 final createTripEntryUsecaseProvider = Provider<CreateTripEntryUsecase>((ref) {
   return CreateTripEntryUsecase(ref.watch(tripEntryRepositoryProvider));
