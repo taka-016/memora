@@ -16,6 +16,7 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
 import 'get_android_widget_calendar_cache_usecase_test.mocks.dart';
+import '../../../../helpers/test_exception.dart';
 
 @GenerateNiceMocks([
   MockSpec<CalendarEventQueryService>(),
@@ -23,6 +24,38 @@ import 'get_android_widget_calendar_cache_usecase_test.mocks.dart';
   MockSpec<CurrentUserService>(),
 ])
 void main() {
+  test('旅程の取得失敗でも通常の予定を公開し旅程取得エラーを残す', () async {
+    final events = MockCalendarEventQueryService();
+    final labels = MockCalendarLabelQueryService();
+    when(events.getCalendarEventsByGroupId(any, period: anyNamed('period')))
+        .thenAnswer(
+          (_) async => [
+            CalendarEventDto(
+              id: 'event',
+              groupId: 'g',
+              title: '予定',
+              startDateTime: DateTime(2026, 12, 2, 8),
+              endDateTime: DateTime(2026, 12, 2, 9),
+              isAllDay: false,
+            ),
+          ],
+        );
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: events,
+      labels: labels,
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.offline,
+      loadItineraries: (_, _) async => throw TestException('旅程取得失敗'),
+    );
+    final cache = (await usecase.execute([
+      const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: []),
+    ], DateTime(2026, 12)))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    expect((day['events'] as List).single['title'], '予定');
+    expect(cache['itineraryLoadError'], isNotEmpty);
+  });
   test('ウィジェットに通常予定と同じIDの旅程と編集先を混在させる', () async {
     final source = MockCalendarEventQueryService();
     final labels = MockCalendarLabelQueryService();
