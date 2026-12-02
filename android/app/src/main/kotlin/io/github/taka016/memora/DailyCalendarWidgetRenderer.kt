@@ -73,8 +73,8 @@ internal object DailyCalendarWidgetRenderer {
             views.setRemoteAdapter(R.id.calendar_events, adapter)
         }
         views.setScrollPosition(R.id.calendar_events, 0)
-        val updated = (month?.lastUpdatedAt ?: cache?.lastUpdatedAt).orEmpty().replace("-", "/").replace("T", " ").take(16)
-        views.setTextViewText(R.id.calendar_last_updated, if (updated.isBlank()) "" else "最終更新 $updated")
+        val updated = calendarWidgetUpdateText((month?.lastUpdatedAt ?: cache?.lastUpdatedAt).orEmpty(), cache?.itineraryLoadError.orEmpty())
+        views.setTextViewText(R.id.calendar_last_updated, updated)
         val options = manager.getAppWidgetOptions(widgetId)
         val portrait = copyViews(views)
         val landscape = copyViews(views)

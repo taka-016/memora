@@ -102,6 +102,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     if (oldWidget.initialEventGroupId != widget.initialEventGroupId ||
         oldWidget.initialDate != widget.initialDate ||
         oldWidget.initialEventId != widget.initialEventId ||
+        oldWidget.initialTripId != widget.initialTripId ||
+        oldWidget.initialItineraryItemId != widget.initialItineraryItemId ||
         oldWidget.initialOccurrence != widget.initialOccurrence ||
         oldWidget.initialRequest != widget.initialRequest) {
       _initializeRequest();

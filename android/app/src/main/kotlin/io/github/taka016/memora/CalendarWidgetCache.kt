@@ -51,6 +51,7 @@ internal data class CalendarWidgetCache(
     val months: Map<LocalDate, CalendarWidgetMonth>,
     val lastUpdatedAt: String,
     val deviceCalendarOwnerId: String? = null,
+    val itineraryLoadError: String = "",
 )
 
 internal object CalendarWidgetData {
@@ -119,6 +120,7 @@ internal object CalendarWidgetData {
             val loaded = CalendarWidgetCache(
                 root.getString("cacheScope"), root.getString("sourceMode"), parsedMonths,
                 root.optString("lastUpdatedAt"),
+                itineraryLoadError = root.optString("itineraryLoadError"),
                 deviceCalendarOwnerId = if (root.isNull("deviceCalendarOwnerId")) null else root.getString("deviceCalendarOwnerId"),
             )
             path = cachePath
@@ -199,3 +201,10 @@ internal val CalendarWidgetDay.displayEvents: List<CalendarWidgetEvent> get() = 
 
 internal fun calendarWidgetEventsForDate(month: CalendarWidgetMonth?, date: LocalDate): List<CalendarWidgetEvent> =
     month?.days?.firstOrNull { it.date == date }?.displayEvents.orEmpty()
+
+internal fun calendarWidgetUpdateText(lastUpdatedAt: String, itineraryLoadError: String): String =
+    listOfNotNull(
+        lastUpdatedAt.replace("-", "/").replace("T", " ").take(16)
+            .takeIf { it.isNotBlank() }?.let { "最終更新 $it" },
+        itineraryLoadError.takeIf { it.isNotBlank() },
+    ).joinToString("\n")

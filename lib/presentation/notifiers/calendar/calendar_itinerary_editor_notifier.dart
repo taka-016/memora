@@ -155,7 +155,16 @@ class CalendarItineraryEditorNotifier
         ?.where((current) => current.id == item.id)
         .firstOrNull;
     final previousLocation = previous?.locationId;
-    final locations = [...state.locations];
+    final originalLocationIds = {
+      for (final location in state.trip!.locations ?? <LocationDto>[])
+        location.id,
+    };
+    final locations = [
+      for (final location in state.locations)
+        if (originalLocationIds.contains(location.id) ||
+            location.id == item.locationId)
+          location,
+    ];
     if (previousLocation != null &&
         previousLocation != item.locationId &&
         !state.trip!.itineraryItems!.any(

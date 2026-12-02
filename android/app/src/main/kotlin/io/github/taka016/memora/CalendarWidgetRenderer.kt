@@ -26,6 +26,7 @@ internal object CalendarWidgetRenderer {
         val today: LocalDate,
         val selected: LocalDate,
         val lastUpdatedAt: String,
+        val itineraryLoadError: String,
         val appearance: WidgetAppearance,
         val settings: CalendarWidgetDisplaySettings,
     )
@@ -111,7 +112,7 @@ internal object CalendarWidgetRenderer {
         val lastUpdatedAt = cachedMonth?.lastUpdatedAt ?: cache.lastUpdatedAt
         val next = RenderedState(
             groupId, cachedMonth ?: CalendarWidgetData.emptyMonth(month, settings.weekStartsOnMonday), cachedMonth != null,
-            loadState, sizes, LocalDate.now(), selected, lastUpdatedAt, appearance, settings,
+            loadState, sizes, LocalDate.now(), selected, lastUpdatedAt, cache.itineraryLoadError, appearance, settings,
         )
         val previous = states[widgetId]
         val full = forceFull || previous == null || monthViews[widgetId] == null ||
@@ -277,10 +278,10 @@ internal object CalendarWidgetRenderer {
             calendarWidgetDateLabel(state.selected.format(dateFormat), selectedDay, state.settings))
         views.setTextColor(R.id.calendar_selected_date,
             (selectedDay ?: CalendarWidgetDay(state.selected, emptyList())).dateColor(state.appearance))
-        val lastUpdatedAt = state.lastUpdatedAt.replace("-", "/").replace("T", " ").take(16)
-        views.setTextViewText(R.id.calendar_last_updated, "最終更新 $lastUpdatedAt")
+        val updateText = calendarWidgetUpdateText(state.lastUpdatedAt, state.itineraryLoadError)
+        views.setTextViewText(R.id.calendar_last_updated, updateText)
         views.setViewVisibility(
-            R.id.calendar_last_updated, if (lastUpdatedAt.isBlank()) View.GONE else View.VISIBLE,
+            R.id.calendar_last_updated, if (updateText.isBlank()) View.GONE else View.VISIBLE,
         )
         views.setTextViewText(
             R.id.calendar_empty, if (state.loaded) "予定はありません" else state.loadState.message,

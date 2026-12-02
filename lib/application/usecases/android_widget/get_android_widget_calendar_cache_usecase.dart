@@ -281,7 +281,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
       ),
       'visibleGroupIds': visibleIds,
       'sourceMode': mode.name,
-      if (useShared) 'synchronized': synchronized,
+      if (useShared) 'synchronized': synchronized && itineraryLoadError.isEmpty,
       'deviceCalendarOwnerId': deviceOwner,
       ...cachedMonths[dayFormat(first)]!,
       'months': cachedMonths,
