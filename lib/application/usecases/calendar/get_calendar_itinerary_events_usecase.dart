@@ -17,10 +17,19 @@ class GetCalendarItineraryEventsUsecase {
       groupId,
       period: period,
     );
-    final trips = await _queryService.getCalendarTrips(groupId, period: period);
+    List<CalendarEventDto> tripEvents;
+    try {
+      final trips = await _queryService.getCalendarTrips(
+        groupId,
+        period: period,
+      );
+      tripEvents = trips.map(TripCalendarEventMapper.toCalendarEvent).toList();
+    } catch (_) {
+      tripEvents = const [];
+    }
     return [
       ...items.map(ItineraryCalendarEventMapper.toCalendarEvent),
-      ...trips.map(TripCalendarEventMapper.toCalendarEvent),
+      ...tripEvents,
     ];
   }
 }

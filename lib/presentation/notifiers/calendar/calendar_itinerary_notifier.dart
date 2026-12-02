@@ -71,7 +71,7 @@ class CalendarItineraryNotifier extends _$CalendarItineraryNotifier {
     void failed() {
       if (!active()) return;
       entry.waiting = false;
-      entry.error = '旅程を取得できませんでした。再試行してください';
+      entry.error = '旅行または旅程を取得できませんでした。再試行してください';
       _publish();
     }
 

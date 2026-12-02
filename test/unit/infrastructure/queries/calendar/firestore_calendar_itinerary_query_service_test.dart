@@ -11,6 +11,7 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
 import 'firestore_calendar_itinerary_query_service_test.mocks.dart';
+import '../../../../helpers/test_exception.dart';
 
 @GenerateMocks([
   SnapshotMetadata,
@@ -21,6 +22,88 @@ import 'firestore_calendar_itinerary_query_service_test.mocks.dart';
   QueryDocumentSnapshot,
 ])
 void main() {
+  test('旅行の監視が失敗しても旅程の監視結果を表示する', () async {
+    final firestore = MockFirebaseFirestore();
+    final tripCollection = MockCollectionReference<Map<String, dynamic>>();
+    final tripQuery = MockQuery<Map<String, dynamic>>();
+    final itemCollection = MockCollectionReference<Map<String, dynamic>>();
+    final itemQuery = MockQuery<Map<String, dynamic>>();
+    final itemSnapshot = MockQuerySnapshot<Map<String, dynamic>>();
+    final itemDoc = MockQueryDocumentSnapshot<Map<String, dynamic>>();
+    final metadata = MockSnapshotMetadata();
+    final trips = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    final items = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    when(firestore.collection('trip_entries')).thenReturn(tripCollection);
+    when(tripCollection.where('groupId', isEqualTo: 'g')).thenReturn(tripQuery);
+    when(
+      tripQuery.where(
+        'endDate',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+      ),
+    ).thenReturn(tripQuery);
+    when(
+      tripQuery.where('startDate', isLessThan: Timestamp.fromDate(period.to)),
+    ).thenReturn(tripQuery);
+    when(tripQuery.orderBy('endDate')).thenReturn(tripQuery);
+    when(tripQuery.orderBy('startDate')).thenReturn(tripQuery);
+    when(tripQuery.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => trips.stream);
+    when(firestore.collection('itinerary_items')).thenReturn(itemCollection);
+    when(itemCollection.where('groupId', isEqualTo: 'g')).thenReturn(itemQuery);
+    when(
+      itemQuery.where(
+        'endDateTime',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+      ),
+    ).thenReturn(itemQuery);
+    when(
+      itemQuery.where(
+        'startDateTime',
+        isLessThan: Timestamp.fromDate(period.to),
+      ),
+    ).thenReturn(itemQuery);
+    when(itemQuery.orderBy('endDateTime')).thenReturn(itemQuery);
+    when(itemQuery.orderBy('startDateTime')).thenReturn(itemQuery);
+    when(itemQuery.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => items.stream);
+    when(itemSnapshot.docs).thenReturn([itemDoc]);
+    when(itemSnapshot.metadata).thenReturn(metadata);
+    when(metadata.isFromCache).thenReturn(false);
+    when(metadata.hasPendingWrites).thenReturn(false);
+    when(itemDoc.id).thenReturn('item');
+    when(itemDoc.data()).thenReturn({
+      'groupId': 'g',
+      'tripId': 'trip',
+      'name': '朝食',
+      'startDateTime': Timestamp.fromDate(DateTime(2026, 12, 2, 8)),
+      'endDateTime': Timestamp.fromDate(DateTime(2026, 12, 2, 9)),
+    });
+    final received = Completer<List<CalendarEventDto>>();
+    final errors = <Object>[];
+    final failed = Completer<void>();
+    final subscription = FirestoreCalendarItineraryQueryService(firestore)
+        .watch('g', period)
+        .listen((events) {
+          if (!received.isCompleted) received.complete(events);
+        }, onError: (Object error) {
+          errors.add(error);
+          failed.complete();
+        });
+    addTearDown(() async {
+      await subscription.cancel();
+      await items.close();
+      await trips.close();
+    });
+    await Future<void>(() {});
+    items.add(itemSnapshot);
+    trips.addError(TestException('旅行の取得に失敗'));
+    final result = await received.future;
+    await failed.future;
+    expect(result.single.source, CalendarEventSource.itinerary);
+    expect(errors, hasLength(1));
+  });
+
   test('旅行の監視結果を旅程とともにカレンダーへ流す', () async {
     final firestore = MockFirebaseFirestore();
     final tripCollection = MockCollectionReference<Map<String, dynamic>>();

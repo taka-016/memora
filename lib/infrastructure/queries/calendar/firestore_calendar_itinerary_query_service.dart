@@ -99,6 +99,8 @@ class FirestoreCalendarItineraryQueryService
     List<CalendarEventDto>? tripEvents;
     var itemsConfirmed = false;
     var tripsConfirmed = false;
+    Object? tripFailure;
+    StackTrace? tripFailureStack;
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? itemsSubscription;
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? tripsSubscription;
     Future<void> cacheWrites = Future.value();
@@ -108,12 +110,16 @@ class FirestoreCalendarItineraryQueryService
       if (cancelled ||
           itineraryEvents == null ||
           tripEvents == null ||
-          (waitingForServer && (!itemsConfirmed || !tripsConfirmed))) {
+          (waitingForServer &&
+              (!itemsConfirmed || (!tripsConfirmed && tripFailure == null)))) {
         return;
       }
       final events = [...tripEvents!, ...itineraryEvents!];
       waitingForServer = false;
       controller.add(events);
+      if (tripFailure != null) {
+        controller.addError(tripFailure!, tripFailureStack);
+      }
       if (owner != null && cache != null && itemsConfirmed && tripsConfirmed) {
         cacheWrites = cacheWrites.then((_) async {
           try {
@@ -152,20 +158,30 @@ class FirestoreCalendarItineraryQueryService
                 publish();
               }, onError: controller.addError);
           tripsSubscription =
-              firestoreCalendarTripQuery(
-                firestore,
-                groupId,
-                period,
-              ).snapshots(includeMetadataChanges: true).listen((snapshot) {
-                if (cancelled || owner != currentOwnerId?.call()) return;
-                tripsConfirmed =
-                    !snapshot.metadata.isFromCache &&
-                    !snapshot.metadata.hasPendingWrites;
-                tripEvents = _trips(snapshot)
-                    .map(TripCalendarEventMapper.toCalendarEvent)
-                    .toList();
-                publish();
-              }, onError: controller.addError);
+              firestoreCalendarTripQuery(firestore, groupId, period)
+                  .snapshots(includeMetadataChanges: true)
+                  .listen(
+                    (snapshot) {
+                      if (cancelled || owner != currentOwnerId?.call()) return;
+                      tripFailure = null;
+                      tripFailureStack = null;
+                      tripsConfirmed =
+                          !snapshot.metadata.isFromCache &&
+                          !snapshot.metadata.hasPendingWrites;
+                      tripEvents = _trips(snapshot)
+                          .map(TripCalendarEventMapper.toCalendarEvent)
+                          .toList();
+                      publish();
+                    },
+                    onError: (Object error, StackTrace stack) {
+                      if (cancelled || owner != currentOwnerId?.call()) return;
+                      tripFailure = error;
+                      tripFailureStack = stack;
+                      tripsConfirmed = false;
+                      tripEvents = const [];
+                      publish();
+                    },
+                  );
         } catch (error, stack) {
           if (!cancelled) controller.addError(error, stack);
         }

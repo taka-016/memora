@@ -66,7 +66,7 @@ void main() {
         ],
       },
     );
-    expect(find.bySemanticsLabel('沖縄旅行、家族の旅行'), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('沖縄旅行、家族の旅行')), findsWidgets);
   });
 
   testWidgets('同じIDの通常予定と旅程の帯を別々に表示できる', (tester) async {

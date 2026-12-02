@@ -358,7 +358,11 @@ class _CalendarEventInputPageState
     final group = groups.groups
         .where((item) => item.id == _groupId)
         .firstOrNull;
-    if (group == null) return;
+    if (group == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('旅行の保存先グループを選択してください')));
+      return;
+    }
     var saved = false;
     await showDialog<void>(
       context: context,

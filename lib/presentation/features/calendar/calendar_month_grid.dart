@@ -487,10 +487,22 @@ class _CalendarEventPreview extends StatelessWidget {
     final color = label == null
         ? scheme.surfaceContainerHighest
         : calendarLabelColor(label.color);
+    final labelName = label?.name ?? '色ラベルを確認してください';
+    final sourceName = switch (event.source) {
+      CalendarEventSource.trip => '旅行',
+      CalendarEventSource.itinerary => '旅程',
+      _ => null,
+    };
+    final spokenLabel =
+        sourceName != null &&
+            label?.labelType == 'group' &&
+            labelName.endsWith('の予定')
+        ? '${labelName.substring(0, labelName.length - '予定'.length)}$sourceName'
+        : labelName;
     return Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Semantics(
-        label: '${event.title}、${label?.name ?? '色ラベルを確認してください'}',
+        label: '${event.title}、$spokenLabel',
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
