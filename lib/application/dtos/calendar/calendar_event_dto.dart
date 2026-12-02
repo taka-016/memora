@@ -5,7 +5,7 @@ import 'package:equatable/equatable.dart';
 // ignore: constant_identifier_names
 const _UNSET_COORDINATE = Object();
 
-enum CalendarEventSource { calendar, itinerary, external }
+enum CalendarEventSource { calendar, itinerary, trip, external }
 
 class CalendarEventDto extends Equatable {
   const CalendarEventDto({

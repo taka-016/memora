@@ -4,12 +4,35 @@ import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/queries/calendar/calendar_itinerary_query_service.dart';
 import 'package:memora/infrastructure/database/offline_database.dart';
 import 'package:memora/infrastructure/database/sqlite_values.dart';
+import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/infrastructure/mappers/trip/sqlite_trip_entry_mapper.dart';
 
 class SqliteCalendarItineraryQueryService
     implements CalendarItineraryQueryService {
   const SqliteCalendarItineraryQueryService(this.db);
 
   final OfflineDatabase db;
+
+  @override
+  Future<List<TripEntryDto>> getCalendarTrips(
+    String groupId, {
+    required CalendarEventPeriod period,
+  }) async {
+    final rows = await db
+        .customSelect(
+          'SELECT * FROM trip_entries WHERE group_id = ? '
+          'AND start_date IS NOT NULL AND end_date IS NOT NULL '
+          'AND end_date >= ? AND start_date < ? '
+          'ORDER BY start_date, end_date, id',
+          variables: [
+            Variable(groupId),
+            Variable(period.from.microsecondsSinceEpoch),
+            Variable(period.to.microsecondsSinceEpoch),
+          ],
+        )
+        .get();
+    return [for (final row in rows) SqliteTripEntryMapper.fromRow(row.data)];
+  }
 
   @override
   Future<List<CalendarItineraryItemDto>> getCalendarItineraryItems(

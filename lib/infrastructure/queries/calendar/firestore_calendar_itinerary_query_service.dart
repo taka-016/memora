@@ -6,6 +6,8 @@ import 'package:memora/infrastructure/mappers/firestore_mapper_value_parser.dart
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
+import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/infrastructure/mappers/trip/firestore_trip_entry_mapper.dart';
 
 Query<Map<String, dynamic>> firestoreCalendarItineraryQuery(
   FirebaseFirestore firestore,
@@ -28,6 +30,24 @@ Query<Map<String, dynamic>> firestoreCalendarItineraryQuery(
   return query.orderBy('endDateTime').orderBy('startDateTime');
 }
 
+Query<Map<String, dynamic>> firestoreCalendarTripQuery(
+  FirebaseFirestore firestore,
+  String groupId,
+  CalendarEventPeriod period,
+) {
+  var query = firestore
+      .collection('trip_entries')
+      .where('groupId', isEqualTo: groupId)
+      .where(
+        'endDate',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+      );
+  if (period.to.isBefore(DateTime.utc(10000))) {
+    query = query.where('startDate', isLessThan: Timestamp.fromDate(period.to));
+  }
+  return query.orderBy('endDate').orderBy('startDate');
+}
+
 class FirestoreCalendarItineraryQueryService
     implements CalendarItineraryQueryService {
   const FirestoreCalendarItineraryQueryService(
@@ -41,6 +61,29 @@ class FirestoreCalendarItineraryQueryService
   final GetOptions? options;
   final SharedCalendarCache? cache;
   final String? Function()? currentOwnerId;
+
+  @override
+  Future<List<TripEntryDto>> getCalendarTrips(
+    String groupId, {
+    required CalendarEventPeriod period,
+  }) async {
+    final query = firestoreCalendarTripQuery(firestore, groupId, period);
+    final snapshot = options == null
+        ? await query.get()
+        : await query.get(options);
+    return _trips(snapshot);
+  }
+
+  static List<TripEntryDto> _trips(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) => [
+    for (final document in snapshot.docs)
+      if (FirestoreMapperValueParser.asDateTime(document.data()['startDate']) !=
+              null &&
+          FirestoreMapperValueParser.asDateTime(document.data()['endDate']) !=
+              null)
+        FirestoreTripEntryMapper.fromFirestore(document, fallbackTripYear: 0),
+  ];
 
   Stream<List<CalendarEventDto>> watch(
     String groupId,
