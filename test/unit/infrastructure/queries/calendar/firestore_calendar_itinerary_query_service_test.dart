@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
+import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -8,6 +13,7 @@ import 'package:mockito/mockito.dart';
 import 'firestore_calendar_itinerary_query_service_test.mocks.dart';
 
 @GenerateMocks([
+  SnapshotMetadata,
   FirebaseFirestore,
   CollectionReference,
   Query,
@@ -15,6 +21,80 @@ import 'firestore_calendar_itinerary_query_service_test.mocks.dart';
   QueryDocumentSnapshot,
 ])
 void main() {
+  test('共有キャッシュを古いSDKキャッシュで上書きせずサーバー確認を待つ', () async {
+    final directory = await Directory.systemTemp.createTemp('itinerary-watch-');
+    addTearDown(() => directory.delete(recursive: true));
+    final cache = SharedCalendarCache(directory: () async => directory);
+    final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    final event = CalendarEventDto(
+      id: 'new',
+      groupId: 'g',
+      title: '追加済み',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+    );
+    await cache.saveEvents('owner', 'g', period, [event]);
+    final firestore = MockFirebaseFirestore();
+    final collection = MockCollectionReference<Map<String, dynamic>>();
+    final query = MockQuery<Map<String, dynamic>>();
+    final snapshot = MockQuerySnapshot<Map<String, dynamic>>();
+    final metadata = MockSnapshotMetadata();
+    final source = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    addTearDown(source.close);
+    when(firestore.collection('itinerary_items')).thenReturn(collection);
+    when(collection.where('groupId', isEqualTo: 'g')).thenReturn(query);
+    when(
+      query.where(
+        'endDateTime',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+      ),
+    ).thenReturn(query);
+    when(
+      query.where('startDateTime', isLessThan: Timestamp.fromDate(period.to)),
+    ).thenReturn(query);
+    when(query.orderBy('endDateTime')).thenReturn(query);
+    when(query.orderBy('startDateTime')).thenReturn(query);
+    when(query.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => source.stream);
+    when(snapshot.docs).thenReturn([]);
+    when(snapshot.metadata).thenReturn(metadata);
+    when(metadata.isFromCache).thenReturn(true);
+    when(metadata.hasPendingWrites).thenReturn(false);
+    final seen = <List<CalendarEventDto>>[];
+    final first = Completer<void>();
+    final confirmed = Completer<void>();
+    final subscription =
+        FirestoreCalendarItineraryQueryService(
+          firestore,
+          cache: cache,
+          currentOwnerId: () => 'owner',
+        ).watch('g', period).listen((events) {
+          seen.add(events);
+          if (!first.isCompleted) {
+            first.complete();
+          } else if (!confirmed.isCompleted) {
+            confirmed.complete();
+          }
+        });
+    addTearDown(subscription.cancel);
+    await first.future;
+    // async*が購読を開始した後にSDKキャッシュを送る。
+    await Future<void>(() {});
+    source.add(snapshot);
+    await Future<void>(() {});
+    expect(seen, [
+      [event],
+    ]);
+    when(metadata.isFromCache).thenReturn(false);
+    source.add(snapshot);
+    await confirmed.future;
+    expect(seen, [
+      [event],
+      <CalendarEventDto>[],
+    ]);
+  });
+
   test('グループと期間の重なりで旅程を直接取得し場所詳細は取得しない', () async {
     final firestore = MockFirebaseFirestore();
     final collection = MockCollectionReference<Map<String, dynamic>>();

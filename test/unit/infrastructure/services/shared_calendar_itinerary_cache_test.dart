@@ -6,6 +6,46 @@ import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 
 void main() {
+  test('初回取得中の旅行削除でも削除前の取得結果を採用しない', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'itinerary-delete-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final cache = SharedCalendarCache(
+      directory: () async => directory,
+      namespace: 'calendar_itineraries_v1',
+    );
+    final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    final event = CalendarEventDto(
+      id: 'item',
+      groupId: 'g',
+      title: '削除前',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'item',
+    );
+    await cache.applyTripChange(
+      'owner',
+      'trip',
+      [],
+      groupId: 'g',
+      committedAt: 20,
+    );
+    expect(
+      await cache.saveEvents('owner', 'g', period, [event], observedAt: 10),
+      isFalse,
+    );
+    expect(await cache.loadEvents('owner', 'g', period), isNull);
+    expect(
+      await cache.saveEvents('owner', 'g', period, [], observedAt: 30),
+      isTrue,
+    );
+    expect(await cache.loadEvents('owner', 'g', period), isEmpty);
+  });
+
   test('旅行の変更で旧月から旅程を除き新月へ反映し削除後も残さない', () async {
     final directory = await Directory.systemTemp.createTemp(
       'itinerary-change-',
