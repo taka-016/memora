@@ -33,6 +33,54 @@ class SharedCalendarCache {
   static const _maxCachedMonths = 48;
   static final _expander = CalendarRecurrenceExpander(IanaCalendarTimeZone());
 
+  Future<void> applyTripChange(
+    String ownerId,
+    String tripId,
+    List<CalendarEventDto> events, {
+    required int committedAt,
+  }) async {
+    final byGroup = <String, Map<String, CalendarEventDto?>>{
+      for (final event in events) event.groupId: {},
+    };
+    final directory = Directory('${(await _directory()).path}/$namespace');
+    if (await directory.exists()) {
+      await for (final file in directory.list()) {
+        if (file is! File || !file.path.endsWith('.json')) continue;
+        final name = file.uri.pathSegments.last;
+        final identity = jsonDecode(
+          utf8.decode(base64Url.decode(name.substring(0, name.length - 5))),
+        ) as List;
+        if (identity[0] != ownerId) continue;
+        final groupId = identity[1] as String;
+        final data = await _read(file);
+        final rows = data['singleEvents'];
+        if (rows is! Map) continue;
+        for (final row in rows.values) {
+          for (final event
+              in (row['data'] as List).whereType<Map<String, dynamic>>()) {
+            if (event['tripId'] == tripId) {
+              (byGroup[groupId] ??= {})[event['id'] as String] = null;
+            }
+          }
+        }
+      }
+    }
+    for (final event in events) {
+      byGroup[event.groupId]![event.id] = event;
+    }
+    await applyEventChanges(ownerId, [
+      for (final group in byGroup.entries)
+        for (final entry in group.value.entries)
+          (
+            groupId: group.key,
+            eventId: entry.key,
+            event: entry.value,
+            recurrenceEnd: null,
+            version: entry.value?.version,
+          ),
+    ], committedAt: committedAt);
+  }
+
   Future<List<CalendarEventDto>?> loadEvents(
     String ownerId,
     String groupId,

@@ -102,6 +102,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
       }
     }
     final occurrencesByPeriod = <CalendarEventPeriod, List<CalendarEventDto>>{};
+    var itineraryLoadError = '';
     final displayLabels = <CalendarLabelDto>[];
     final sourceFiles = <String, int>{};
     final observedAt = <CalendarEventPeriod, int>{};
@@ -157,9 +158,13 @@ class GetAndroidWidgetCalendarCacheUsecase {
           ),
         );
         if (loadItineraries != null) {
-          (occurrencesByPeriod[bounds] ??= []).addAll(
-            await loadItineraries!(groupId, bounds),
-          );
+          try {
+            (occurrencesByPeriod[bounds] ??= []).addAll(
+              await loadItineraries!(groupId, bounds),
+            );
+          } catch (_) {
+            itineraryLoadError = '旅程を取得できませんでした。再度更新してください';
+          }
         }
       }
     }
@@ -240,6 +245,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
         ? (await currentUser?.getCurrentUser())?.id
         : null;
     return {
+      'itineraryLoadError': itineraryLoadError,
       'cacheScope': CalendarWidgetSelection.encodeScope(
         mode,
         ownerId ?? deviceOwner,
