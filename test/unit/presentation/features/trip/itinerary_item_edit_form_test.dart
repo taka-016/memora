@@ -1,0 +1,86 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
+import 'package:memora/infrastructure/time/fixed_app_clock.dart';
+import 'package:memora/presentation/features/trip/itinerary_item_edit_form.dart';
+
+void main() {
+  testWidgets('共通入力は必須日時の不足を表示して保存を呼び出さない', (tester) async {
+    var saves = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ItineraryItemEditForm(
+              item: const ItineraryItemDto(
+                id: 'item',
+                tripId: 'trip',
+                name: '朝食',
+              ),
+              groupId: 'g',
+              mapViewBuilder: null,
+              clock: FixedAppClock(DateTime(2026, 12, 2)),
+              requireDateTimes: true,
+              onClose: () {},
+              onSaved: (_) async {
+                saves++;
+                return true;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.widgetWithText(ElevatedButton, '保存'));
+    await tester.tap(find.widgetWithText(ElevatedButton, '保存'));
+    await tester.pump();
+    expect(saves, 0);
+    expect(find.text('開始日時と終了日時を入力してください'), findsOneWidget);
+  });
+
+  testWidgets('保存失敗は入力を残し成功した場合だけ呼び出し元へ閉じる操作を渡す', (tester) async {
+    var closed = 0;
+    final first = Completer<bool>();
+    var calls = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ItineraryItemEditForm(
+              item: const ItineraryItemDto(
+                id: 'item',
+                tripId: 'trip',
+                name: '朝食',
+              ),
+              groupId: 'g',
+              mapViewBuilder: null,
+              clock: FixedAppClock(DateTime(2026, 12, 2)),
+              onClose: () {
+                closed++;
+              },
+              onSaved: (_) {
+                calls++;
+                return calls == 1 ? first.future : Future.value(true);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    final save = find.widgetWithText(ElevatedButton, '保存');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pump();
+    expect(closed, 0);
+    first.complete(false);
+    await tester.pump();
+    expect(closed, 0);
+    expect(find.text('朝食'), findsOneWidget);
+    await tester.tap(save);
+    await tester.pump();
+    expect(closed, 1);
+  });
+}
