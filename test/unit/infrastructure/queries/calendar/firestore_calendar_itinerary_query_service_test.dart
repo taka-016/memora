@@ -84,12 +84,15 @@ void main() {
     final failed = Completer<void>();
     final subscription = FirestoreCalendarItineraryQueryService(firestore)
         .watch('g', period)
-        .listen((events) {
-          if (!received.isCompleted) received.complete(events);
-        }, onError: (Object error) {
-          errors.add(error);
-          failed.complete();
-        });
+        .listen(
+          (events) {
+            if (!received.isCompleted) received.complete(events);
+          },
+          onError: (Object error) {
+            errors.add(error);
+            failed.complete();
+          },
+        );
     addTearDown(() async {
       await subscription.cancel();
       await items.close();
