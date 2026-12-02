@@ -171,7 +171,7 @@ void main() {
     verifyZeroInteractions(harness.create);
   });
 
-  testWidgets('予定リストの旅程を旅行管理を経由せず編集し保存する', (tester) async {
+  testWidgets('予定リストで旅程をグループ名の旅程と表示し直接編集して保存する', (tester) async {
     final trip = MockGetTripEntryByIdUsecase();
     final save = MockSaveCalendarItineraryItemUsecase();
     final item = ItineraryItemDto(
@@ -192,16 +192,34 @@ void main() {
     final harness = CalendarTestHarness();
     harness.savedEvents.add(
       calendarTestEvent('item', '朝食').copyWith(
+        labelType: 'group',
         source: CalendarEventSource.itinerary,
         tripId: 'trip',
         itineraryItemId: 'item',
       ),
+    );
+    harness.savedEvents.add(
+      calendarTestEvent('event', '通常の予定').copyWith(labelType: 'group'),
     );
     await harness.pump(tester, trip: trip, saveItinerary: save);
     await tester.tap(find.byKey(calendarTestDay2));
     await tester.pump();
     await tester.tap(find.byKey(calendarTestDay2));
     await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, '朝食'),
+        matching: find.text('家族の旅程'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, '通常の予定'),
+        matching: find.text('家族の予定'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.widgetWithText(ListTile, '朝食'));
     await tester.pumpAndSettle();
     expect(find.text('旅程を編集'), findsOneWidget);
