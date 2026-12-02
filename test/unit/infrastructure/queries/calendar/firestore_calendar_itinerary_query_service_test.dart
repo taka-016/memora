@@ -122,6 +122,24 @@ void main() {
     final snapshot = MockQuerySnapshot<Map<String, dynamic>>();
     final metadata = MockSnapshotMetadata();
     final source = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    final tripCollection = MockCollectionReference<Map<String, dynamic>>();
+    final tripQuery = MockQuery<Map<String, dynamic>>();
+    final tripSource = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    when(firestore.collection('trip_entries')).thenReturn(tripCollection);
+    when(tripCollection.where('groupId', isEqualTo: 'g')).thenReturn(tripQuery);
+    when(
+      tripQuery.where(
+        'endDate',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+      ),
+    ).thenReturn(tripQuery);
+    when(
+      tripQuery.where('startDate', isLessThan: Timestamp.fromDate(period.to)),
+    ).thenReturn(tripQuery);
+    when(tripQuery.orderBy('endDate')).thenReturn(tripQuery);
+    when(tripQuery.orderBy('startDate')).thenReturn(tripQuery);
+    when(tripQuery.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => tripSource.stream);
     when(firestore.collection('itinerary_items')).thenReturn(collection);
     when(collection.where('groupId', isEqualTo: 'g')).thenReturn(query);
     when(
@@ -158,19 +176,22 @@ void main() {
           }
         });
     addTearDown(() async {
-      await source.close();
       await subscription.cancel();
+      await source.close();
+      await tripSource.close();
     });
     await first.future;
     // async*が購読を開始した後にSDKキャッシュを送る。
     await Future<void>(() {});
     source.add(snapshot);
+    tripSource.add(snapshot);
     await Future<void>(() {});
     expect(seen, [
       [event],
     ]);
     when(metadata.isFromCache).thenReturn(false);
     source.add(snapshot);
+    tripSource.add(snapshot);
     await confirmed.future;
     expect(seen, [
       [event],

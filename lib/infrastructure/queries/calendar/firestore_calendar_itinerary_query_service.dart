@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -5,6 +7,7 @@ import 'package:memora/application/queries/calendar/calendar_itinerary_query_ser
 import 'package:memora/infrastructure/mappers/firestore_mapper_value_parser.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
+import 'package:memora/application/mappers/calendar/trip_calendar_event_mapper.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/infrastructure/mappers/trip/firestore_trip_entry_mapper.dart';
@@ -88,39 +91,91 @@ class FirestoreCalendarItineraryQueryService
   Stream<List<CalendarEventDto>> watch(
     String groupId,
     CalendarEventPeriod period,
-  ) async* {
+  ) {
     final owner = currentOwnerId?.call();
     var waitingForServer = false;
-    if (owner != null && cache != null) {
-      final cached = await cache!.loadEvents(owner, groupId, period);
-      if (owner != currentOwnerId?.call()) return;
-      if (cached != null) {
-        waitingForServer = true;
-        yield cached;
+    var cancelled = false;
+    List<CalendarEventDto>? itineraryEvents;
+    List<CalendarEventDto>? tripEvents;
+    var itemsConfirmed = false;
+    var tripsConfirmed = false;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? itemsSubscription;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? tripsSubscription;
+    Future<void> cacheWrites = Future.value();
+    late final StreamController<List<CalendarEventDto>> controller;
+
+    void publish() {
+      if (cancelled ||
+          itineraryEvents == null ||
+          tripEvents == null ||
+          (waitingForServer && (!itemsConfirmed || !tripsConfirmed)))
+        return;
+      final events = [...tripEvents!, ...itineraryEvents!];
+      waitingForServer = false;
+      controller.add(events);
+      if (owner != null && cache != null && itemsConfirmed && tripsConfirmed) {
+        cacheWrites = cacheWrites.then(
+          (_) => cache!.saveEvents(owner, groupId, period, events),
+        );
+        unawaited(cacheWrites);
       }
     }
-    await for (final snapshot in firestoreCalendarItineraryQuery(
-      firestore,
-      groupId,
-      period,
-    ).snapshots(includeMetadataChanges: true)) {
-      if (owner != currentOwnerId?.call()) return;
-      final confirmed =
-          !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites;
-      if (waitingForServer && !confirmed) continue;
-      if (confirmed) waitingForServer = false;
-      final events = _items(
-        snapshot,
-        groupId,
-      ).map(ItineraryCalendarEventMapper.toCalendarEvent).toList();
-      if (owner != null &&
-          cache != null &&
-          !snapshot.metadata.isFromCache &&
-          !snapshot.metadata.hasPendingWrites) {
-        await cache!.saveEvents(owner, groupId, period, events);
-      }
-      yield events;
-    }
+
+    controller = StreamController<List<CalendarEventDto>>(
+      onListen: () async {
+        try {
+          if (owner != null && cache != null) {
+            final cached = await cache!.loadEvents(owner, groupId, period);
+            if (cancelled || owner != currentOwnerId?.call()) return;
+            if (cached != null) {
+              waitingForServer = true;
+              controller.add(cached);
+            }
+          }
+          itemsSubscription =
+              firestoreCalendarItineraryQuery(
+                firestore,
+                groupId,
+                period,
+              ).snapshots(includeMetadataChanges: true).listen((snapshot) {
+                if (cancelled || owner != currentOwnerId?.call()) return;
+                itemsConfirmed =
+                    !snapshot.metadata.isFromCache &&
+                    !snapshot.metadata.hasPendingWrites;
+                itineraryEvents = _items(
+                  snapshot,
+                  groupId,
+                ).map(ItineraryCalendarEventMapper.toCalendarEvent).toList();
+                publish();
+              }, onError: controller.addError);
+          tripsSubscription =
+              firestoreCalendarTripQuery(
+                firestore,
+                groupId,
+                period,
+              ).snapshots(includeMetadataChanges: true).listen((snapshot) {
+                if (cancelled || owner != currentOwnerId?.call()) return;
+                tripsConfirmed =
+                    !snapshot.metadata.isFromCache &&
+                    !snapshot.metadata.hasPendingWrites;
+                tripEvents = _trips(snapshot)
+                    .map(TripCalendarEventMapper.toCalendarEvent)
+                    .toList();
+                publish();
+              }, onError: controller.addError);
+        } catch (error, stack) {
+          if (!cancelled) controller.addError(error, stack);
+        }
+      },
+      onCancel: () async {
+        cancelled = true;
+        await Future.wait([
+          if (itemsSubscription != null) itemsSubscription!.cancel(),
+          if (tripsSubscription != null) tripsSubscription!.cancel(),
+        ]);
+      },
+    );
+    return controller.stream;
   }
 
   @override
