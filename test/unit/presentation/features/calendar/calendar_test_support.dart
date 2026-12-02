@@ -1,4 +1,9 @@
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
+import 'package:memora/composition_root/providers/trip_providers.dart';
+import 'package:memora/application/usecases/trip/get_trip_entries_usecase.dart';
+import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.dart';
+import 'package:memora/application/usecases/trip/save_calendar_itinerary_item_usecase.dart';
+import 'package:memora/presentation/notifiers/calendar/calendar_itinerary_editor_notifier.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 
 import '../../../application/usecases/calendar/calendar_usecases_test.mocks.dart'
@@ -105,6 +110,9 @@ class CalendarTestHarness {
     Brightness? brightness,
     DateTime? now,
     MoveCalendarEventUsecase? move,
+    GetTripEntriesUsecase? trips,
+    GetTripEntryByIdUsecase? trip,
+    SaveCalendarItineraryItemUsecase? saveItinerary,
   }) async {
     when(eventQuery.getCalendarEventById(any)).thenAnswer((call) async {
       final id = call.positionalArguments.single;
@@ -176,6 +184,15 @@ class CalendarTestHarness {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          if (trips != null)
+            getTripEntriesUsecaseProvider.overrideWithValue(trips),
+          if (trip != null)
+            getTripEntryByIdUsecaseProvider.overrideWithValue(trip),
+          if (saveItinerary != null)
+            saveCalendarItineraryItemUsecaseProvider.overrideWithValue(
+              saveItinerary,
+            ),
+          afterCalendarItinerarySavedProvider.overrideWithValue(() {}),
           watchCalendarItineraryEventsProvider.overrideWithValue(
             (_, _) => Stream.value([]),
           ),
