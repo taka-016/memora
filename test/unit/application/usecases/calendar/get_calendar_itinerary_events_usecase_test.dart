@@ -8,6 +8,8 @@ import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 
 import '../../../../helpers/test_exception.dart';
 
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
+
 void main() {
   test('期間取得した旅程をカレンダー表示予定として返す', () async {
     final period = CalendarEventPeriod(
@@ -88,11 +90,19 @@ void main() {
         endDateTime: DateTime(2026, 12, 2, 9),
       ),
     ], tripFails: true);
-    final result = await GetCalendarItineraryEventsUsecase(query).execute(
-      'group',
-      period: CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12)),
+    await expectLater(
+      GetCalendarItineraryEventsUsecase(query).execute(
+        'group',
+        period: CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12)),
+      ),
+      throwsA(
+        isA<CalendarTripLoadException>().having(
+          (error) => error.itineraryEvents.single.source,
+          '旅程の表示種別',
+          CalendarEventSource.itinerary,
+        ),
+      ),
     );
-    expect(result.single.source, CalendarEventSource.itinerary);
   });
 }
 
