@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
@@ -15,12 +17,19 @@ import 'package:memora/presentation/notifiers/trip/trip_management_notifier.dart
 part 'calendar_itinerary_editor_notifier.g.dart';
 
 final afterCalendarItinerarySavedProvider =
-    Provider<Future<void> Function(TripEntryDto)>(
-      (ref) => (trip) async {
-        ref.invalidate(tripManagementNotifierProvider);
-        await ref
-            .read(tripEntryMutationCoordinatorProvider)
-            .refreshAfterMutation(tripId: trip.id, trip: trip);
+    Provider<Future<void> Function(TripEntryDto) Function()>(
+      (ref) => () {
+        final apply = ref.read(captureCalendarTripChangeProvider)();
+        return (trip) async {
+          ref.invalidate(tripManagementNotifierProvider);
+          await ref
+              .read(tripEntryMutationCoordinatorProvider)
+              .refreshAfterMutation(
+                tripId: trip.id,
+                trip: trip,
+                applyTripChange: apply,
+              );
+        };
       },
     );
 
@@ -156,6 +165,7 @@ class CalendarItineraryEditorNotifier
       locations.removeWhere((location) => location.id == previousLocation);
     }
     state = state.copyWith(item: item, isSaving: true, error: '');
+    final afterSaved = ref.read(afterCalendarItinerarySavedProvider)();
     TripEntryDto saved;
     try {
       saved = await ref
@@ -178,7 +188,7 @@ class CalendarItineraryEditorNotifier
       return false;
     }
     try {
-      await ref.read(afterCalendarItinerarySavedProvider)(saved);
+      await afterSaved(saved);
     } catch (error, stack) {
       logger.w('旅程保存後の表示更新に失敗しました', error: error, stackTrace: stack);
     }

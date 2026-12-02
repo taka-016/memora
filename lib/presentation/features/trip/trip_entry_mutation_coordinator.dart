@@ -25,8 +25,7 @@ final tripEntryMutationCoordinatorProvider =
         },
         refreshWidget: () =>
             ref.read(refreshSelectedCalendarWidgetCacheProvider)(force: false),
-        applyTripChange: (id, trip) =>
-            ref.read(applyCalendarTripChangeProvider)(id, trip),
+        captureTripChange: () => ref.read(captureCalendarTripChangeProvider)(),
         onTripEntriesChanged: () {
           ref.invalidate(timelineTripEntriesProvider);
           if (ref.read(multiGroupCalendarNotifierProvider.exists)) {
@@ -42,9 +41,11 @@ class TripEntryMutationCoordinator {
   Future<void> refreshAfterMutation({
     required String tripId,
     TripEntryDto? trip,
+    String? groupId,
+    required ApplyCalendarTripChange applyTripChange,
   }) async {
     try {
-      await _applyTripChange(tripId, trip);
+      await applyTripChange(tripId, trip, groupId: groupId ?? trip?.groupId);
     } catch (error, stack) {
       logger.w('旅程の共有キャッシュ更新に失敗しました', error: error, stackTrace: stack);
     }
@@ -58,7 +59,7 @@ class TripEntryMutationCoordinator {
     required this._deleteTripEntry,
     required this._onTripEntriesChanged,
     required this._refreshWidget,
-    required this._applyTripChange,
+    required this._captureTripChange,
   });
 
   final Future<String> Function(TripEntryDto) _createTripEntry;
@@ -66,7 +67,7 @@ class TripEntryMutationCoordinator {
   final Future<void> Function(String, {int? expectedVersion}) _deleteTripEntry;
   final void Function() _onTripEntriesChanged;
   final Future<void> Function() _refreshWidget;
-  final Future<void> Function(String, TripEntryDto?) _applyTripChange;
+  final ApplyCalendarTripChange Function() _captureTripChange;
 
   Future<void> _refreshWidgetAfterMutation() async {
     try {
@@ -77,24 +78,37 @@ class TripEntryMutationCoordinator {
   }
 
   Future<String> createTripEntry(TripEntryDto tripEntry) async {
+    final apply = _captureTripChange();
     final id = await _createTripEntry(tripEntry);
     await refreshAfterMutation(
       tripId: id,
+      applyTripChange: apply,
       trip: tripEntry.copyWith(id: id),
     );
     return id;
   }
 
   Future<void> updateTripEntry(TripEntryDto tripEntry) async {
+    final apply = _captureTripChange();
     await _updateTripEntry(tripEntry);
-    await refreshAfterMutation(tripId: tripEntry.id, trip: tripEntry);
+    await refreshAfterMutation(
+      tripId: tripEntry.id,
+      trip: tripEntry,
+      applyTripChange: apply,
+    );
   }
 
   Future<void> deleteTripEntry(
     String tripEntryId, {
     int? expectedVersion,
+    required String groupId,
   }) async {
+    final apply = _captureTripChange();
     await _deleteTripEntry(tripEntryId, expectedVersion: expectedVersion);
-    await refreshAfterMutation(tripId: tripEntryId);
+    await refreshAfterMutation(
+      tripId: tripEntryId,
+      groupId: groupId,
+      applyTripChange: apply,
+    );
   }
 }

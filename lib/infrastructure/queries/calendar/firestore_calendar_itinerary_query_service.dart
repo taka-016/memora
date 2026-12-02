@@ -47,10 +47,14 @@ class FirestoreCalendarItineraryQueryService
     CalendarEventPeriod period,
   ) async* {
     final owner = currentOwnerId?.call();
+    var waitingForServer = false;
     if (owner != null && cache != null) {
       final cached = await cache!.loadEvents(owner, groupId, period);
       if (owner != currentOwnerId?.call()) return;
-      if (cached != null) yield cached;
+      if (cached != null) {
+        waitingForServer = true;
+        yield cached;
+      }
     }
     await for (final snapshot in firestoreCalendarItineraryQuery(
       firestore,
@@ -58,6 +62,10 @@ class FirestoreCalendarItineraryQueryService
       period,
     ).snapshots(includeMetadataChanges: true)) {
       if (owner != currentOwnerId?.call()) return;
+      final confirmed =
+          !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites;
+      if (waitingForServer && !confirmed) continue;
+      if (confirmed) waitingForServer = false;
       final events = _items(
         snapshot,
         groupId,

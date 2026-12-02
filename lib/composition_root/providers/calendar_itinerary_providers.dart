@@ -13,32 +13,43 @@ import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 
-final applyCalendarTripChangeProvider =
-    Provider<Future<void> Function(String, TripEntryDto?)>((ref) {
-      return (tripId, trip) async {
-        if (ref.read(appModeProvider) != AppMode.online) return;
-        final owner = ref.read(onlineCalendarCacheOwnerProvider)();
-        if (owner == null) return;
-        await ref.read(sharedCalendarItineraryCacheProvider).applyTripChange(
-          owner,
-          tripId,
-          [
-            for (final item in trip?.itineraryItems ?? [])
-              if (item.startDateTime != null && item.endDateTime != null)
-                ItineraryCalendarEventMapper.toCalendarEvent(
-                  CalendarItineraryItemDto(
-                    id: item.id,
-                    groupId: trip!.groupId,
-                    tripId: tripId,
-                    name: item.name,
-                    startDateTime: item.startDateTime!,
-                    endDateTime: item.endDateTime!,
-                    memo: item.memo,
-                  ),
-                ),
-          ],
-          committedAt: DateTime.now().microsecondsSinceEpoch,
-        );
+typedef ApplyCalendarTripChange = Future<void> Function(
+  String tripId,
+  TripEntryDto? trip, {
+  String? groupId,
+});
+final captureCalendarTripChangeProvider =
+    Provider<ApplyCalendarTripChange Function()>((ref) {
+      return () {
+        final online = ref.read(appModeProvider) == AppMode.online;
+        final currentOwner = ref.read(onlineCalendarCacheOwnerProvider);
+        final owner = online ? currentOwner() : null;
+        return (tripId, trip, {groupId}) async {
+          if (owner == null || !ref.mounted || owner != currentOwner()) return;
+          await ref
+              .read(sharedCalendarItineraryCacheProvider)
+              .applyTripChange(
+                owner,
+                tripId,
+                [
+                  for (final item in trip?.itineraryItems ?? [])
+                    if (item.startDateTime != null && item.endDateTime != null)
+                      ItineraryCalendarEventMapper.toCalendarEvent(
+                        CalendarItineraryItemDto(
+                          id: item.id,
+                          groupId: trip!.groupId,
+                          tripId: tripId,
+                          name: item.name,
+                          startDateTime: item.startDateTime!,
+                          endDateTime: item.endDateTime!,
+                          memo: item.memo,
+                        ),
+                      ),
+                ],
+                groupId: groupId ?? trip?.groupId,
+                committedAt: DateTime.now().microsecondsSinceEpoch,
+              );
+        };
       };
     });
 

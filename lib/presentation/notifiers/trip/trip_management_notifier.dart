@@ -71,7 +71,11 @@ class TripManagementNotifier extends Notifier<TripManagementState> {
       operationName: 'deleteTripEntry',
       execute: () => ref
           .read(tripEntryMutationCoordinatorProvider)
-          .deleteTripEntry(tripEntryId, expectedVersion: expectedVersion),
+          .deleteTripEntry(
+            tripEntryId,
+            groupId: _query.groupId,
+            expectedVersion: expectedVersion,
+          ),
     );
   }
 

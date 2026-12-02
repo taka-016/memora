@@ -38,8 +38,10 @@ class SharedCalendarCache {
     String tripId,
     List<CalendarEventDto> events, {
     required int committedAt,
+    String? groupId,
   }) async {
     final byGroup = <String, Map<String, CalendarEventDto?>>{
+      ?groupId: {},
       for (final event in events) event.groupId: {},
     };
     final directory = Directory('${(await _directory()).path}/$namespace');
@@ -67,6 +69,13 @@ class SharedCalendarCache {
     }
     for (final event in events) {
       byGroup[event.groupId]![event.id] = event;
+    }
+    for (final group in byGroup.keys) {
+      await _update(ownerId, group, (data) {
+        if ((data['tripCommitAt'] as int? ?? 0) >= committedAt) return false;
+        data['tripCommitAt'] = committedAt;
+        return true;
+      });
     }
     await applyEventChanges(ownerId, [
       for (final group in byGroup.entries)
@@ -394,6 +403,10 @@ class SharedCalendarCache {
     var retryInitialFetch = false;
     await _update(ownerId, groupId, (data) {
       final timestamp = observedAt ?? DateTime.now().microsecondsSinceEpoch;
+      if ((data['tripCommitAt'] as int? ?? 0) > timestamp) {
+        retryInitialFetch = true;
+        return false;
+      }
       final saved = data['singleEvents'];
       final rows = saved is Map<String, dynamic> ? saved : <String, dynamic>{};
       final months = _monthsIn(period)
