@@ -12,6 +12,51 @@ import '../../notifiers/calendar/calendar_trip_selection_notifier_test.mocks.dar
 import 'calendar_test_support.dart';
 
 void main() {
+  testWidgets('旅程編集を閉じる前に変更破棄を確認し編集を続けられる', (tester) async {
+    final trip = MockGetTripEntryByIdUsecase();
+    when(trip.execute('trip')).thenAnswer(
+      (_) async => TripEntryDto(
+        id: 'trip',
+        groupId: 'g1',
+        year: 2026,
+        itineraryItems: [
+          ItineraryItemDto(
+            id: 'item',
+            tripId: 'trip',
+            name: '朝食',
+            startDateTime: DateTime(2026, 10, 2, 8),
+            endDateTime: DateTime(2026, 10, 2, 9),
+          ),
+        ],
+      ),
+    );
+    await CalendarTestHarness().pump(
+      tester,
+      trip: trip,
+      calendar: CalendarScreen(
+        initialEventGroupId: 'g1',
+        initialDate: DateTime(2026, 10, 2),
+        initialTripId: 'trip',
+        initialItineraryItemId: 'item',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('itinerary_edit_name_field')),
+      '変更途中',
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('変更内容の確認'), findsOneWidget);
+    await tester.tap(find.text('編集を続ける'));
+    await tester.pumpAndSettle();
+    expect(find.text('変更途中'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('破棄する'));
+    await tester.pumpAndSettle();
+    expect(find.text('旅程を編集'), findsNothing);
+  });
   testWidgets('ウィジェットの旅程指定で日付のカレンダーから直接編集を開く', (tester) async {
     final trip = MockGetTripEntryByIdUsecase();
     when(trip.execute('trip')).thenAnswer(
