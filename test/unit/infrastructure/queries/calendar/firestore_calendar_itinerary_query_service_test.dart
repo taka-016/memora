@@ -21,6 +21,87 @@ import 'firestore_calendar_itinerary_query_service_test.mocks.dart';
   QueryDocumentSnapshot,
 ])
 void main() {
+  test('旅行の監視結果を旅程とともにカレンダーへ流す', () async {
+    final firestore = MockFirebaseFirestore();
+    final tripCollection = MockCollectionReference<Map<String, dynamic>>();
+    final tripQuery = MockQuery<Map<String, dynamic>>();
+    final itemCollection = MockCollectionReference<Map<String, dynamic>>();
+    final itemQuery = MockQuery<Map<String, dynamic>>();
+    final tripSnapshot = MockQuerySnapshot<Map<String, dynamic>>();
+    final itemSnapshot = MockQuerySnapshot<Map<String, dynamic>>();
+    final tripDoc = MockQueryDocumentSnapshot<Map<String, dynamic>>();
+    final metadata = MockSnapshotMetadata();
+    final trips = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    final items = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    when(firestore.collection('trip_entries')).thenReturn(tripCollection);
+    when(tripCollection.where('groupId', isEqualTo: 'g')).thenReturn(tripQuery);
+    when(
+      tripQuery.where(
+        'endDate',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+      ),
+    ).thenReturn(tripQuery);
+    when(
+      tripQuery.where('startDate', isLessThan: Timestamp.fromDate(period.to)),
+    ).thenReturn(tripQuery);
+    when(tripQuery.orderBy('endDate')).thenReturn(tripQuery);
+    when(tripQuery.orderBy('startDate')).thenReturn(tripQuery);
+    when(tripQuery.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => trips.stream);
+    when(firestore.collection('itinerary_items')).thenReturn(itemCollection);
+    when(itemCollection.where('groupId', isEqualTo: 'g')).thenReturn(itemQuery);
+    when(
+      itemQuery.where(
+        'endDateTime',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+      ),
+    ).thenReturn(itemQuery);
+    when(
+      itemQuery.where(
+        'startDateTime',
+        isLessThan: Timestamp.fromDate(period.to),
+      ),
+    ).thenReturn(itemQuery);
+    when(itemQuery.orderBy('endDateTime')).thenReturn(itemQuery);
+    when(itemQuery.orderBy('startDateTime')).thenReturn(itemQuery);
+    when(itemQuery.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => items.stream);
+    when(tripSnapshot.docs).thenReturn([tripDoc]);
+    when(itemSnapshot.docs).thenReturn([]);
+    when(tripSnapshot.metadata).thenReturn(metadata);
+    when(itemSnapshot.metadata).thenReturn(metadata);
+    when(metadata.isFromCache).thenReturn(false);
+    when(metadata.hasPendingWrites).thenReturn(false);
+    when(tripDoc.id).thenReturn('trip');
+    when(tripDoc.data()).thenReturn({
+      'groupId': 'g',
+      'year': 2026,
+      'name': '旅行',
+      'startDate': Timestamp.fromDate(DateTime(2026, 12, 2)),
+      'endDate': Timestamp.fromDate(DateTime(2026, 12, 3)),
+    });
+    final seen = <List<CalendarEventDto>>[];
+    final received = Completer<void>();
+    final subscription = FirestoreCalendarItineraryQueryService(firestore)
+        .watch('g', period)
+        .listen((events) {
+          seen.add(events);
+          if (!received.isCompleted) received.complete();
+        });
+    addTearDown(() async {
+      await subscription.cancel();
+      await trips.close();
+      await items.close();
+    });
+    await Future<void>(() {});
+    items.add(itemSnapshot);
+    trips.add(tripSnapshot);
+    await received.future;
+    expect(seen.single.single.source, CalendarEventSource.trip);
+    expect(seen.single.single.title, '旅行');
+  });
+
   test('共有キャッシュを古いSDKキャッシュで上書きせずサーバー確認を待つ', () async {
     final directory = await Directory.systemTemp.createTemp('itinerary-watch-');
     addTearDown(() => directory.delete(recursive: true));
