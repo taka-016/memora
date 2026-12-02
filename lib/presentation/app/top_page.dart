@@ -332,6 +332,8 @@ class TopPage extends HookConsumerWidget {
         create: resolution.create,
         eventId: resolution.eventId,
         occurrence: resolution.occurrence?.toIso8601String(),
+        tripId: resolution.tripId,
+        itineraryItemId: resolution.itineraryItemId,
         request: resolution.requestId,
       ).go(context);
       return;
