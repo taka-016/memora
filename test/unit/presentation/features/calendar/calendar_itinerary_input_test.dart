@@ -6,6 +6,7 @@ import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/presentation/features/calendar/calendar_screen.dart';
 import 'package:memora/presentation/features/calendar/calendar_event_input_page.dart';
+import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 
 import '../../notifiers/calendar/calendar_itinerary_editor_notifier_test.mocks.dart';
 import '../../notifiers/calendar/calendar_trip_selection_notifier_test.mocks.dart';
@@ -133,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('calendar_screen')), findsOneWidget);
   });
-  testWidgets('旅行一覧を開いた時だけ取得しキャンセルで入力中の予定と選択日を保持する', (tester) async {
+  testWidgets('予定の追加から旅行追加画面を開きキャンセルで入力中の予定を保持する', (tester) async {
     final trips = MockGetTripEntriesUsecase();
     final trip = MockGetTripEntryByIdUsecase();
     const original = TripEntryDto(
@@ -153,18 +154,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, 'タイトル'), '入力途中');
     verifyZeroInteractions(trips);
-    await tester.tap(find.byTooltip('旅程を追加'));
+    await tester.tap(find.byTooltip('旅行を追加'));
     await tester.pumpAndSettle();
-    expect(find.text('沖縄旅行'), findsOneWidget);
-    expect(find.text('家族'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ListTile, '沖縄旅行'));
-    await tester.pumpAndSettle();
-    expect(find.text('旅程を追加'), findsOneWidget);
-    expect(find.text('2026/10/02'), findsOneWidget);
+    expect(find.byType(TripEditModal), findsOneWidget);
+    expect(find.byTooltip('旅程を追加'), findsNothing);
     await tester.tap(find.text('キャンセル').last);
-    await tester.pumpAndSettle();
-    expect(find.text('沖縄旅行'), findsOneWidget);
-    await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, '入力途中'), findsOneWidget);
     expect(find.byType(CalendarEventInputPage), findsOneWidget);
