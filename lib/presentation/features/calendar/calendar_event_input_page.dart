@@ -750,7 +750,7 @@ class _CalendarEventInputPageState
                       IconButton(
                         tooltip: '旅行を追加',
                         onPressed: _saving ? null : _addTrip,
-                        icon: const Icon(Icons.luggage),
+                        icon: const Icon(Icons.flight_takeoff),
                       ),
                   ],
                 ),
