@@ -6,6 +6,7 @@ import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_state.dart';
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 part 'calendar_itinerary_notifier.g.dart';
 
@@ -90,6 +91,9 @@ class CalendarItineraryNotifier extends _$CalendarItineraryNotifier {
               .execute(groupId, period: period),
         );
       }
+    } on CalendarTripLoadException catch (error) {
+      receive(error.itineraryEvents);
+      failed();
     } catch (_) {
       failed();
     }

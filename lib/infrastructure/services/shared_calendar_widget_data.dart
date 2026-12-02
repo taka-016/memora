@@ -3,6 +3,7 @@ import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/models/calendar_widget_group_data.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 class SharedCalendarWidgetData {
   const SharedCalendarWidgetData({
@@ -40,6 +41,8 @@ class SharedCalendarWidgetData {
     var snapshot = await cache.loadGroup(ownerId, groupId, periods);
     final fetchedEvents = <CalendarEventPeriod, List<CalendarEventDto>>{};
     final observedTimes = <CalendarEventPeriod, int>{};
+    final partialPeriods = <CalendarEventPeriod>{};
+    var loadError = '';
     Future<void> fetchMonths(List<CalendarEventPeriod> requested) async {
       requested.sort((a, b) => a.from.compareTo(b.from));
       for (var first = 0; first < requested.length;) {
@@ -55,7 +58,19 @@ class SharedCalendarWidgetData {
         for (var attempt = 0; ; attempt++) {
           checkOwner();
           final observedAt = DateTime.now().microsecondsSinceEpoch;
-          final events = await fetchEvents(groupId, period: period);
+          List<CalendarEventDto> events;
+          try {
+            events = await fetchEvents(groupId, period: period);
+          } on CalendarTripLoadException catch (error) {
+            if (!preserveOnFailure) rethrow;
+            checkOwner();
+            loadError = '旅行を取得できませんでした。再度更新してください';
+            for (final month in requested.getRange(first, last + 1)) {
+              fetchedEvents[month] = error.itineraryEvents;
+              partialPeriods.add(month);
+            }
+            break;
+          }
           checkOwner();
           if (await cache.saveEvents(
             ownerId,
@@ -120,7 +135,10 @@ class SharedCalendarWidgetData {
       final fetchedAt = observedTimes[period] ?? 0;
       final cached = snapshot.eventsByPeriod[period];
       final fetched = fetchedEvents[period];
-      if (fetched != null && fetchedAt > cachedAt) {
+      if (fetched != null &&
+          (partialPeriods.contains(period)
+              ? cached == null
+              : fetchedAt > cachedAt)) {
         eventsByPeriod[period] = fetched;
         observedAt[period] = fetchedAt;
       } else if (cached != null) {
@@ -137,7 +155,10 @@ class SharedCalendarWidgetData {
           : snapshot.labels,
       observedAt: observedAt,
       sourceFiles: snapshot.sourceFiles,
-      synchronizedPeriods: fetchedEvents.keys.toSet(),
+      synchronizedPeriods: fetchedEvents.keys.toSet().difference(
+        partialPeriods,
+      ),
+      loadError: loadError,
     );
   }
 }

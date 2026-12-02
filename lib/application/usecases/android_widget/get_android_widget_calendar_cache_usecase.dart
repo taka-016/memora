@@ -11,6 +11,7 @@ import 'package:memora/application/queries/calendar/calendar_label_query_service
 import 'package:memora/application/services/calendar/calendar_display_labels.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/application/usecases/android_widget/get_calendar_widget_selection_usecase.dart';
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 class GetAndroidWidgetCalendarCacheUsecase {
   const GetAndroidWidgetCalendarCacheUsecase({
@@ -190,6 +191,9 @@ class GetAndroidWidgetCalendarCacheUsecase {
             (occurrencesByPeriod[bounds] ??= []).addAll(
               await loadItineraries!(groupId, bounds),
             );
+          } on CalendarTripLoadException catch (error) {
+            (occurrencesByPeriod[bounds] ??= []).addAll(error.itineraryEvents);
+            itineraryLoadError = '旅行を取得できませんでした。再度更新してください';
           } catch (_) {
             itineraryLoadError = '旅程を取得できませんでした。再度更新してください';
           }

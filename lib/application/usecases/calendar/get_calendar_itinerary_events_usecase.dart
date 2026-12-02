@@ -3,6 +3,7 @@ import 'package:memora/application/mappers/calendar/itinerary_calendar_event_map
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/queries/calendar/calendar_itinerary_query_service.dart';
 import 'package:memora/application/mappers/calendar/trip_calendar_event_mapper.dart';
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 class GetCalendarItineraryEventsUsecase {
   const GetCalendarItineraryEventsUsecase(this._queryService);
@@ -17,6 +18,9 @@ class GetCalendarItineraryEventsUsecase {
       groupId,
       period: period,
     );
+    final itineraryEvents = items
+        .map(ItineraryCalendarEventMapper.toCalendarEvent)
+        .toList();
     List<CalendarEventDto> tripEvents;
     try {
       final trips = await _queryService.getCalendarTrips(
@@ -25,11 +29,8 @@ class GetCalendarItineraryEventsUsecase {
       );
       tripEvents = trips.map(TripCalendarEventMapper.toCalendarEvent).toList();
     } catch (_) {
-      tripEvents = const [];
+      throw CalendarTripLoadException(itineraryEvents);
     }
-    return [
-      ...items.map(ItineraryCalendarEventMapper.toCalendarEvent),
-      ...tripEvents,
-    ];
+    return [...itineraryEvents, ...tripEvents];
   }
 }

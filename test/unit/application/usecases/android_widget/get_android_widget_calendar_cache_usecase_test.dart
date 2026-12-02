@@ -18,12 +18,46 @@ import 'package:mockito/mockito.dart';
 import 'get_android_widget_calendar_cache_usecase_test.mocks.dart';
 import '../../../../helpers/test_exception.dart';
 
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
+
 @GenerateNiceMocks([
   MockSpec<CalendarEventQueryService>(),
   MockSpec<CalendarLabelQueryService>(),
   MockSpec<CurrentUserService>(),
 ])
 void main() {
+  test('オフラインの旅行取得失敗でも旅程を表示し取得エラーを残す', () async {
+    final event = CalendarEventDto(
+      id: 'item',
+      groupId: 'g',
+      title: '朝食',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'item',
+    );
+    final events = MockCalendarEventQueryService();
+    when(events.getCalendarEventsByGroupId(any, period: anyNamed('period')))
+        .thenAnswer((_) async => []);
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: events,
+      labels: MockCalendarLabelQueryService(),
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.offline,
+      loadItineraries: (_, _) async => throw CalendarTripLoadException([event]),
+    );
+    final cache = (await usecase.execute([
+      const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: []),
+    ], DateTime(2026, 12)))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    expect((day['events'] as List).single['source'], 'itinerary');
+    expect(cache['itineraryLoadError'], isNotEmpty);
+  });
+
   test('通常予定の更新に成功しても旅程取得に失敗した場合は同期完了にしない', () async {
     final usecase = GetAndroidWidgetCalendarCacheUsecase(
       events: MockCalendarEventQueryService(),
