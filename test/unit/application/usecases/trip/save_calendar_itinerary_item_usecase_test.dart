@@ -49,11 +49,12 @@ void main() {
         tripId: 'trip',
         name: '変更後',
       );
-      await SaveCalendarItineraryItemUsecase(
+      final result = await SaveCalendarItineraryItemUsecase(
         update,
       ).execute(original, item, isNew: isNew, locations: original.locations!);
       final saved =
           verify(update.execute(captureAny)).captured.single as TripEntryDto;
+      expect(result, saved);
       expect(saved.version, 7);
       expect(saved.tasks, original.tasks);
       expect(saved.locations, original.locations);

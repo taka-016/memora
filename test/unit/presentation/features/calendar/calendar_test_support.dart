@@ -192,7 +192,7 @@ class CalendarTestHarness {
             saveCalendarItineraryItemUsecaseProvider.overrideWithValue(
               saveItinerary,
             ),
-          afterCalendarItinerarySavedProvider.overrideWithValue(() {}),
+          afterCalendarItinerarySavedProvider.overrideWithValue((_) async {}),
           watchCalendarItineraryEventsProvider.overrideWithValue(
             (_, _) => Stream.value([]),
           ),

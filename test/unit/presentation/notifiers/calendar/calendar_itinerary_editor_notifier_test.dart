@@ -31,7 +31,7 @@ void main() {
       ],
     );
     when(get.execute('trip')).thenAnswer((_) async => trip);
-    final pending = Completer<void>();
+    final pending = Completer<TripEntryDto>();
     when(
       save.execute(
         any,
@@ -45,7 +45,7 @@ void main() {
       overrides: [
         getTripEntryByIdUsecaseProvider.overrideWithValue(get),
         saveCalendarItineraryItemUsecaseProvider.overrideWithValue(save),
-        afterCalendarItinerarySavedProvider.overrideWithValue(() {
+        afterCalendarItinerarySavedProvider.overrideWithValue((_) async {
           refreshed++;
         }),
       ],
@@ -75,7 +75,7 @@ void main() {
         isNew: anyNamed('isNew'),
         locations: anyNamed('locations'),
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => trip);
     expect(await notifier.save(item), isTrue);
     expect(refreshed, 1);
   });
