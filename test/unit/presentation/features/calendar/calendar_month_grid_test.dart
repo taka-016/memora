@@ -43,6 +43,34 @@ Future<void> _pumpGrid(
 }
 
 void main() {
+  testWidgets('同じIDの通常予定と旅程の帯を別々に表示できる', (tester) async {
+    final event = CalendarEventDto(
+      id: 'same',
+      groupId: 'g',
+      title: '通常予定',
+      startDateTime: DateTime(2026, 10, 2, 8),
+      endDateTime: DateTime(2026, 10, 4, 9),
+      isAllDay: false,
+    );
+    await _pumpGrid(
+      tester,
+      previewEventsByMonth: {
+        DateTime(2026, 10): [
+          event,
+          event.copyWith(
+            title: '旅程',
+            source: CalendarEventSource.itinerary,
+            tripId: 'trip',
+            itineraryItemId: 'same',
+          ),
+        ],
+      },
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('旅程'), findsWidgets);
+    expect(find.text('通常予定'), findsWidgets);
+  });
+
   for (final start in CalendarWeekStart.values) {
     for (final brightness in Brightness.values) {
       testWidgets(

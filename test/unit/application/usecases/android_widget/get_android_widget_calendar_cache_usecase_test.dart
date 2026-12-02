@@ -24,6 +24,35 @@ import '../../../../helpers/test_exception.dart';
   MockSpec<CurrentUserService>(),
 ])
 void main() {
+  test('通常予定の更新に成功しても旅程取得に失敗した場合は同期完了にしない', () async {
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: MockCalendarEventQueryService(),
+      labels: MockCalendarLabelQueryService(),
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.online,
+      loadSharedGroup:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              CalendarWidgetGroupData(
+                eventsByPeriod: {for (final p in periods) p: []},
+                labels: [],
+                synchronizedPeriods: periods.toSet(),
+              ),
+      loadSharedItineraries:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              const CalendarWidgetGroupData(
+                eventsByPeriod: {},
+                labels: [],
+                loadError: '旅程を取得できませんでした',
+              ),
+    );
+    final cache = (await usecase.execute(
+      [const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: [])],
+      DateTime(2026, 12),
+      ownerId: 'owner',
+    ))!;
+    expect(cache['synchronized'], isFalse);
+  });
+
   test('旅程の共有月キャッシュと更新検知用ファイルをウィジェットへ引き継ぐ', () async {
     final usecase = GetAndroidWidgetCalendarCacheUsecase(
       events: MockCalendarEventQueryService(),

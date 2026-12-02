@@ -12,6 +12,48 @@ import '../../notifiers/calendar/calendar_trip_selection_notifier_test.mocks.dar
 import 'calendar_test_support.dart';
 
 void main() {
+  testWidgets('表示中のカレンダーへ旅程の指定が届いた場合も編集を開く', (tester) async {
+    final trip = MockGetTripEntryByIdUsecase();
+    when(trip.execute('trip')).thenAnswer(
+      (_) async => TripEntryDto(
+        id: 'trip',
+        groupId: 'g1',
+        year: 2026,
+        itineraryItems: [
+          ItineraryItemDto(
+            id: 'item',
+            tripId: 'trip',
+            name: '朝食',
+            startDateTime: DateTime(2026, 10, 2, 8),
+            endDateTime: DateTime(2026, 10, 2, 9),
+          ),
+        ],
+      ),
+    );
+    final harness = CalendarTestHarness();
+    await harness.pump(
+      tester,
+      trip: trip,
+      calendar: CalendarScreen(
+        initialEventGroupId: 'g1',
+        initialDate: DateTime(2026, 10, 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await harness.pump(
+      tester,
+      trip: trip,
+      calendar: CalendarScreen(
+        initialEventGroupId: 'g1',
+        initialDate: DateTime(2026, 10, 2),
+        initialTripId: 'trip',
+        initialItineraryItemId: 'item',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('旅程を編集'), findsOneWidget);
+  });
+
   testWidgets('旅程編集を閉じる前に変更破棄を確認し編集を続けられる', (tester) async {
     final trip = MockGetTripEntryByIdUsecase();
     when(trip.execute('trip')).thenAnswer(

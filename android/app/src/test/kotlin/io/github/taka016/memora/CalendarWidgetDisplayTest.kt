@@ -6,6 +6,14 @@ import org.junit.Test
 
 class CalendarWidgetDisplayTest {
     @Test
+    fun `旅程取得の失敗を最終更新時刻とともに表示する`() {
+        assertEquals("最終更新 2026/12/02 09:30\n旅程を取得できませんでした",
+            calendarWidgetUpdateText("2026-12-02T09:30:00", "旅程を取得できませんでした"))
+        assertEquals("旅程を取得できませんでした",
+            calendarWidgetUpdateText("", "旅程を取得できませんでした"))
+    }
+
+    @Test
     fun `週の始まりを切り替えても月境界の予定と暦情報を保持する`() {
         val first = LocalDate.of(2026, 11, 1)
         val days = List(42) { index ->

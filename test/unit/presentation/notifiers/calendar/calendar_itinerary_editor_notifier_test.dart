@@ -1,3 +1,5 @@
+import 'package:memora/application/dtos/trip/location_dto.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,87 @@ import 'calendar_itinerary_editor_notifier_test.mocks.dart';
   MockSpec<SaveCalendarItineraryItemUsecase>(),
 ])
 void main() {
+  test('保存時は入力中に作成して使わなかった場所を除き既存の場所を保持する', () async {
+    final get = MockGetTripEntryByIdUsecase();
+    final save = MockSaveCalendarItineraryItemUsecase();
+    const existing = LocationDto(
+      id: 'existing',
+      tripId: 'trip',
+      groupId: 'g',
+      latitude: 1,
+      longitude: 1,
+    );
+    final unused = existing.copyWith(id: 'unused');
+    final selected = existing.copyWith(id: 'selected');
+    const item = ItineraryItemDto(id: 'item', tripId: 'trip', name: '朝食');
+    const trip = TripEntryDto(
+      id: 'trip',
+      groupId: 'g',
+      year: 2026,
+      itineraryItems: [item],
+      locations: [existing],
+    );
+    when(get.execute('trip')).thenAnswer((_) async => trip);
+    when(
+      save.execute(
+        any,
+        any,
+        isNew: anyNamed('isNew'),
+        locations: anyNamed('locations'),
+      ),
+    ).thenAnswer((_) async => trip);
+    var owner = 'A';
+    String? refreshedOwner;
+    final container = ProviderContainer(
+      overrides: [
+        getTripEntryByIdUsecaseProvider.overrideWithValue(get),
+        saveCalendarItineraryItemUsecaseProvider.overrideWithValue(save),
+        afterCalendarItinerarySavedProvider.overrideWithValue(() {
+          final captured = owner;
+          return (_) async {
+            refreshedOwner = captured;
+          };
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = calendarItineraryEditorNotifierProvider(
+      'g',
+      'trip',
+      'item',
+      DateTime(2026, 12, 2),
+    );
+    container.listen(provider, (_, _) {});
+    await container.pump();
+    final notifier = container.read(provider.notifier);
+    await notifier.upsertLocation(unused);
+    await notifier.upsertLocation(selected);
+    when(
+      save.execute(
+        any,
+        any,
+        isNew: anyNamed('isNew'),
+        locations: anyNamed('locations'),
+      ),
+    ).thenAnswer((_) async {
+      owner = 'B';
+      return trip;
+    });
+    expect(await notifier.save(item.copyWith(locationId: selected.id)), isTrue);
+    final locations =
+        verify(
+              save.execute(
+                any,
+                any,
+                isNew: false,
+                locations: captureAnyNamed('locations'),
+              ),
+            ).captured.single
+            as List<LocationDto>;
+    expect(locations.map((l) => l.id), ['existing', 'selected']);
+    expect(refreshedOwner, 'A');
+  });
+
   test('保存中の二重実行を防ぎ失敗時は入力を維持して再試行する', () async {
     final get = MockGetTripEntryByIdUsecase();
     final save = MockSaveCalendarItineraryItemUsecase();
