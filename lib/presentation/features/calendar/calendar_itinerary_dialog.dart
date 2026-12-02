@@ -54,7 +54,7 @@ class CalendarItineraryDialog extends ConsumerWidget {
             leading: BackButton(
               onPressed: state.isSaving
                   ? null
-                  : () => Navigator.pop(context, false),
+                  : () => Navigator.maybePop(context, false),
             ),
           ),
           body: SafeArea(
@@ -99,6 +99,7 @@ class CalendarItineraryDialog extends ConsumerWidget {
                           mapViewBuilder: ref.watch(mapViewBuilderProvider),
                           clock: ref.watch(appClockProvider),
                           requireDateTimes: true,
+                          confirmDiscard: true,
                           isSaving: state.isSaving,
                           saveError: state.error,
                           onSaved: notifier.save,
