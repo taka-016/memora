@@ -6,6 +6,49 @@ import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 
 void main() {
+  test('旅行と旅程のIDが同じでも両方を保持し旅行削除で両方を除く', () async {
+    final directory = await Directory.systemTemp.createTemp('trip-same-id-');
+    addTearDown(() => directory.delete(recursive: true));
+    final cache = SharedCalendarCache(
+      directory: () async => directory,
+      namespace: 'calendar_itineraries_v1',
+    );
+    final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    final trip = CalendarEventDto(
+      id: 'same',
+      groupId: 'g',
+      title: '旅行',
+      startDateTime: DateTime.utc(2026, 12, 1),
+      endDateTime: DateTime.utc(2026, 12, 4),
+      isAllDay: true,
+      source: CalendarEventSource.trip,
+      tripId: 'same',
+    );
+    final item = CalendarEventDto(
+      id: 'same',
+      groupId: 'g',
+      title: '旅程',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+      source: CalendarEventSource.itinerary,
+      tripId: 'same',
+      itineraryItemId: 'same',
+    );
+    await cache.saveEvents('owner', 'g', period, [trip, item]);
+    expect(
+      (await cache.loadEvents('owner', 'g', period))!.map((e) => e.source),
+      containsAll([CalendarEventSource.trip, CalendarEventSource.itinerary]),
+    );
+    await cache.applyTripChange(
+      'owner',
+      'same',
+      [],
+      committedAt: DateTime.now().microsecondsSinceEpoch + 1,
+    );
+    expect(await cache.loadEvents('owner', 'g', period), isEmpty);
+  });
+
   test('初回取得中の旅行削除でも削除前の取得結果を採用しない', () async {
     final directory = await Directory.systemTemp.createTemp(
       'itinerary-delete-',
