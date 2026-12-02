@@ -203,8 +203,9 @@ internal fun calendarWidgetEventsForDate(month: CalendarWidgetMonth?, date: Loca
     month?.days?.firstOrNull { it.date == date }?.displayEvents.orEmpty()
 
 internal fun calendarWidgetUpdateText(lastUpdatedAt: String, itineraryLoadError: String): String =
-    listOfNotNull(
-        lastUpdatedAt.replace("-", "/").replace("T", " ").take(16)
-            .takeIf { it.isNotBlank() }?.let { "最終更新 $it" },
-        itineraryLoadError.takeIf { it.isNotBlank() },
-    ).joinToString("\n")
+    itineraryLoadError.takeIf { it.isNotBlank() }
+        ?: lastUpdatedAt.replace("-", "/").replace("T", " ").take(16)
+            .takeIf { it.isNotBlank() }?.let { "最終更新 $it" }.orEmpty()
+
+internal fun calendarWidgetShowUpdateText(width: Int, itineraryLoadError: String): Boolean =
+    width >= 220 || itineraryLoadError.isNotBlank()
