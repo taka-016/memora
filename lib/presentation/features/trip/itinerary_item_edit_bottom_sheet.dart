@@ -653,6 +653,7 @@ ItineraryItemInputResult buildItineraryItemFromInput({
   required TimeOfDay? endTime,
   required String memoInput,
   LocationDto? selectedLocation,
+  bool requireDateTimes = false,
 }) {
   final name = nameInput.trim();
   if (name.isEmpty) {
@@ -661,6 +662,13 @@ ItineraryItemInputResult buildItineraryItemFromInput({
 
   final startDateTime = buildDateTime(startDate, startTime);
   final endDateTime = buildDateTime(endDate, endTime);
+  if (requireDateTimes &&
+      (startDate == null ||
+          startTime == null ||
+          endDate == null ||
+          endTime == null)) {
+    return const ItineraryItemInputResult(errorMessage: '開始日時と終了日時を入力してください');
+  }
   if (startDateTime != null &&
       endDateTime != null &&
       endDateTime.isBefore(startDateTime)) {
