@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/dvc/dvc_point_usage_dto.dart';
@@ -21,6 +22,9 @@ void main() {
     final queryService = _CountingTripEntryQueryService();
     final container = ProviderContainer(
       overrides: [
+        captureCalendarTripChangeProvider.overrideWithValue(
+          () => (_, _, {groupId}) async {},
+        ),
         tripEntryQueryServiceProvider.overrideWithValue(queryService),
         tripEntryRepositoryProvider.overrideWithValue(
           _FakeTripEntryRepository(),

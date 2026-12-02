@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/presentation/shared/map_views/google_map_view_builder.dart';
 import 'package:memora/presentation/shared/map_views/placeholder_map_view_builder.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
@@ -73,6 +74,9 @@ void main() {
     Widget buildTestWidget({bool isTestEnvironment = true}) {
       return ProviderScope(
         overrides: [
+          captureCalendarTripChangeProvider.overrideWithValue(
+            () => (_, _, {groupId}) async {},
+          ),
           getGroupsWithMembersUsecaseProvider.overrideWithValue(
             mockGetGroupsWithMembersUsecase,
           ),

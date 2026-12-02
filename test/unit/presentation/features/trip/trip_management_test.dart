@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/presentation/shared/map_views/placeholder_map_view_builder.dart';
 
 import 'dart:async';
@@ -116,6 +117,9 @@ void main() {
   }) {
     return ProviderScope(
       overrides: [
+        captureCalendarTripChangeProvider.overrideWithValue(
+          () => (_, _, {groupId}) async {},
+        ),
         tripEntryRepositoryProvider.overrideWithValue(
           tripEntryRepository ?? mockTripEntryRepository,
         ),
