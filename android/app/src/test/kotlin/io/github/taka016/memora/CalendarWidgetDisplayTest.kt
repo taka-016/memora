@@ -6,11 +6,14 @@ import org.junit.Test
 
 class CalendarWidgetDisplayTest {
     @Test
-    fun `旅程取得の失敗を最終更新時刻とともに表示する`() {
-        assertEquals("最終更新 2026/12/02 09:30\n旅程を取得できませんでした",
+    fun `旅程取得の失敗は狭い表示でも更新時刻より優先する`() {
+        assertEquals("旅程を取得できませんでした",
             calendarWidgetUpdateText("2026-12-02T09:30:00", "旅程を取得できませんでした"))
         assertEquals("旅程を取得できませんでした",
             calendarWidgetUpdateText("", "旅程を取得できませんでした"))
+        assertEquals(true, calendarWidgetShowUpdateText(110, "旅程を取得できませんでした"))
+        assertEquals(false, calendarWidgetShowUpdateText(110, ""))
+        assertEquals(true, calendarWidgetShowUpdateText(250, ""))
     }
 
     @Test
