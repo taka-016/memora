@@ -108,15 +108,18 @@ class FirestoreCalendarItineraryQueryService
       if (cancelled ||
           itineraryEvents == null ||
           tripEvents == null ||
-          (waitingForServer && (!itemsConfirmed || !tripsConfirmed)))
+          (waitingForServer && (!itemsConfirmed || !tripsConfirmed))) {
         return;
+      }
       final events = [...tripEvents!, ...itineraryEvents!];
       waitingForServer = false;
       controller.add(events);
       if (owner != null && cache != null && itemsConfirmed && tripsConfirmed) {
-        cacheWrites = cacheWrites.then(
-          (_) => cache!.saveEvents(owner, groupId, period, events),
-        );
+        cacheWrites = cacheWrites.then((_) async {
+          try {
+            await cache!.saveEvents(owner, groupId, period, events);
+          } catch (_) {}
+        });
         unawaited(cacheWrites);
       }
     }

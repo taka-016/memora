@@ -12,6 +12,7 @@ import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
+import 'package:memora/application/mappers/calendar/trip_calendar_event_mapper.dart';
 
 typedef ApplyCalendarTripChange = Future<void> Function(
   String tripId,
@@ -32,6 +33,8 @@ final captureCalendarTripChangeProvider =
                 owner,
                 tripId,
                 [
+                  if (trip?.startDate != null && trip?.endDate != null)
+                    TripCalendarEventMapper.toCalendarEvent(trip!),
                   for (final item in trip?.itineraryItems ?? [])
                     if (item.startDateTime != null && item.endDateTime != null)
                       ItineraryCalendarEventMapper.toCalendarEvent(

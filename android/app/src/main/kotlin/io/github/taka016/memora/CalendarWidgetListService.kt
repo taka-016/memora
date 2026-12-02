@@ -98,6 +98,8 @@ internal fun calendarEventLaunchUri(event: CalendarWidgetEvent, date: LocalDate)
                 if (event.source == "itinerary") {
                     appendQueryParameter("tripId", event.tripId)
                     appendQueryParameter("itineraryItemId", event.itineraryItemId)
+                } else if (event.source == "trip") {
+                    appendQueryParameter("tripId", event.tripId)
                 }
                 event.openEventId?.let { id ->
                     appendQueryParameter("eventId", id)

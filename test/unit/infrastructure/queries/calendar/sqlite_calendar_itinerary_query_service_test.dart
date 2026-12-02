@@ -79,4 +79,31 @@ void main() {
     expect(result.every((item) => item.groupId == 'group'), isTrue);
     expect(result.every((item) => item.tripId == 'trip'), isTrue);
   });
+
+  test('旅行は登録年に関係なく表示期間に重なる両日付設定済みのものだけ取得する', () async {
+    for (final (id, groupId, start, end) in [
+      ('期間前から継続', 'group', DateTime(2026, 11, 30), DateTime(2026, 12, 2)),
+      ('期間内', 'group', DateTime(2026, 12, 3), DateTime(2026, 12, 3)),
+      ('期間外', 'group', DateTime(2027, 1, 1), DateTime(2027, 1, 2)),
+      ('開始未設定', 'group', null, DateTime(2026, 12, 3)),
+      ('終了未設定', 'group', DateTime(2026, 12, 3), null),
+      ('別グループ', 'other-group', DateTime(2026, 12, 3), DateTime(2026, 12, 4)),
+    ]) {
+      await db.insertRow('trip_entries', {
+        'id': id,
+        'group_id': groupId,
+        'year': 2020,
+        'start_date': start?.microsecondsSinceEpoch,
+        'end_date': end?.microsecondsSinceEpoch,
+      });
+    }
+    final result = await service.getCalendarTrips(
+      'group',
+      period: CalendarEventPeriod(
+        from: DateTime(2026, 12, 1),
+        to: DateTime(2027, 1, 1),
+      ),
+    );
+    expect(result.map((trip) => trip.id), ['期間前から継続', '期間内']);
+  });
 }

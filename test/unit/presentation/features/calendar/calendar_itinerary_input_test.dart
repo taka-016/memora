@@ -9,10 +9,71 @@ import 'package:memora/presentation/features/calendar/calendar_event_input_page.
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 
 import '../../notifiers/calendar/calendar_itinerary_editor_notifier_test.mocks.dart';
-import '../../notifiers/calendar/calendar_trip_selection_notifier_test.mocks.dart';
 import 'calendar_test_support.dart';
 
 void main() {
+  testWidgets('予定一覧の旅行はグループ名の旅行と表示し旅行編集を開く', (tester) async {
+    final trip = MockGetTripEntryByIdUsecase();
+    when(trip.execute('trip')).thenAnswer(
+      (_) async => TripEntryDto(
+        id: 'trip',
+        groupId: 'g1',
+        year: 2026,
+        name: '沖縄旅行',
+        startDate: DateTime(2026, 10, 2),
+        endDate: DateTime(2026, 10, 3),
+      ),
+    );
+    final harness = CalendarTestHarness();
+    harness.savedEvents.add(
+      CalendarEventDto(
+        id: 'trip',
+        groupId: 'g1',
+        title: '沖縄旅行',
+        startDateTime: DateTime.utc(2026, 10, 2),
+        endDateTime: DateTime.utc(2026, 10, 4),
+        isAllDay: true,
+        labelType: 'group',
+        source: CalendarEventSource.trip,
+        tripId: 'trip',
+      ),
+    );
+    await harness.pump(tester, trip: trip);
+    await tester.tap(find.byKey(calendarTestDay2));
+    await tester.pump();
+    await tester.tap(find.byKey(calendarTestDay2));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, '沖縄旅行'),
+        matching: find.text('家族の旅行'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(ListTile, '沖縄旅行'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TripEditModal), findsOneWidget);
+  });
+
+  testWidgets('ウィジェットの旅行指定で旅行編集を直接開く', (tester) async {
+    final trip = MockGetTripEntryByIdUsecase();
+    when(trip.execute('trip')).thenAnswer(
+      (_) async =>
+          TripEntryDto(id: 'trip', groupId: 'g1', year: 2026, name: '沖縄旅行'),
+    );
+    await CalendarTestHarness().pump(
+      tester,
+      trip: trip,
+      calendar: CalendarScreen(
+        initialEventGroupId: 'g1',
+        initialDate: DateTime(2026, 10, 2),
+        initialTripId: 'trip',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TripEditModal), findsOneWidget);
+  });
+
   testWidgets('表示中のカレンダーへ旅程の指定が届いた場合も編集を開く', (tester) async {
     final trip = MockGetTripEntryByIdUsecase();
     when(trip.execute('trip')).thenAnswer(
@@ -135,25 +196,13 @@ void main() {
     expect(find.byKey(const Key('calendar_screen')), findsOneWidget);
   });
   testWidgets('予定の追加から旅行追加画面を開きキャンセルで入力中の予定を保持する', (tester) async {
-    final trips = MockGetTripEntriesUsecase();
-    final trip = MockGetTripEntryByIdUsecase();
-    const original = TripEntryDto(
-      id: 'trip',
-      groupId: 'g1',
-      year: 2026,
-      name: '沖縄旅行',
-    );
-    when(trips.execute('g1', 2026)).thenAnswer((_) async => [original]);
-    when(trip.execute('trip')).thenAnswer((_) async => original);
     final harness = CalendarTestHarness();
-    await harness.pump(tester, trips: trips, trip: trip);
-    verifyZeroInteractions(trips);
+    await harness.pump(tester);
     await calendarTapVisible(tester, find.byKey(calendarTestDay2));
     await tester.pump();
     await tester.tap(find.byTooltip('予定を追加'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, 'タイトル'), '入力途中');
-    verifyZeroInteractions(trips);
     await tester.tap(find.byTooltip('旅行を追加'));
     await tester.pumpAndSettle();
     expect(find.byType(TripEditModal), findsOneWidget);

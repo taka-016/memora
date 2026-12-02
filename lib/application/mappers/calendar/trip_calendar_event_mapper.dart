@@ -10,8 +10,12 @@ class TripCalendarEventMapper {
         groupId: trip.groupId,
         labelType: 'group',
         title: trip.name ?? '名称未設定',
-        startDateTime: trip.startDate!,
-        endDateTime: DateTime(
+        startDateTime: DateTime.utc(
+          trip.startDate!.year,
+          trip.startDate!.month,
+          trip.startDate!.day,
+        ),
+        endDateTime: DateTime.utc(
           trip.endDate!.year,
           trip.endDate!.month,
           trip.endDate!.day + 1,

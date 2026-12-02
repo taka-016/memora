@@ -60,7 +60,7 @@ void main() {
     expect(trip.tripId, 'trip');
     expect(trip.labelType, 'group');
     expect(trip.isAllDay, isTrue);
-    expect(trip.endDateTime, DateTime(2026, 12, 4));
+    expect(trip.endDateTime, DateTime.utc(2026, 12, 4));
   });
 }
 

@@ -25,7 +25,7 @@ internal data class CalendarWidgetEvent(
     val itineraryItemId: String? = null,
 ) {
     val openGroupId: String? get() = if (isExternal || isHoliday) null else groupId
-    val openEventId: String? get() = if (isHoliday || source == "itinerary") null else id
+    val openEventId: String? get() = if (isHoliday || source == "itinerary" || source == "trip") null else id
 }
 
 internal val calendarWidgetEventOrder = compareByDescending<CalendarWidgetEvent> { it.isAllDay }

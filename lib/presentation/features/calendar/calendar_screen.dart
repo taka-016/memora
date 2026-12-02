@@ -55,6 +55,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   int _initialRequestVersion = 0;
   bool _loadingInitialExternal = false;
   bool _pendingItinerary = false;
+  bool _pendingTrip = false;
 
   @override
   void initState() {
@@ -74,6 +75,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _pendingInitialEventId = widget.initialEventId;
       _pendingItinerary =
           widget.initialTripId != null && widget.initialItineraryItemId != null;
+      _pendingTrip =
+          widget.initialTripId != null && widget.initialItineraryItemId == null;
       _loadingInitialExternal = true;
       _openInitialRequest();
       unawaited(_loadExternal());
@@ -154,45 +157,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       return;
     }
     if (event?.source == CalendarEventSource.trip) {
-      try {
-        final trip = await ref
-            .read(getTripEntryByIdUsecaseProvider)
-            .execute(event!.tripId);
-        if (!mounted) return;
-        final group = ref
-            .read(calendarGroupSettingsNotifierProvider)
-            .groups
-            .where((item) => item.id == event.groupId)
-            .firstOrNull;
-        if (trip == null || group == null || trip.groupId != event.groupId) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('指定された旅行が見つかりませんでした')));
-          return;
-        }
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => TripEditModal(
-            groupId: group.id,
-            groupMembers: group.members,
-            tripEntry: trip,
-            year: trip.year,
-            onSave: (updated) async {
-              await ref
-                  .read(tripEntryMutationCoordinatorProvider)
-                  .updateTripEntry(updated);
-              return true;
-            },
-          ),
-        );
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('旅行の詳細を取得できませんでした。再試行してください')),
-          );
-        }
-      }
+      await _openTrip(event!.groupId, event.tripId);
       return;
     }
     final series = event?.originalStartDateTime == null
@@ -214,6 +179,47 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         );
     if (mounted && result != null && showListOnDelete) {
       await _showDayEvents(date);
+    }
+  }
+
+  Future<void> _openTrip(String groupId, String tripId) async {
+    try {
+      final trip = await ref
+          .read(getTripEntryByIdUsecaseProvider)
+          .execute(tripId);
+      if (!mounted) return;
+      final group = ref
+          .read(calendarGroupSettingsNotifierProvider)
+          .groups
+          .where((item) => item.id == groupId)
+          .firstOrNull;
+      if (trip == null || group == null || trip.groupId != groupId) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('指定された旅行が見つかりませんでした')));
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => TripEditModal(
+          groupId: group.id,
+          groupMembers: group.members,
+          tripEntry: trip,
+          year: trip.year,
+          onSave: (updated) async {
+            await ref
+                .read(tripEntryMutationCoordinatorProvider)
+                .updateTripEntry(updated);
+            return true;
+          },
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('旅行の詳細を取得できませんでした。再試行してください')),
+        );
+      }
     }
   }
 
@@ -268,6 +274,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 .selectedDate,
           ),
         );
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
+    if (_pendingTrip) {
+      _pendingTrip = false;
+      final groupId = widget.initialEventGroupId;
+      final version = _initialRequestVersion;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || version != _initialRequestVersion) return;
+        if (groupId == null ||
+            !settings.effectiveSettings.visibleGroupIds.contains(groupId)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('指定された旅行のグループは非表示か利用できません')),
+          );
+          return;
+        }
+        unawaited(_openTrip(groupId, widget.initialTripId!));
       });
       WidgetsBinding.instance.ensureVisualUpdate();
       return;
