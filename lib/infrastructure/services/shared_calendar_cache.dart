@@ -61,14 +61,14 @@ class SharedCalendarCache {
           for (final event
               in (row['data'] as List).whereType<Map<String, dynamic>>()) {
             if (event['tripId'] == tripId) {
-              (byGroup[groupId] ??= {})[event['id'] as String] = null;
+              (byGroup[groupId] ??= {})[_eventRowKey(event)] = null;
             }
           }
         }
       }
     }
     for (final event in events) {
-      byGroup[event.groupId]![event.id] = event;
+      byGroup[event.groupId]![_eventKey(event)] = event;
     }
     for (final group in byGroup.keys) {
       await _update(ownerId, group, (data) {
@@ -256,9 +256,20 @@ class SharedCalendarCache {
     };
   }
 
+  static String _eventKey(CalendarEventDto event) =>
+      event.source == CalendarEventSource.calendar
+      ? event.id
+      : '${event.source.name}:${event.tripId}:${event.id}';
+
+  static String _eventRowKey(Map<String, dynamic> row) =>
+      (row['source'] ?? CalendarEventSource.calendar.name) ==
+          CalendarEventSource.calendar.name
+      ? row['id'] as String
+      : '${row['source']}:${row['tripId']}:${row['id']}';
+
   static Map<String, Map<String, dynamic>> _eventRows(List<dynamic> events) => {
     for (final event in events.whereType<Map<String, dynamic>>())
-      if (event['id'] case final String id) id: event,
+      if (event['id'] is String) _eventRowKey(event): event,
   };
 
   static dynamic _singleEventRow(
@@ -286,11 +297,12 @@ class SharedCalendarCache {
       observations.add(_observedAt(row));
       for (final value in events) {
         final event = _event(value, groupId);
-        ids.add(event.id);
-        final previous = singleEvents[event.id];
+        final key = _eventKey(event);
+        ids.add(key);
+        final previous = singleEvents[key];
         if (previous == null ||
             (event.version ?? 0) > (previous.version ?? 0)) {
-          singleEvents[event.id] = event;
+          singleEvents[key] = event;
         }
       }
     }
@@ -298,7 +310,7 @@ class SharedCalendarCache {
       for (final event in singleEvents.values) {
         if (singleEventIdsByMonth.entries.any(
           (entry) =>
-              !entry.value.contains(event.id) &&
+              !entry.value.contains(_eventKey(event)) &&
               _overlapsMonth(
                 event,
                 entry.key,
@@ -460,7 +472,7 @@ class SharedCalendarCache {
               event.startDateTime,
               event.endDateTime,
             ))
-              event.id: _encodeEvent(event),
+              _eventKey(event): _encodeEvent(event),
         };
         // 後着の取得結果でも、保存した予定以外の変更は反映する。
         final previous = rows[key]?['data'];
