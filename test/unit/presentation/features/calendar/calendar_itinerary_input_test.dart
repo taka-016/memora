@@ -4,6 +4,7 @@ import 'package:mockito/mockito.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
+import 'package:memora/presentation/features/calendar/calendar_screen.dart';
 import 'package:memora/presentation/features/calendar/calendar_event_input_page.dart';
 
 import '../../notifiers/calendar/calendar_itinerary_editor_notifier_test.mocks.dart';
@@ -11,6 +12,40 @@ import '../../notifiers/calendar/calendar_trip_selection_notifier_test.mocks.dar
 import 'calendar_test_support.dart';
 
 void main() {
+  testWidgets('ウィジェットの旅程指定で日付のカレンダーから直接編集を開く', (tester) async {
+    final trip = MockGetTripEntryByIdUsecase();
+    when(trip.execute('trip')).thenAnswer(
+      (_) async => TripEntryDto(
+        id: 'trip',
+        groupId: 'g1',
+        year: 2026,
+        itineraryItems: [
+          ItineraryItemDto(
+            id: 'item',
+            tripId: 'trip',
+            name: '朝食',
+            startDateTime: DateTime(2026, 10, 2, 8),
+            endDateTime: DateTime(2026, 10, 2, 9),
+          ),
+        ],
+      ),
+    );
+    await CalendarTestHarness().pump(
+      tester,
+      trip: trip,
+      calendar: CalendarScreen(
+        initialEventGroupId: 'g1',
+        initialDate: DateTime(2026, 10, 2),
+        initialTripId: 'trip',
+        initialItineraryItemId: 'item',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('旅程を編集'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('calendar_screen')), findsOneWidget);
+  });
   testWidgets('旅行一覧を開いた時だけ取得しキャンセルで入力中の予定と選択日を保持する', (tester) async {
     final trips = MockGetTripEntriesUsecase();
     final trip = MockGetTripEntryByIdUsecase();

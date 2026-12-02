@@ -113,6 +113,7 @@ class CalendarTestHarness {
     GetTripEntriesUsecase? trips,
     GetTripEntryByIdUsecase? trip,
     SaveCalendarItineraryItemUsecase? saveItinerary,
+    CalendarScreen? calendar,
   }) async {
     when(eventQuery.getCalendarEventById(any)).thenAnswer((call) async {
       final id = call.positionalArguments.single;
@@ -246,7 +247,7 @@ class CalendarTestHarness {
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: Scaffold(body: const CalendarScreen()),
+          home: Scaffold(body: calendar ?? const CalendarScreen()),
         ),
       ),
     );

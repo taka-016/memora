@@ -14,6 +14,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], manifest = Config.NONE, application = Application::class)
 class CalendarLaunchTest {
     @Test
+    fun `旅程の起動URIは通常予定と異なる旅行と旅程項目の識別子を持つ`() {
+        val event = CalendarWidgetEvent(id = "same", occurrence = null, title = "朝食", isAllDay = false,
+            color = 1, textColor = 2, timeLabel = "08:00–09:00", groupId = "g",
+            source = "itinerary", tripId = "trip", itineraryItemId = "same")
+        val uri = calendarEventLaunchUri(event, java.time.LocalDate.of(2026, 12, 2))
+        assertEquals("trip", uri.getQueryParameter("tripId"))
+        assertEquals("same", uri.getQueryParameter("itineraryItemId"))
+        assertNull(uri.getQueryParameter("eventId"))
+    }
+    @Test
     fun `標準のセレクター形式でカレンダーアプリとして呼び出された要求を受け取る`() {
         val inbox = CalendarLaunchInbox()
         assertTrue(inbox.receive(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)))
