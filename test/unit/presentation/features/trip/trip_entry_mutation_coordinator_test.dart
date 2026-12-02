@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
@@ -46,7 +47,9 @@ void main() {
     container = ProviderContainer(
       overrides: [
         tripEntryRepositoryProvider.overrideWithValue(repository),
-        captureCalendarTripChangeProvider.overrideWithValue(() => (_, _, {groupId}) async {}),
+        captureCalendarTripChangeProvider.overrideWithValue(
+          () => (_, _, {groupId}) async {},
+        ),
         refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(({
           force = true,
         }) async {
@@ -66,24 +69,38 @@ void main() {
     final pending = Completer<void>();
     when(repository.updateTripEntry(any)).thenAnswer((_) => pending.future);
     container.dispose();
-    container = ProviderContainer(overrides: [
-      tripEntryRepositoryProvider.overrideWithValue(repository),
-      appModeProvider.overrideWithValue(AppMode.online),
-      onlineCalendarCacheOwnerProvider.overrideWithValue(() => owner),
-      sharedCalendarItineraryCacheProvider.overrideWithValue(cache),
-      refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(({force = true}) async {}),
-    ]);
-    final operation = container.read(tripEntryMutationCoordinatorProvider).updateTripEntry(trip);
+    container = ProviderContainer(
+      overrides: [
+        tripEntryRepositoryProvider.overrideWithValue(repository),
+        appModeProvider.overrideWithValue(AppMode.online),
+        onlineCalendarCacheOwnerProvider.overrideWithValue(() => owner),
+        sharedCalendarItineraryCacheProvider.overrideWithValue(cache),
+        refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(
+          ({force = true}) async {},
+        ),
+      ],
+    );
+    final operation = container
+        .read(tripEntryMutationCoordinatorProvider)
+        .updateTripEntry(trip);
     owner = 'B';
     pending.complete();
     await operation;
-    final files = await directory.list(recursive: true).where((f) => f is File && f.path.endsWith('.json')).toList();
+    final files = await directory
+        .list(recursive: true)
+        .where((f) => f is File && f.path.endsWith('.json'))
+        .toList();
     expect(files, isEmpty);
     when(repository.updateTripEntry(any)).thenAnswer((_) async {});
-    await container.read(tripEntryMutationCoordinatorProvider).updateTripEntry(trip);
+    await container
+        .read(tripEntryMutationCoordinatorProvider)
+        .updateTripEntry(trip);
     final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
     // 新しい所有者で開始した保存には初回取得を保護する記録を残す。
-    expect(await cache.saveEvents('B', 'group', period, [], observedAt: 1), isFalse);
+    expect(
+      await cache.saveEvents('B', 'group', period, [], observedAt: 1),
+      isFalse,
+    );
   });
 
   test('旅行と旅程の作成・更新・削除の成功後にウィジェットを更新する', () async {
@@ -113,7 +130,9 @@ void main() {
     container = ProviderContainer(
       overrides: [
         tripEntryRepositoryProvider.overrideWithValue(repository),
-        captureCalendarTripChangeProvider.overrideWithValue(() => (_, _, {groupId}) async {}),
+        captureCalendarTripChangeProvider.overrideWithValue(
+          () => (_, _, {groupId}) async {},
+        ),
         refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(({
           force = true,
         }) async {

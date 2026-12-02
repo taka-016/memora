@@ -45,9 +45,11 @@ void main() {
       overrides: [
         getTripEntryByIdUsecaseProvider.overrideWithValue(get),
         saveCalendarItineraryItemUsecaseProvider.overrideWithValue(save),
-        afterCalendarItinerarySavedProvider.overrideWithValue(() => (_) async {
-          refreshed++;
-        }),
+        afterCalendarItinerarySavedProvider.overrideWithValue(
+          () => (_) async {
+            refreshed++;
+          },
+        ),
       ],
     );
     addTearDown(container.dispose);

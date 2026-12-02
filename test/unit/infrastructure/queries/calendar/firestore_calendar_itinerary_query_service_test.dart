@@ -41,7 +41,6 @@ void main() {
     final snapshot = MockQuerySnapshot<Map<String, dynamic>>();
     final metadata = MockSnapshotMetadata();
     final source = StreamController<QuerySnapshot<Map<String, dynamic>>>();
-    addTearDown(source.close);
     when(firestore.collection('itinerary_items')).thenReturn(collection);
     when(collection.where('groupId', isEqualTo: 'g')).thenReturn(query);
     when(
@@ -77,7 +76,10 @@ void main() {
             confirmed.complete();
           }
         });
-    addTearDown(subscription.cancel);
+    addTearDown(() async {
+      await source.close();
+      await subscription.cancel();
+    });
     await first.future;
     // async*が購読を開始した後にSDKキャッシュを送る。
     await Future<void>(() {});
