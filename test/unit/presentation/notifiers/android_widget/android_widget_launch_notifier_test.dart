@@ -67,6 +67,32 @@ void main() {
   }
 
   group('AndroidWidgetLaunchNotifier', () {
+    test('カレンダーウィジェットの旅程識別子を旅行管理へ変換せず渡す', () async {
+      final source = _FakeAndroidWidgetLaunchUriSource(
+        initialUri: Uri.parse(
+          'memoraWidget://openCalendar?groupId=group-1&date=2026-12-02&tripId=trip-1&itineraryItemId=item',
+        ),
+      );
+      final container = createContainer(source);
+      addTearDown(() async {
+        container.dispose();
+        await source.controller.close();
+      });
+      when(getGroupsUsecase.execute(member))
+          .thenAnswer((_) async => [testGroup]);
+      container.read(androidWidgetLaunchNotifierProvider);
+      await pumpEventQueue();
+      final notifier = container.read(
+        androidWidgetLaunchNotifierProvider.notifier,
+      );
+      await notifier.resolvePendingLaunch(member);
+      final destination = notifier.takeResolution(
+        member.id,
+      ) as AndroidWidgetCalendarLaunchDestination;
+      expect(destination.tripId, 'trip-1');
+      expect(destination.itineraryItemId, 'item');
+      verifyZeroInteractions(getTripUsecase);
+    });
     test('グループのない日付・追加URIもカレンダーへ渡す', () async {
       final source = _FakeAndroidWidgetLaunchUriSource(
         initialUri: Uri.parse(

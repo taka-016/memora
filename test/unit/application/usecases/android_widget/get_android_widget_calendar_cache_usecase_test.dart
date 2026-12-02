@@ -24,6 +24,52 @@ import '../../../../helpers/test_exception.dart';
   MockSpec<CurrentUserService>(),
 ])
 void main() {
+  test('旅程の共有月キャッシュと更新検知用ファイルをウィジェットへ引き継ぐ', () async {
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: MockCalendarEventQueryService(),
+      labels: MockCalendarLabelQueryService(),
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.online,
+      loadSharedGroup:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              CalendarWidgetGroupData(
+                eventsByPeriod: {for (final p in periods) p: []},
+                labels: [],
+              ),
+      loadSharedItineraries:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              CalendarWidgetGroupData(
+                eventsByPeriod: {
+                  for (final p in periods)
+                    p: [
+                      CalendarEventDto(
+                        id: 'item',
+                        groupId: 'g',
+                        title: '旅程',
+                        startDateTime: DateTime(2026, 12, 2, 8),
+                        endDateTime: DateTime(2026, 12, 2, 9),
+                        isAllDay: false,
+                        source: CalendarEventSource.itinerary,
+                        tripId: 'trip',
+                        itineraryItemId: 'item',
+                      ),
+                    ],
+                },
+                labels: [],
+                sourceFiles: {'itinerary.json': 25},
+              ),
+    );
+    final cache = (await usecase.execute(
+      [const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: [])],
+      DateTime(2026, 12),
+      ownerId: 'owner',
+    ))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    expect((day['events'] as List).single['source'], 'itinerary');
+    expect(cache['sourceFiles'], containsPair('itinerary.json', 25));
+  });
   test('旅程の取得失敗でも通常の予定を公開し旅程取得エラーを残す', () async {
     final events = MockCalendarEventQueryService();
     final labels = MockCalendarLabelQueryService();
