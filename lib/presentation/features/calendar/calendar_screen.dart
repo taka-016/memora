@@ -24,6 +24,9 @@ import 'package:memora/presentation/features/calendar/calendar_group_selection_d
 import 'package:memora/presentation/features/calendar/calendar_day_events_sheet.dart';
 import 'package:memora/presentation/features/calendar/calendar_month_grid.dart';
 import 'package:memora/presentation/features/calendar/calendar_itinerary_dialog.dart';
+import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
+import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
+import 'package:memora/composition_root/providers/trip_providers.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({
@@ -148,6 +151,48 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         itemId: event.itineraryItemId,
         date: date,
       );
+      return;
+    }
+    if (event?.source == CalendarEventSource.trip) {
+      try {
+        final trip = await ref
+            .read(getTripEntryByIdUsecaseProvider)
+            .execute(event!.tripId);
+        if (!mounted) return;
+        final group = ref
+            .read(calendarGroupSettingsNotifierProvider)
+            .groups
+            .where((item) => item.id == event.groupId)
+            .firstOrNull;
+        if (trip == null || group == null || trip.groupId != event.groupId) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('指定された旅行が見つかりませんでした')));
+          return;
+        }
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => TripEditModal(
+            groupId: group.id,
+            groupMembers: group.members,
+            tripEntry: trip,
+            year: trip.year,
+            onSave: (updated) async {
+              await ref
+                  .read(tripEntryMutationCoordinatorProvider)
+                  .updateTripEntry(updated);
+              return true;
+            },
+          ),
+        );
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('旅行の詳細を取得できませんでした。再試行してください')),
+          );
+        }
+      }
       return;
     }
     final series = event?.originalStartDateTime == null

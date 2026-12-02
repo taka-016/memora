@@ -1,5 +1,6 @@
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
-import 'package:memora/presentation/features/calendar/calendar_trip_selection_page.dart';
+import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
+import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_draft_dto.dart';
 import 'package:memora/presentation/features/calendar/calendar_event_details.dart';
 import 'package:memora/presentation/shared/dialogs/edit_discard_confirm_dialog.dart';
@@ -352,13 +353,30 @@ class _CalendarEventInputPageState
           (_initialNotifications ?? []).join(',');
   bool _confirmingClose = false;
 
-  Future<void> _addItinerary() async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => CalendarTripSelectionPage(date: widget.date),
+  Future<void> _addTrip() async {
+    final groups = ref.read(calendarGroupSettingsNotifierProvider);
+    final group = groups.groups
+        .where((item) => item.id == _groupId)
+        .firstOrNull;
+    if (group == null) return;
+    var saved = false;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => TripEditModal(
+        groupId: group.id,
+        groupMembers: group.members,
+        year: widget.date.year,
+        onSave: (trip) async {
+          await ref
+              .read(tripEntryMutationCoordinatorProvider)
+              .createTripEntry(trip);
+          saved = true;
+          return true;
+        },
       ),
     );
-    if (!mounted || saved != true) return;
+    if (!mounted || !saved) return;
     if (widget.onSaved != null) {
       widget.onSaved!(widget.date);
     } else {
@@ -726,9 +744,9 @@ class _CalendarEventInputPageState
                     ),
                     if (widget.event == null)
                       IconButton(
-                        tooltip: '旅程を追加',
-                        onPressed: _saving ? null : _addItinerary,
-                        icon: const Icon(Icons.travel_explore),
+                        tooltip: '旅行を追加',
+                        onPressed: _saving ? null : _addTrip,
+                        icon: const Icon(Icons.luggage),
                       ),
                   ],
                 ),

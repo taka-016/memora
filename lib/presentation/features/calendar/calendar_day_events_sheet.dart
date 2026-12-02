@@ -204,11 +204,14 @@ class _CalendarDayEventsSheetState
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          event.source ==
-                                                      CalendarEventSource
-                                                          .itinerary &&
+                                          (event.source ==
+                                                          CalendarEventSource
+                                                              .itinerary ||
+                                                      event.source ==
+                                                          CalendarEventSource
+                                                              .trip) &&
                                                   groupName != null
-                                              ? '$groupNameの旅程'
+                                              ? '$groupNameの${event.source == CalendarEventSource.trip ? '旅行' : '旅程'}'
                                               : label?.name ?? '色ラベルを確認してください',
                                         ),
                                         Text(calendarPeriodText(event)),
