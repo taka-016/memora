@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +41,9 @@ void main() {
       overrides: [
         tripEntryRepositoryProvider.overrideWithValue(repository),
         applyCalendarTripChangeProvider.overrideWithValue((_, _) async {}),
-        refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(({force = true}) async {
+        refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(({
+          force = true,
+        }) async {
           events.add('ウィジェット更新');
           if (refreshFailure != null) throw refreshFailure!;
         }),
@@ -77,7 +80,9 @@ void main() {
       overrides: [
         tripEntryRepositoryProvider.overrideWithValue(repository),
         applyCalendarTripChangeProvider.overrideWithValue((_, _) async {}),
-        refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(({force = true}) async {
+        refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(({
+          force = true,
+        }) async {
           refreshStarted.complete();
           await releaseRefresh.future;
         }),

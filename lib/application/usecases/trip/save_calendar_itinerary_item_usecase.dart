@@ -8,7 +8,7 @@ class SaveCalendarItineraryItemUsecase {
   const SaveCalendarItineraryItemUsecase(this._update);
   final UpdateTripEntryUsecase _update;
 
-  Future<void> execute(
+  Future<TripEntryDto> execute(
     TripEntryDto trip,
     ItineraryItemDto item, {
     required bool isNew,
@@ -20,14 +20,14 @@ class SaveCalendarItineraryItemUsecase {
         (isNew ? existing != null : existing == null)) {
       throw const ApplicationValidationException('旅行または旅程が変更されています。開き直してください');
     }
-    await _update.execute(
-      trip.copyWith(
-        itineraryItems: [
-          for (final current in items) current.id == item.id ? item : current,
-          if (isNew) item,
-        ],
-        locations: locations,
-      ),
+    final updated = trip.copyWith(
+      itineraryItems: [
+        for (final current in items) current.id == item.id ? item : current,
+        if (isNew) item,
+      ],
+      locations: locations,
     );
+    await _update.execute(updated);
+    return updated;
   }
 }

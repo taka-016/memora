@@ -10,14 +10,19 @@ import 'package:memora/application/exceptions/application_validation_exception.d
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
 import 'package:memora/core/app_logger.dart';
+import 'package:memora/presentation/notifiers/trip/trip_management_notifier.dart';
 
 part 'calendar_itinerary_editor_notifier.g.dart';
 
-final afterCalendarItinerarySavedProvider = Provider<void Function()>(
-  (ref) =>
-      () =>
-          ref.read(tripEntryMutationCoordinatorProvider).refreshAfterMutation(),
-);
+final afterCalendarItinerarySavedProvider =
+    Provider<Future<void> Function(TripEntryDto)>(
+      (ref) => (trip) async {
+        ref.invalidate(tripManagementNotifierProvider);
+        await ref
+            .read(tripEntryMutationCoordinatorProvider)
+            .refreshAfterMutation(tripId: trip.id, trip: trip);
+      },
+    );
 
 class CalendarItineraryEditorState {
   CalendarItineraryEditorState({
@@ -151,8 +156,9 @@ class CalendarItineraryEditorNotifier
       locations.removeWhere((location) => location.id == previousLocation);
     }
     state = state.copyWith(item: item, isSaving: true, error: '');
+    TripEntryDto saved;
     try {
-      await ref
+      saved = await ref
           .read(saveCalendarItineraryItemUsecaseProvider)
           .execute(
             state.trip!,
@@ -172,7 +178,7 @@ class CalendarItineraryEditorNotifier
       return false;
     }
     try {
-      ref.read(afterCalendarItinerarySavedProvider)();
+      await ref.read(afterCalendarItinerarySavedProvider)(saved);
     } catch (error, stack) {
       logger.w('旅程保存後の表示更新に失敗しました', error: error, stackTrace: stack);
     }

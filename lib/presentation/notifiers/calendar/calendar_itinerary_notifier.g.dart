@@ -60,7 +60,7 @@ final class CalendarItineraryNotifierProvider
 }
 
 String _$calendarItineraryNotifierHash() =>
-    r'cb21191a497cc53e494eb2475b1a338ead8a3058';
+    r'f30825859f44cb6613b9945b908ae741b4d333e7';
 
 final class CalendarItineraryNotifierFamily extends $Family
     with

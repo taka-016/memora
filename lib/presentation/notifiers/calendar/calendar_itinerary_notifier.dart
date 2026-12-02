@@ -46,6 +46,13 @@ class CalendarItineraryNotifier extends _$CalendarItineraryNotifier {
     ]);
   }
 
+  Future<void> refreshAll() async {
+    await Future.wait([
+      for (final month in _months.keys.toList())
+        _loadMonth(month, restart: true),
+    ]);
+  }
+
   Future<void> _loadMonth(DateTime month, {bool restart = false}) async {
     final previous = _months[month];
     if (previous != null && !restart) return;

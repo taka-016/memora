@@ -193,6 +193,14 @@ class MultiGroupCalendarNotifier extends _$MultiGroupCalendarNotifier {
     ]);
   }
 
+  void refreshItineraries() {
+    for (final id in _itinerarySubscriptions.keys) {
+      unawaited(
+        ref.read(calendarItineraryNotifierProvider(id).notifier).refreshAll(),
+      );
+    }
+  }
+
   Future<void> retryFailed() async {
     await Future.wait([
       for (final id in state.failedGroupIds)

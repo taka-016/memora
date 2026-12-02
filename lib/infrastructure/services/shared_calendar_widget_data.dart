@@ -10,9 +10,11 @@ class SharedCalendarWidgetData {
     required this.currentOwnerId,
     required this.fetchEvents,
     required this.fetchLabels,
+    this.preserveOnFailure = false,
   });
 
   final SharedCalendarCache cache;
+  final bool preserveOnFailure;
   final String? Function() currentOwnerId;
   final Future<List<CalendarEventDto>> Function(
     String groupId, {
@@ -76,10 +78,22 @@ class SharedCalendarWidgetData {
       }
     }
 
-    await fetchMonths([
-      for (final period in periods)
-        if (force || !snapshot.eventsByPeriod.containsKey(period)) period,
-    ]);
+    try {
+      await fetchMonths([
+        for (final period in periods)
+          if (force || !snapshot.eventsByPeriod.containsKey(period)) period,
+      ]);
+    } catch (_) {
+      if (!preserveOnFailure) rethrow;
+      checkOwner();
+      return CalendarWidgetGroupData(
+        eventsByPeriod: snapshot.eventsByPeriod,
+        labels: snapshot.labels,
+        sourceFiles: snapshot.sourceFiles,
+        observedAt: snapshot.observedAt,
+        loadError: '旅程を取得できませんでした。再度更新してください',
+      );
+    }
     final cachedLabels = force || forceLabels ? null : snapshot.labels;
     List<CalendarLabelDto>? fetchedLabels;
     var labelsObservedAt = 0;

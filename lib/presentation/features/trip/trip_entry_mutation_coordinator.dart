@@ -6,6 +6,8 @@ import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/presentation/features/timeline/timeline_trip_entries_provider.dart';
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
+import 'package:memora/presentation/notifiers/calendar/multi_group_calendar_notifier.dart';
 
 final tripEntryMutationCoordinatorProvider =
     Provider<TripEntryMutationCoordinator>((ref) {
@@ -22,15 +24,30 @@ final tripEntryMutationCoordinatorProvider =
               .execute(tripEntryId, expectedVersion: expectedVersion);
         },
         refreshWidget: () =>
-            ref.read(refreshSelectedItineraryWidgetCacheProvider)(),
+            ref.read(refreshSelectedCalendarWidgetCacheProvider)(force: false),
+        applyTripChange: (id, trip) =>
+            ref.read(applyCalendarTripChangeProvider)(id, trip),
         onTripEntriesChanged: () {
           ref.invalidate(timelineTripEntriesProvider);
+          if (ref.read(multiGroupCalendarNotifierProvider.exists)) {
+            ref
+                .read(multiGroupCalendarNotifierProvider.notifier)
+                .refreshItineraries();
+          }
         },
       );
     });
 
 class TripEntryMutationCoordinator {
-  void refreshAfterMutation() {
+  Future<void> refreshAfterMutation({
+    required String tripId,
+    TripEntryDto? trip,
+  }) async {
+    try {
+      await _applyTripChange(tripId, trip);
+    } catch (error, stack) {
+      logger.w('旅程の共有キャッシュ更新に失敗しました', error: error, stackTrace: stack);
+    }
     _onTripEntriesChanged();
     unawaited(_refreshWidgetAfterMutation());
   }
@@ -41,6 +58,7 @@ class TripEntryMutationCoordinator {
     required this._deleteTripEntry,
     required this._onTripEntriesChanged,
     required this._refreshWidget,
+    required this._applyTripChange,
   });
 
   final Future<String> Function(TripEntryDto) _createTripEntry;
@@ -48,6 +66,7 @@ class TripEntryMutationCoordinator {
   final Future<void> Function(String, {int? expectedVersion}) _deleteTripEntry;
   final void Function() _onTripEntriesChanged;
   final Future<void> Function() _refreshWidget;
+  final Future<void> Function(String, TripEntryDto?) _applyTripChange;
 
   Future<void> _refreshWidgetAfterMutation() async {
     try {
@@ -59,15 +78,16 @@ class TripEntryMutationCoordinator {
 
   Future<String> createTripEntry(TripEntryDto tripEntry) async {
     final id = await _createTripEntry(tripEntry);
-    _onTripEntriesChanged();
-    unawaited(_refreshWidgetAfterMutation());
+    await refreshAfterMutation(
+      tripId: id,
+      trip: tripEntry.copyWith(id: id),
+    );
     return id;
   }
 
   Future<void> updateTripEntry(TripEntryDto tripEntry) async {
     await _updateTripEntry(tripEntry);
-    _onTripEntriesChanged();
-    unawaited(_refreshWidgetAfterMutation());
+    await refreshAfterMutation(tripId: tripEntry.id, trip: tripEntry);
   }
 
   Future<void> deleteTripEntry(
@@ -75,7 +95,6 @@ class TripEntryMutationCoordinator {
     int? expectedVersion,
   }) async {
     await _deleteTripEntry(tripEntryId, expectedVersion: expectedVersion);
-    _onTripEntriesChanged();
-    unawaited(_refreshWidgetAfterMutation());
+    await refreshAfterMutation(tripId: tripEntryId);
   }
 }
