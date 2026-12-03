@@ -1001,14 +1001,18 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('itinerary_edit_start_date_field')),
-          matching: find.byKey(const Key('itinerary_edit_start_date_clear_button')),
+          matching: find.byKey(
+            const Key('itinerary_edit_start_date_clear_button'),
+          ),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byKey(const Key('itinerary_edit_end_date_field')),
-          matching: find.byKey(const Key('itinerary_edit_end_date_clear_button')),
+          matching: find.byKey(
+            const Key('itinerary_edit_end_date_clear_button'),
+          ),
         ),
         findsOneWidget,
       );

@@ -10,6 +10,12 @@ class DateTimeInputRow extends StatelessWidget {
     this.dateKey,
     this.timeKey,
     this.showTime = true,
+    this.dateClearKey,
+    this.timeClearKey,
+    this.onDateClear,
+    this.onTimeClear,
+    this.dateClearTooltip,
+    this.timeClearTooltip,
   });
 
   final String dateText;
@@ -19,6 +25,12 @@ class DateTimeInputRow extends StatelessWidget {
   final Key? dateKey;
   final Key? timeKey;
   final bool showTime;
+  final Key? dateClearKey;
+  final Key? timeClearKey;
+  final VoidCallback? onDateClear;
+  final VoidCallback? onTimeClear;
+  final String? dateClearTooltip;
+  final String? timeClearTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +56,16 @@ class DateTimeInputRow extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(dateText)),
+                  if (onDateClear != null)
+                    IconButton(
+                      key: dateClearKey,
+                      tooltip: dateClearTooltip ?? '日付をクリア',
+                      onPressed: onDateClear,
+                      icon: const Icon(Icons.clear, size: 20),
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(),
+                    ),
                   const Icon(Icons.calendar_today, size: 20),
                 ],
               ),
@@ -56,7 +78,21 @@ class DateTimeInputRow extends StatelessWidget {
                 key: timeKey,
                 style: inputStyle,
                 onPressed: onTimePressed,
-                child: Text(timeText),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(timeText)),
+                    if (onTimeClear != null)
+                      IconButton(
+                        key: timeClearKey,
+                        tooltip: timeClearTooltip ?? '時刻をクリア',
+                        onPressed: onTimeClear,
+                        icon: const Icon(Icons.clear, size: 20),
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(),
+                      ),
+                  ],
+                ),
               ),
             ),
         ],

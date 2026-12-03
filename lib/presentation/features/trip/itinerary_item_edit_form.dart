@@ -218,8 +218,18 @@ class ItineraryItemEditForm extends HookConsumerWidget {
       errorMessage.value = null;
     }
 
+    void clearStartTime() {
+      startTime.value = null;
+      errorMessage.value = null;
+    }
+
     void clearEndDateTime() {
       endDate.value = null;
+      endTime.value = null;
+      errorMessage.value = null;
+    }
+
+    void clearEndTime() {
       endTime.value = null;
       errorMessage.value = null;
     }
@@ -626,18 +636,21 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     timeKey: const Key('itinerary_edit_start_time_field'),
                     onDatePressed: selectStartDate,
                     onTimePressed: selectStartTime,
-                  ),
-                  if (startDate.value != null || startTime.value != null)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        key: const Key(
-                          'itinerary_edit_start_datetime_clear_button',
-                        ),
-                        onPressed: clearStartDateTime,
-                        child: const Text('開始日時をクリア'),
-                      ),
+                    dateClearKey: const Key(
+                      'itinerary_edit_start_date_clear_button',
                     ),
+                    timeClearKey: const Key(
+                      'itinerary_edit_start_time_clear_button',
+                    ),
+                    onDateClear: startDate.value == null
+                        ? null
+                        : clearStartDateTime,
+                    onTimeClear: startTime.value == null
+                        ? null
+                        : clearStartTime,
+                    dateClearTooltip: '開始日時をクリア',
+                    timeClearTooltip: '開始時刻をクリア',
+                  ),
                   const SizedBox(height: 12),
                   DateTimeInputRow(
                     dateText: formatDate(endDate.value, '終了日'),
@@ -646,18 +659,19 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     timeKey: const Key('itinerary_edit_end_time_field'),
                     onDatePressed: selectEndDate,
                     onTimePressed: selectEndTime,
-                  ),
-                  if (endDate.value != null || endTime.value != null)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        key: const Key(
-                          'itinerary_edit_end_datetime_clear_button',
-                        ),
-                        onPressed: clearEndDateTime,
-                        child: const Text('終了日時をクリア'),
-                      ),
+                    dateClearKey: const Key(
+                      'itinerary_edit_end_date_clear_button',
                     ),
+                    timeClearKey: const Key(
+                      'itinerary_edit_end_time_clear_button',
+                    ),
+                    onDateClear: endDate.value == null
+                        ? null
+                        : clearEndDateTime,
+                    onTimeClear: endTime.value == null ? null : clearEndTime,
+                    dateClearTooltip: '終了日時をクリア',
+                    timeClearTooltip: '終了時刻をクリア',
+                  ),
                   const SizedBox(height: 12),
                   if (mapsAvailable) buildLocationSection(),
                   const SizedBox(height: 12),
