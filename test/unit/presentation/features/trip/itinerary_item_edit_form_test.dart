@@ -8,6 +8,36 @@ import 'package:memora/infrastructure/time/fixed_app_clock.dart';
 import 'package:memora/presentation/features/trip/itinerary_item_edit_form.dart';
 
 void main() {
+  testWidgets('旅程の開始・終了日時はそれぞれ日付と時刻を横並びで操作できる', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ItineraryItemEditForm(
+              item: const ItineraryItemDto(
+                id: 'item',
+                tripId: 'trip',
+                name: '朝食',
+              ),
+              groupId: 'g',
+              mapViewBuilder: null,
+              clock: FixedAppClock(DateTime(2026, 12, 2)),
+              onClose: () {},
+              onSaved: (_) async => true,
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final period in ['start', 'end']) {
+      final date = find.byKey(Key('itinerary_edit_${period}_date_field'));
+      final time = find.byKey(Key('itinerary_edit_${period}_time_field'));
+      expect(tester.getTopLeft(date).dy, tester.getTopLeft(time).dy);
+      expect(tester.getTopLeft(date).dx, lessThan(tester.getTopLeft(time).dx));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('共通入力は必須日時の不足を表示して保存を呼び出さない', (tester) async {
     var saves = 0;
     await tester.pumpWidget(

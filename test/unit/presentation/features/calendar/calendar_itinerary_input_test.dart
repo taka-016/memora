@@ -226,6 +226,19 @@ void main() {
     verifyZeroInteractions(harness.create);
   });
 
+  testWidgets('選択日の予定追加から開く旅行の開始日と終了日は選択日になる', (tester) async {
+    await CalendarTestHarness().pump(tester);
+    await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+    await tester.pump();
+    await tester.tap(find.byTooltip('予定を追加'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('旅行を追加'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TripEditModal), findsOneWidget);
+    expect(find.text('2026/10/02'), findsNWidgets(2));
+  });
+
   testWidgets('予定リストで旅程をグループ名の旅程と表示し直接編集して保存する', (tester) async {
     final trip = MockGetTripEntryByIdUsecase();
     final save = MockSaveCalendarItineraryItemUsecase();
