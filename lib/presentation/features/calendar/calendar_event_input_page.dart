@@ -1,5 +1,6 @@
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
+import 'package:memora/presentation/shared/inputs/date_time_input_row.dart';
 import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_draft_dto.dart';
 import 'package:memora/presentation/features/calendar/calendar_event_details.dart';
@@ -716,15 +717,6 @@ class _CalendarEventInputPageState
     final movingSeries =
         widget.event?.recurrenceRule != null &&
         _groupId != widget.event?.groupId;
-    final dateInputStyle = TextButton.styleFrom(
-      alignment: Alignment.centerLeft,
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(4),
-      ),
-    );
     final errorText = _error.isEmpty
         ? null
         : Text(
@@ -971,49 +963,24 @@ class _CalendarEventInputPageState
                                   }),
                           ),
                           for (final start in [true, false])
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: 3,
-                                  child: TextButton(
-                                    style: dateInputStyle,
-                                    onPressed: state.isSaving || movingSeries
-                                        ? null
-                                        : () => _pick(start, false),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(_dateLabel(start)),
-                                        ),
-                                        const Icon(
-                                          Icons.calendar_today,
-                                          size: 20,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                if (!_allDay)
-                                  Expanded(
-                                    flex: 2,
-                                    child: TextButton(
-                                      style: dateInputStyle,
-                                      key: Key(
-                                        'calendar_${start ? 'start' : 'end'}_time',
-                                      ),
-                                      onPressed:
-                                          state.isSaving ||
-                                              movingSeries ||
-                                              (start &&
-                                                  widget._duplicateSource ==
-                                                      null &&
-                                                  preferences.value == null)
-                                          ? null
-                                          : () => _pick(start, true),
-                                      child: Text(_timeLabel(start)),
-                                    ),
-                                  ),
-                              ],
+                            DateTimeInputRow(
+                              dateText: _dateLabel(start),
+                              timeText: _timeLabel(start),
+                              showTime: !_allDay,
+                              timeKey: Key(
+                                'calendar_${start ? 'start' : 'end'}_time',
+                              ),
+                              onDatePressed: state.isSaving || movingSeries
+                                  ? null
+                                  : () => _pick(start, false),
+                              onTimePressed:
+                                  state.isSaving ||
+                                      movingSeries ||
+                                      (start &&
+                                          widget._duplicateSource == null &&
+                                          preferences.value == null)
+                                  ? null
+                                  : () => _pick(start, true),
                             ),
                           if (movingSeries)
                             const Text('系列全体の日時・繰り返し・取消情報を保持して移動します'),

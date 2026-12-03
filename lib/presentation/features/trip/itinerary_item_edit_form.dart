@@ -13,6 +13,7 @@ import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/presentation/helpers/date_picker_helper.dart';
+import 'package:memora/presentation/shared/inputs/date_time_input_row.dart';
 import 'package:memora/presentation/shared/map_views/location_map_dialog.dart';
 
 import 'package:memora/presentation/shared/sheets/location_detail_panel_frame.dart';
@@ -618,38 +619,34 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  buildDateTimeSection(
-                    context: context,
-                    label: '開始日時',
-                    dateValue: formatDate(startDate.value),
-                    timeValue: formatTime(startTime.value),
-                    dateFieldKey: const Key('itinerary_edit_start_date_field'),
-                    timeFieldKey: const Key('itinerary_edit_start_time_field'),
-                    onDateTap: selectStartDate,
-                    onTimeTap: selectStartTime,
-                    clearDateFieldKey: const Key(
+                  DateTimeInputRow(
+                    dateText: formatDate(startDate.value, '開始日'),
+                    timeText: formatTime(startTime.value, '開始時刻を選択'),
+                    dateKey: const Key('itinerary_edit_start_date_field'),
+                    timeKey: const Key('itinerary_edit_start_time_field'),
+                    onDatePressed: selectStartDate,
+                    onTimePressed: selectStartTime,
+                    clearKey: const Key(
                       'itinerary_edit_start_datetime_clear_button',
                     ),
-                    onClearDateTime:
-                        startDate.value != null || startTime.value != null
+                    clearTooltip: '開始日時をクリア',
+                    onClear: startDate.value != null || startTime.value != null
                         ? clearStartDateTime
                         : null,
                   ),
                   const SizedBox(height: 12),
-                  buildDateTimeSection(
-                    context: context,
-                    label: '終了日時',
-                    dateValue: formatDate(endDate.value),
-                    timeValue: formatTime(endTime.value),
-                    dateFieldKey: const Key('itinerary_edit_end_date_field'),
-                    timeFieldKey: const Key('itinerary_edit_end_time_field'),
-                    onDateTap: selectEndDate,
-                    onTimeTap: selectEndTime,
-                    clearDateFieldKey: const Key(
+                  DateTimeInputRow(
+                    dateText: formatDate(endDate.value, '終了日'),
+                    timeText: formatTime(endTime.value, '終了時刻を選択'),
+                    dateKey: const Key('itinerary_edit_end_date_field'),
+                    timeKey: const Key('itinerary_edit_end_time_field'),
+                    onDatePressed: selectEndDate,
+                    onTimePressed: selectEndTime,
+                    clearKey: const Key(
                       'itinerary_edit_end_datetime_clear_button',
                     ),
-                    onClearDateTime:
-                        endDate.value != null || endTime.value != null
+                    clearTooltip: '終了日時をクリア',
+                    onClear: endDate.value != null || endTime.value != null
                         ? clearEndDateTime
                         : null,
                   ),
@@ -756,119 +753,6 @@ LocationDto? findLocationById(List<LocationDto> locations, String? locationId) {
   return null;
 }
 
-Widget buildDateTimeSection({
-  required BuildContext context,
-  required String label,
-  required String dateValue,
-  required String timeValue,
-  required Key dateFieldKey,
-  required Key timeFieldKey,
-  required VoidCallback onDateTap,
-  required VoidCallback onTimeTap,
-  required Key clearDateFieldKey,
-  required VoidCallback? onClearDateTime,
-}) {
-  return SizedBox(
-    width: double.infinity,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Align(alignment: Alignment.centerLeft, child: Text(label)),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: buildDateTimeField(
-                context: context,
-                key: dateFieldKey,
-                value: dateValue,
-                icon: Icons.calendar_today,
-                onTap: onDateTap,
-                clearKey: clearDateFieldKey,
-                onClear: onClearDateTime,
-                clearTooltip: '$labelをクリア',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 2,
-              child: buildDateTimeField(
-                context: context,
-                key: timeFieldKey,
-                value: timeValue,
-                icon: Icons.access_time,
-                onTap: onTimeTap,
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-}
-
-Widget buildDateTimeField({
-  required BuildContext context,
-  required Key key,
-  required String value,
-  required IconData icon,
-  required VoidCallback onTap,
-  Key? clearKey,
-  VoidCallback? onClear,
-  String? clearTooltip,
-}) {
-  return InkWell(
-    key: key,
-    onTap: onTap,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (onClear != null)
-                Tooltip(
-                  message: clearTooltip ?? '日時をクリア',
-                  child: GestureDetector(
-                    key: clearKey,
-                    onTap: onClear,
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: Icon(
-                        Icons.clear,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-              Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 DateTime? buildDateTime(DateTime? date, TimeOfDay? time) {
   if (date == null) {
     return null;
@@ -897,16 +781,16 @@ TimeOfDay? timePartOfDateTime(DateTime? dateTime) {
   return TimeOfDay(hour: dateTime.hour, minute: dateTime.minute);
 }
 
-String formatDate(DateTime? date) {
+String formatDate(DateTime? date, String label) {
   if (date == null) {
-    return '日付を選択';
+    return label;
   }
-  return '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
+  return '$label: ${date.year}/${date.month}/${date.day}';
 }
 
-String formatTime(TimeOfDay? time) {
+String formatTime(TimeOfDay? time, String emptyLabel) {
   if (time == null) {
-    return '時間を選択';
+    return emptyLabel;
   }
   return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 }
