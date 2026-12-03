@@ -999,21 +999,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.descendant(
-          of: find.byKey(const Key('itinerary_edit_start_date_field')),
-          matching: find.byKey(
-            const Key('itinerary_edit_start_datetime_clear_button'),
-          ),
-        ),
+        find.widgetWithText(TextButton, '開始日時をクリア'),
         findsOneWidget,
       );
       expect(
-        find.descendant(
-          of: find.byKey(const Key('itinerary_edit_end_date_field')),
-          matching: find.byKey(
-            const Key('itinerary_edit_end_datetime_clear_button'),
-          ),
-        ),
+        find.widgetWithText(TextButton, '終了日時をクリア'),
         findsOneWidget,
       );
 
