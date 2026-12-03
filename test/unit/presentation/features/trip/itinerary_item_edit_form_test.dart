@@ -49,10 +49,54 @@ void main() {
       );
       expect(
         find.descendant(of: dateField, matching: find.byIcon(Icons.clear)),
-        findsNothing,
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: timeField, matching: find.byIcon(Icons.clear)),
+        findsOneWidget,
       );
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('旅程の時刻欄の×は時刻だけを消し日付を残す', (tester) async {
+    ItineraryItemDto? saved;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ItineraryItemEditForm(
+              item: ItineraryItemDto(
+                id: 'item',
+                tripId: 'trip',
+                name: '朝食',
+                startDateTime: DateTime(2024, 1, 2, 8),
+                endDateTime: DateTime(2024, 1, 2, 9),
+              ),
+              groupId: 'g',
+              mapViewBuilder: null,
+              clock: FixedAppClock(DateTime(2026, 12, 2)),
+              onClose: () {},
+              onSaved: (item) async {
+                saved = item;
+                return true;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(
+      find.byKey(const Key('itinerary_edit_start_time_clear_button')),
+    );
+    await tester.pump();
+    expect(find.text('開始日: 2024/1/2'), findsOneWidget);
+    expect(find.text('開始時刻を選択'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(ElevatedButton, '保存'));
+    await tester.tap(find.widgetWithText(ElevatedButton, '保存'));
+    await tester.pump();
+    expect(saved?.startDateTime, DateTime(2024, 1, 2));
+    expect(saved?.endDateTime, DateTime(2024, 1, 2, 9));
   });
 
   testWidgets('旅程の開始・終了日時はそれぞれ日付と時刻を横並びで操作できる', (tester) async {

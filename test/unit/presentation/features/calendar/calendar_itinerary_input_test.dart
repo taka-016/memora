@@ -237,6 +237,8 @@ void main() {
 
     expect(find.byType(TripEditModal), findsOneWidget);
     expect(find.text('2026/10/02'), findsNWidgets(2));
+    expect(find.byTooltip('旅行開始日をクリア'), findsOneWidget);
+    expect(find.byTooltip('旅行終了日をクリア'), findsOneWidget);
   });
 
   testWidgets('予定リストで旅程をグループ名の旅程と表示し直接編集して保存する', (tester) async {
