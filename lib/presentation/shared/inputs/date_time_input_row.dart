@@ -10,9 +10,6 @@ class DateTimeInputRow extends StatelessWidget {
     this.dateKey,
     this.timeKey,
     this.showTime = true,
-    this.clearKey,
-    this.onClear,
-    this.clearTooltip,
   });
 
   final String dateText;
@@ -22,9 +19,6 @@ class DateTimeInputRow extends StatelessWidget {
   final Key? dateKey;
   final Key? timeKey;
   final bool showTime;
-  final Key? clearKey;
-  final VoidCallback? onClear;
-  final String? clearTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -37,46 +31,36 @@ class DateTimeInputRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
     );
-    return Row(
-      children: [
-        Expanded(
-          flex: 3,
-          child: TextButton(
-            key: dateKey,
-            style: inputStyle,
-            onPressed: onDatePressed,
-            child: Row(
-              children: [
-                Expanded(child: Text(dateText)),
-                if (onClear != null)
-                  Tooltip(
-                    message: clearTooltip ?? '日時をクリア',
-                    child: GestureDetector(
-                      key: clearKey,
-                      onTap: onClear,
-                      child: const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: Icon(Icons.clear, size: 20),
-                      ),
-                    ),
-                  ),
-                const Icon(Icons.calendar_today, size: 20),
-              ],
-            ),
-          ),
-        ),
-        if (showTime)
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Expanded(
-            flex: 2,
+            flex: 3,
             child: TextButton(
-              key: timeKey,
+              key: dateKey,
               style: inputStyle,
-              onPressed: onTimePressed,
-              child: Text(timeText),
+              onPressed: onDatePressed,
+              child: Row(
+                children: [
+                  Expanded(child: Text(dateText)),
+                  const Icon(Icons.calendar_today, size: 20),
+                ],
+              ),
             ),
           ),
-      ],
+          if (showTime)
+            Expanded(
+              flex: 2,
+              child: TextButton(
+                key: timeKey,
+                style: inputStyle,
+                onPressed: onTimePressed,
+                child: Text(timeText),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

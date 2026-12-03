@@ -626,14 +626,18 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     timeKey: const Key('itinerary_edit_start_time_field'),
                     onDatePressed: selectStartDate,
                     onTimePressed: selectStartTime,
-                    clearKey: const Key(
-                      'itinerary_edit_start_datetime_clear_button',
-                    ),
-                    clearTooltip: '開始日時をクリア',
-                    onClear: startDate.value != null || startTime.value != null
-                        ? clearStartDateTime
-                        : null,
                   ),
+                  if (startDate.value != null || startTime.value != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        key: const Key(
+                          'itinerary_edit_start_datetime_clear_button',
+                        ),
+                        onPressed: clearStartDateTime,
+                        child: const Text('開始日時をクリア'),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   DateTimeInputRow(
                     dateText: formatDate(endDate.value, '終了日'),
@@ -642,14 +646,18 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     timeKey: const Key('itinerary_edit_end_time_field'),
                     onDatePressed: selectEndDate,
                     onTimePressed: selectEndTime,
-                    clearKey: const Key(
-                      'itinerary_edit_end_datetime_clear_button',
-                    ),
-                    clearTooltip: '終了日時をクリア',
-                    onClear: endDate.value != null || endTime.value != null
-                        ? clearEndDateTime
-                        : null,
                   ),
+                  if (endDate.value != null || endTime.value != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        key: const Key(
+                          'itinerary_edit_end_datetime_clear_button',
+                        ),
+                        onPressed: clearEndDateTime,
+                        child: const Text('終了日時をクリア'),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   if (mapsAvailable) buildLocationSection(),
                   const SizedBox(height: 12),
