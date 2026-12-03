@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
@@ -8,6 +9,40 @@ import 'package:memora/infrastructure/time/fixed_app_clock.dart';
 import 'package:memora/presentation/features/trip/itinerary_item_edit_form.dart';
 
 void main() {
+  testWidgets('狭い画面でも選択済みの日付を省略せず表示する', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ItineraryItemEditForm(
+              item: ItineraryItemDto(
+                id: 'item',
+                tripId: 'trip',
+                name: '朝食',
+                startDateTime: DateTime(2024, 1, 2, 8),
+                endDateTime: DateTime(2024, 1, 2, 9),
+              ),
+              groupId: 'g',
+              mapViewBuilder: null,
+              clock: FixedAppClock(DateTime(2026, 12, 2)),
+              onClose: () {},
+              onSaved: (_) async => true,
+            ),
+          ),
+        ),
+      ),
+    );
+    final date = tester.renderObject<RenderParagraph>(
+      find.text('開始日: 2024/1/2'),
+    );
+    expect(date.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('旅程の開始・終了日時はそれぞれ日付と時刻を横並びで操作できる', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
