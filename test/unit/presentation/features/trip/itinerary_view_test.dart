@@ -998,14 +998,8 @@ void main() {
       await tester.tap(listItem);
       await tester.pumpAndSettle();
 
-      expect(
-        find.widgetWithText(TextButton, '開始日時をクリア'),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(TextButton, '終了日時をクリア'),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(TextButton, '開始日時をクリア'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, '終了日時をクリア'), findsOneWidget);
 
       await tester.tap(
         find.byKey(const Key('itinerary_edit_start_datetime_clear_button')),

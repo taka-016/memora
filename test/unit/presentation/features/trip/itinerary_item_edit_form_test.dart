@@ -43,7 +43,10 @@ void main() {
     for (final period in ['start', 'end']) {
       final dateField = find.byKey(Key('itinerary_edit_${period}_date_field'));
       final timeField = find.byKey(Key('itinerary_edit_${period}_time_field'));
-      expect(tester.getSize(dateField).height, tester.getSize(timeField).height);
+      expect(
+        tester.getSize(dateField).height,
+        tester.getSize(timeField).height,
+      );
       expect(
         find.descendant(of: dateField, matching: find.byIcon(Icons.clear)),
         findsNothing,
