@@ -371,6 +371,11 @@ class _CalendarEventInputPageState
         groupId: group.id,
         groupMembers: group.members,
         year: widget.date.year,
+        initialDate: DateTime(
+          widget.date.year,
+          widget.date.month,
+          widget.date.day,
+        ),
         onSave: (trip) async {
           await ref
               .read(tripEntryMutationCoordinatorProvider)

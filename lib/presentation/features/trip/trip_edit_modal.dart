@@ -31,6 +31,7 @@ class TripEditModal extends HookConsumerWidget {
     required this.onSave,
     this.mapViewBuilder,
     this.year,
+    this.initialDate,
   });
 
   final String groupId;
@@ -39,6 +40,7 @@ class TripEditModal extends HookConsumerWidget {
   final TripEditSave onSave;
   final MapViewBuilder? mapViewBuilder;
   final int? year;
+  final DateTime? initialDate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,15 +59,20 @@ class TripEditModal extends HookConsumerWidget {
     final clock = ref.watch(appClockProvider);
 
     final initialTripForComparison = useMemoized(() {
-      final tripYearValue = tripEntry?.year ?? year ?? clock.now().year;
+      final existingTripEntry = tripEntry;
+      final tripYearValue = existingTripEntry?.year ?? year ?? clock.now().year;
       return TripEntryDto(
         version: tripEntry?.version,
         id: tripEntry?.id ?? '',
         groupId: groupId,
         year: tripYearValue,
         name: tripEntry?.name,
-        startDate: tripEntry?.startDate,
-        endDate: tripEntry?.endDate,
+        startDate: existingTripEntry == null
+            ? initialDate
+            : existingTripEntry.startDate,
+        endDate: existingTripEntry == null
+            ? initialDate
+            : existingTripEntry.endDate,
         memo: tripEntry?.memo ?? '',
         locations: List<LocationDto>.from(tripEntry?.locations ?? const []),
         tasks: List<TaskDto>.from(tripEntry?.tasks ?? const []),
@@ -73,7 +80,7 @@ class TripEditModal extends HookConsumerWidget {
           tripEntry?.itineraryItems ?? const [],
         ),
       );
-    }, [groupId, tripEntry, year, clock]);
+    }, [groupId, tripEntry, year, initialDate, clock]);
 
     final draftTripEntry = useState(initialTripForComparison);
 

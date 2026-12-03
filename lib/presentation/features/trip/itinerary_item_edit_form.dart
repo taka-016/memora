@@ -775,23 +775,33 @@ Widget buildDateTimeSection({
       children: [
         Align(alignment: Alignment.centerLeft, child: Text(label)),
         const SizedBox(height: 8),
-        buildDateTimeField(
-          context: context,
-          key: dateFieldKey,
-          value: dateValue,
-          icon: Icons.calendar_today,
-          onTap: onDateTap,
-          clearKey: clearDateFieldKey,
-          onClear: onClearDateTime,
-          clearTooltip: '$labelをクリア',
-        ),
-        const SizedBox(height: 8),
-        buildDateTimeField(
-          context: context,
-          key: timeFieldKey,
-          value: timeValue,
-          icon: Icons.access_time,
-          onTap: onTimeTap,
+        Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: buildDateTimeField(
+                context: context,
+                key: dateFieldKey,
+                value: dateValue,
+                icon: Icons.calendar_today,
+                onTap: onDateTap,
+                clearKey: clearDateFieldKey,
+                onClear: onClearDateTime,
+                clearTooltip: '$labelをクリア',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: buildDateTimeField(
+                context: context,
+                key: timeFieldKey,
+                value: timeValue,
+                icon: Icons.access_time,
+                onTap: onTimeTap,
+              ),
+            ),
+          ],
         ),
       ],
     ),
