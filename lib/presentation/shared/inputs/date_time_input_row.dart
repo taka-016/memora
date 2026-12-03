@@ -11,11 +11,8 @@ class DateTimeInputRow extends StatelessWidget {
     this.timeKey,
     this.showTime = true,
     this.dateClearKey,
-    this.timeClearKey,
     this.onDateClear,
-    this.onTimeClear,
     this.dateClearTooltip,
-    this.timeClearTooltip,
   });
 
   final String dateText;
@@ -26,11 +23,8 @@ class DateTimeInputRow extends StatelessWidget {
   final Key? timeKey;
   final bool showTime;
   final Key? dateClearKey;
-  final Key? timeClearKey;
   final VoidCallback? onDateClear;
-  final VoidCallback? onTimeClear;
   final String? dateClearTooltip;
-  final String? timeClearTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -78,21 +72,7 @@ class DateTimeInputRow extends StatelessWidget {
                 key: timeKey,
                 style: inputStyle,
                 onPressed: onTimePressed,
-                child: Row(
-                  children: [
-                    Expanded(child: Text(timeText)),
-                    if (onTimeClear != null)
-                      IconButton(
-                        key: timeClearKey,
-                        tooltip: timeClearTooltip ?? '時刻をクリア',
-                        onPressed: onTimeClear,
-                        icon: const Icon(Icons.clear, size: 20),
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints(),
-                      ),
-                  ],
-                ),
+                child: Text(timeText),
               ),
             ),
         ],
