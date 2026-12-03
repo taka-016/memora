@@ -32,9 +32,15 @@ void main() {
     for (final period in ['start', 'end']) {
       final date = find.byKey(Key('itinerary_edit_${period}_date_field'));
       final time = find.byKey(Key('itinerary_edit_${period}_time_field'));
+      expect(tester.widget(date), isA<TextButton>());
+      expect(tester.widget(time), isA<TextButton>());
       expect(tester.getTopLeft(date).dy, tester.getTopLeft(time).dy);
       expect(tester.getTopLeft(date).dx, lessThan(tester.getTopLeft(time).dx));
     }
+    expect(find.text('開始日'), findsOneWidget);
+    expect(find.text('終了日'), findsOneWidget);
+    expect(find.text('開始時刻を選択'), findsOneWidget);
+    expect(find.text('終了時刻を選択'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
