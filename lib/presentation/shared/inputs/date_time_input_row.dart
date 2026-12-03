@@ -47,9 +47,7 @@ class DateTimeInputRow extends StatelessWidget {
             onPressed: onDatePressed,
             child: Row(
               children: [
-                Expanded(
-                  child: Text(dateText, overflow: TextOverflow.ellipsis),
-                ),
+                Expanded(child: Text(dateText)),
                 if (onClear != null)
                   Tooltip(
                     message: clearTooltip ?? '日時をクリア',
