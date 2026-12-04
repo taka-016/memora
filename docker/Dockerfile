@@ -171,6 +171,11 @@ RUN curl -fsSL https://github.com/anomalyco/opencode/releases/download/v2.4.4/op
   rm /tmp/opencode.tar.gz && \
   opencode --version
 
+# Pi CLIのインストール
+ARG PI_VERSION=1.8.0
+RUN npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}" && \
+  pi --version
+
 COPY start.sh /usr/local/bin/start-dev
 COPY --chmod=755 codex_alt.sh /usr/local/bin/codex-alt
 WORKDIR /workspaces/memora

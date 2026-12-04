@@ -66,13 +66,18 @@ ssh -i ssh_keys/memora_ed25519 -p 2222 root@localhost
 cd /workspaces/memora
 ```
 
-#### OpenCode と Codex CLI
+#### Pi・Codex CLI・OpenCode
 
-`just dev-up` で開発コンテナを再構築すると、`opencode` と `codex` を同じコンテナで利用できます。OpenCode は初回起動時に `/connect` で利用するプロバイダーを選び、画面の案内に従ってログインしてください。ログイン後は `/models` でモデルを選べます。
+`just dev-up` で開発コンテナを再構築すると、`pi`、`codex`、`opencode` を同じコンテナで利用できます。
 
-全プロジェクト共通の設定は、コンテナ内の `~/.config/opencode/opencode.json` に記載します。設定ディレクトリと、ログイン情報・セッションが入る `~/.local/share/opencode` は、それぞれ Docker の名前付きボリュームに保存されます。コンテナを再作成しても引き継がれます。`docker compose down -v` は Codex CLI を含む永続ボリュームも削除するため、データを残す場合は `just dev-stop` で停止してください。
+1. `just dev-shell` でコンテナに入り、`pi` を起動します。
+2. Pi の画面で `/login` を入力し、プロバイダーを選んで認証します。ブラウザー認証のコールバックがコンテナに届かない場合は、Pi の案内に従ってリダイレクト先の URL または認証コードを貼り付けます。
+3. Pi の設定は `/settings` または `~/.pi/agent/settings.json` で変更できます。
 
-[OpenCode のログイン手順](https://opencode.ai/docs/cli/providers/)
+Pi のログイン情報・設定・セッションが入る `~/.pi` は、Codex CLI の `~/.codex`、OpenCode の `~/.config/opencode` と `~/.local/share/opencode` とは別の名前付きボリュームに保存されます。コンテナを再作成しても引き継がれます。`docker compose down -v` はこれらのボリュームも削除するため、データを残す場合は `just dev-stop` で停止してください。
+
+- [Pi のログイン手順](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md#authenticate-interactively)
+- [OpenCode のログイン手順](https://opencode.ai/docs/cli/providers/)（`/connect` で認証、`/models` でモデル選択）
 
 ### アプリの初期設定
 
