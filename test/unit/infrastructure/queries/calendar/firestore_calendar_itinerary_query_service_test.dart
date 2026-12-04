@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:memora/application/usecases/calendar/watch_calendar_itinerary_events_usecase.dart';
+
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -82,17 +84,20 @@ void main() {
     final received = Completer<List<CalendarEventDto>>();
     final errors = <Object>[];
     final failed = Completer<void>();
-    final subscription = FirestoreCalendarItineraryQueryService(firestore)
-        .watch('g', period)
-        .listen(
-          (events) {
-            if (!received.isCompleted) received.complete(events);
-          },
-          onError: (Object error) {
-            errors.add(error);
-            failed.complete();
-          },
-        );
+    final subscription =
+        WatchCalendarItineraryEventsUsecase(
+              FirestoreCalendarItineraryQueryService(firestore),
+            )
+            .execute('g', period: period)
+            .listen(
+              (events) {
+                if (!received.isCompleted) received.complete(events);
+              },
+              onError: (Object error) {
+                errors.add(error);
+                failed.complete();
+              },
+            );
     addTearDown(() async {
       await subscription.cancel();
       await items.close();
@@ -169,9 +174,10 @@ void main() {
     });
     final seen = <List<CalendarEventDto>>[];
     final received = Completer<void>();
-    final subscription = FirestoreCalendarItineraryQueryService(firestore)
-        .watch('g', period)
-        .listen((events) {
+    final subscription =
+        WatchCalendarItineraryEventsUsecase(
+          FirestoreCalendarItineraryQueryService(firestore),
+        ).execute('g', period: period).listen((events) {
           seen.add(events);
           if (!received.isCompleted) received.complete();
         });
@@ -249,11 +255,11 @@ void main() {
     final first = Completer<void>();
     final confirmed = Completer<void>();
     final subscription =
-        FirestoreCalendarItineraryQueryService(
-          firestore,
+        WatchCalendarItineraryEventsUsecase(
+          FirestoreCalendarItineraryQueryService(firestore),
           cache: cache,
           currentOwnerId: () => 'owner',
-        ).watch('g', period).listen((events) {
+        ).execute('g', period: period).listen((events) {
           seen.add(events);
           if (!first.isCompleted) {
             first.complete();
@@ -267,7 +273,6 @@ void main() {
       await tripSource.close();
     });
     await first.future;
-    // async*が購読を開始した後にSDKキャッシュを送る。
     await Future<void>(() {});
     source.add(snapshot);
     tripSource.add(snapshot);

@@ -8,6 +8,7 @@ import 'package:memora/composition_root/providers/calendar_itinerary_providers.d
 import 'package:memora/infrastructure/time/fixed_app_clock.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_itinerary_notifier.dart';
 
+import '../../../../helpers/fake_watch_calendar_itinerary_events_usecase.dart';
 import '../../../../helpers/test_exception.dart';
 
 void main() {
@@ -19,11 +20,13 @@ void main() {
         appClockProvider.overrideWithValue(
           FixedAppClock(DateTime(2026, 12, 2)),
         ),
-        watchCalendarItineraryEventsProvider.overrideWithValue((group, period) {
-          final stream = StreamController<List<CalendarEventDto>>();
-          (streams[period.from] ??= []).add(stream);
-          return stream.stream;
-        }),
+        watchCalendarItineraryEventsUsecaseProvider.overrideWithValue(
+          FakeWatchCalendarItineraryEventsUsecase((group, period) {
+            final stream = StreamController<List<CalendarEventDto>>();
+            (streams[period.from] ??= []).add(stream);
+            return stream.stream;
+          }),
+        ),
       ],
     );
     addTearDown(() async {

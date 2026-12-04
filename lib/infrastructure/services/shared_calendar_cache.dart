@@ -5,6 +5,7 @@ import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/models/calendar_widget_group_data.dart';
+import 'package:memora/application/services/calendar/calendar_event_cache.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
@@ -20,7 +21,7 @@ typedef CalendarEventCacheChange = ({
   int? version,
 });
 
-class SharedCalendarCache {
+class SharedCalendarCache implements CalendarEventCache {
   SharedCalendarCache({
     Future<Directory> Function()? directory,
     this.namespace = 'calendar_cache_v1',
@@ -90,6 +91,7 @@ class SharedCalendarCache {
     ], committedAt: committedAt);
   }
 
+  @override
   Future<List<CalendarEventDto>?> loadEvents(
     String ownerId,
     String groupId,
@@ -399,6 +401,7 @@ class SharedCalendarCache {
             (event.duration == Duration.zero && end.isAtSameMomentAs(from)));
   }
 
+  @override
   Future<bool> saveEvents(
     String ownerId,
     String groupId,

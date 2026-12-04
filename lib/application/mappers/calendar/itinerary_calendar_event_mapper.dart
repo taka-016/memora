@@ -4,6 +4,10 @@ import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dar
 class ItineraryCalendarEventMapper {
   const ItineraryCalendarEventMapper._();
 
+  static List<CalendarEventDto> toCalendarEvents(
+    List<CalendarItineraryItemDto> entries,
+  ) => entries.map(toCalendarEvent).toList();
+
   static CalendarEventDto toCalendarEvent(CalendarItineraryItemDto item) =>
       CalendarEventDto(
         id: item.id,

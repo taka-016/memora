@@ -4,6 +4,9 @@ import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 class TripCalendarEventMapper {
   const TripCalendarEventMapper._();
 
+  static List<CalendarEventDto> toCalendarEvents(List<TripEntryDto> entries) =>
+      entries.map(toCalendarEvent).toList();
+
   static CalendarEventDto toCalendarEvent(TripEntryDto trip) =>
       CalendarEventDto(
         id: trip.id,

@@ -78,12 +78,11 @@ class CalendarItineraryNotifier extends _$CalendarItineraryNotifier {
 
     try {
       final period = CalendarEventPeriod.forCalendarMonth(month);
-      final watch = ref.read(watchCalendarItineraryEventsProvider);
+      final watch = ref.read(watchCalendarItineraryEventsUsecaseProvider);
       if (watch != null) {
-        entry.subscription = watch(
-          groupId,
-          period,
-        ).listen(receive, onError: (Object _) => failed());
+        entry.subscription = watch
+            .execute(groupId, period: period)
+            .listen(receive, onError: (Object _) => failed());
       } else {
         receive(
           await ref

@@ -14,6 +14,7 @@ import 'package:mockito/annotations.dart';
 import 'package:memora/application/usecases/calendar/calendar_label_management_usecase.dart';
 
 import 'calendar_test_support.mocks.dart';
+import '../../../../helpers/fake_watch_calendar_itinerary_events_usecase.dart';
 import '../../../../helpers/calendar_group_settings_test_support.dart';
 import '../../../../helpers/fake_current_member_notifier.dart';
 
@@ -197,8 +198,8 @@ class CalendarTestHarness {
           afterCalendarItinerarySavedProvider.overrideWithValue(
             () => (_) async {},
           ),
-          watchCalendarItineraryEventsProvider.overrideWithValue(
-            (_, _) => Stream.value([]),
+          watchCalendarItineraryEventsUsecaseProvider.overrideWithValue(
+            FakeWatchCalendarItineraryEventsUsecase((_, _) => Stream.value([])),
           ),
           calendarEventQueryServiceProvider.overrideWithValue(eventQuery),
           calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
