@@ -23,6 +23,10 @@ import 'package:memora/presentation/notifiers/calendar/calendar_group_settings_n
 import 'package:memora/presentation/features/calendar/calendar_group_selection_dialog.dart';
 import 'package:memora/presentation/features/calendar/calendar_day_events_sheet.dart';
 import 'package:memora/presentation/features/calendar/calendar_month_grid.dart';
+import 'package:memora/presentation/features/calendar/calendar_itinerary_dialog.dart';
+import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
+import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
+import 'package:memora/composition_root/providers/trip_providers.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({
@@ -32,12 +36,16 @@ class CalendarScreen extends ConsumerStatefulWidget {
     this.initialRequest = 0,
     this.initialEventId,
     this.initialOccurrence,
+    this.initialTripId,
+    this.initialItineraryItemId,
   });
   final String? initialEventGroupId;
   final DateTime? initialDate;
   final int initialRequest;
   final String? initialEventId;
   final DateTime? initialOccurrence;
+  final String? initialTripId;
+  final String? initialItineraryItemId;
   @override
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
 }
@@ -46,6 +54,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   String? _pendingInitialEventId;
   int _initialRequestVersion = 0;
   bool _loadingInitialExternal = false;
+  bool _pendingItinerary = false;
+  bool _pendingTrip = false;
 
   @override
   void initState() {
@@ -63,6 +73,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         notifier.selectDate(widget.initialDate!);
       }
       _pendingInitialEventId = widget.initialEventId;
+      _pendingItinerary =
+          widget.initialTripId != null && widget.initialItineraryItemId != null;
+      _pendingTrip =
+          widget.initialTripId != null && widget.initialItineraryItemId == null;
       _loadingInitialExternal = true;
       _openInitialRequest();
       unawaited(_loadExternal());
@@ -94,6 +108,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     if (oldWidget.initialEventGroupId != widget.initialEventGroupId ||
         oldWidget.initialDate != widget.initialDate ||
         oldWidget.initialEventId != widget.initialEventId ||
+        oldWidget.initialTripId != widget.initialTripId ||
+        oldWidget.initialItineraryItemId != widget.initialItineraryItemId ||
         oldWidget.initialOccurrence != widget.initialOccurrence ||
         oldWidget.initialRequest != widget.initialRequest) {
       _initializeRequest();
@@ -130,6 +146,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final provider = multiGroupCalendarNotifierProvider;
     if (!mounted) return;
     final date = ref.read(provider).calendar.selectedDate;
+    if (event?.source == CalendarEventSource.itinerary) {
+      await showCalendarItineraryDialog(
+        context,
+        groupId: event!.groupId,
+        tripId: event.tripId,
+        itemId: event.itineraryItemId,
+        date: date,
+      );
+      return;
+    }
+    if (event?.source == CalendarEventSource.trip) {
+      await _openTrip(event!.groupId, event.tripId);
+      return;
+    }
     final series = event?.originalStartDateTime == null
         ? null
         : ref
@@ -149,6 +179,47 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         );
     if (mounted && result != null && showListOnDelete) {
       await _showDayEvents(date);
+    }
+  }
+
+  Future<void> _openTrip(String groupId, String tripId) async {
+    try {
+      final trip = await ref
+          .read(getTripEntryByIdUsecaseProvider)
+          .execute(tripId);
+      if (!mounted) return;
+      final group = ref
+          .read(calendarGroupSettingsNotifierProvider)
+          .groups
+          .where((item) => item.id == groupId)
+          .firstOrNull;
+      if (trip == null || group == null || trip.groupId != groupId) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('指定された旅行が見つかりませんでした')));
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => TripEditModal(
+          groupId: group.id,
+          groupMembers: group.members,
+          tripEntry: trip,
+          year: trip.year,
+          onSave: (updated) async {
+            await ref
+                .read(tripEntryMutationCoordinatorProvider)
+                .updateTripEntry(updated);
+            return true;
+          },
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('旅行の詳細を取得できませんでした。再試行してください')),
+        );
+      }
     }
   }
 
@@ -178,6 +249,53 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void _openInitialRequest() {
     final settings = ref.read(calendarGroupSettingsNotifierProvider);
     if (!settings.canUseSettings) return;
+    if (_pendingItinerary) {
+      _pendingItinerary = false;
+      final groupId = widget.initialEventGroupId;
+      final version = _initialRequestVersion;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || version != _initialRequestVersion) return;
+        if (groupId == null ||
+            !settings.effectiveSettings.visibleGroupIds.contains(groupId)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('指定された旅程のグループは非表示か利用できません')),
+          );
+          return;
+        }
+        unawaited(
+          showCalendarItineraryDialog(
+            context,
+            groupId: groupId,
+            tripId: widget.initialTripId!,
+            itemId: widget.initialItineraryItemId!,
+            date: ref
+                .read(multiGroupCalendarNotifierProvider)
+                .calendar
+                .selectedDate,
+          ),
+        );
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
+    if (_pendingTrip) {
+      _pendingTrip = false;
+      final groupId = widget.initialEventGroupId;
+      final version = _initialRequestVersion;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || version != _initialRequestVersion) return;
+        if (groupId == null ||
+            !settings.effectiveSettings.visibleGroupIds.contains(groupId)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('指定された旅行のグループは非表示か利用できません')),
+          );
+          return;
+        }
+        unawaited(_openTrip(groupId, widget.initialTripId!));
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
     final next = ref.read(multiGroupCalendarNotifierProvider).calendar;
     if (_pendingInitialEventId == null || next.isSaving) {
       return;
@@ -236,7 +354,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final event = eventId == null
         ? null
         : next.events.where((event) {
-            return event.id == eventId &&
+            return event.source == CalendarEventSource.calendar &&
+                event.id == eventId &&
                 (widget.initialEventGroupId == null ||
                     event.groupId == widget.initialEventGroupId) &&
                 (event.originalStartDateTime == null ||

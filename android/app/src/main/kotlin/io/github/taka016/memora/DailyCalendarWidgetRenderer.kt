@@ -73,13 +73,13 @@ internal object DailyCalendarWidgetRenderer {
             views.setRemoteAdapter(R.id.calendar_events, adapter)
         }
         views.setScrollPosition(R.id.calendar_events, 0)
-        val updated = (month?.lastUpdatedAt ?: cache?.lastUpdatedAt).orEmpty().replace("-", "/").replace("T", " ").take(16)
-        views.setTextViewText(R.id.calendar_last_updated, if (updated.isBlank()) "" else "最終更新 $updated")
+        val updated = calendarWidgetUpdateText((month?.lastUpdatedAt ?: cache?.lastUpdatedAt).orEmpty(), cache?.itineraryLoadError.orEmpty())
+        views.setTextViewText(R.id.calendar_last_updated, updated)
         val options = manager.getAppWidgetOptions(widgetId)
         val portrait = copyViews(views)
         val landscape = copyViews(views)
-        resize(context, portrait, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110))
-        resize(context, landscape, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 110))
+        resize(context, portrait, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110), cache?.itineraryLoadError.orEmpty())
+        resize(context, landscape, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 110), cache?.itineraryLoadError.orEmpty())
         manager.updateAppWidget(widgetId, RemoteViews(landscape, portrait))
         if (Build.VERSION.SDK_INT < 31) {
             manager.notifyAppWidgetViewDataChanged(widgetId, R.id.calendar_events)
@@ -90,7 +90,7 @@ internal object DailyCalendarWidgetRenderer {
     private fun copyViews(views: RemoteViews): RemoteViews =
         if (Build.VERSION.SDK_INT >= 28) RemoteViews(views) else views.clone()
 
-    private fun resize(context: Context, views: RemoteViews, width: Int) {
+    private fun resize(context: Context, views: RemoteViews, width: Int, itineraryLoadError: String) {
         val compact = width < 220
         views.setTextViewTextSize(
             R.id.calendar_today, android.util.TypedValue.COMPLEX_UNIT_SP,
@@ -103,6 +103,6 @@ internal object DailyCalendarWidgetRenderer {
         )
         views.setViewVisibility(R.id.daily_compact_header, if (compact) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.calendar_selected_date, if (compact) View.GONE else View.VISIBLE)
-        views.setViewVisibility(R.id.daily_footer, if (compact) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.daily_footer, if (calendarWidgetShowUpdateText(width, itineraryLoadError)) View.VISIBLE else View.GONE)
     }
 }

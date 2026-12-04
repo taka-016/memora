@@ -20,9 +20,12 @@ internal data class CalendarWidgetEvent(
     val isHoliday: Boolean = false,
     val isMultiDay: Boolean = false,
     val groupId: String? = null,
+    val source: String = "calendar",
+    val tripId: String? = null,
+    val itineraryItemId: String? = null,
 ) {
     val openGroupId: String? get() = if (isExternal || isHoliday) null else groupId
-    val openEventId: String? get() = if (isHoliday) null else id
+    val openEventId: String? get() = if (isHoliday || source == "itinerary" || source == "trip") null else id
 }
 
 internal val calendarWidgetEventOrder = compareByDescending<CalendarWidgetEvent> { it.isAllDay }
@@ -48,6 +51,7 @@ internal data class CalendarWidgetCache(
     val months: Map<LocalDate, CalendarWidgetMonth>,
     val lastUpdatedAt: String,
     val deviceCalendarOwnerId: String? = null,
+    val itineraryLoadError: String = "",
 )
 
 internal object CalendarWidgetData {
@@ -87,6 +91,9 @@ internal object CalendarWidgetData {
                             CalendarWidgetEvent(
                                 id = event.getString("id"),
                                 groupId = event.getString("groupId"),
+                                source = event.optString("source", "calendar"),
+                                tripId = event.optString("tripId").takeIf { it.isNotBlank() },
+                                itineraryItemId = event.optString("itineraryItemId").takeIf { it.isNotBlank() },
                                 occurrence = event.optString("occurrence").takeIf { it.isNotBlank() },
                                 title = event.getString("title"),
                                 isAllDay = event.optBoolean("isAllDay"),
@@ -113,6 +120,7 @@ internal object CalendarWidgetData {
             val loaded = CalendarWidgetCache(
                 root.getString("cacheScope"), root.getString("sourceMode"), parsedMonths,
                 root.optString("lastUpdatedAt"),
+                itineraryLoadError = root.optString("itineraryLoadError"),
                 deviceCalendarOwnerId = if (root.isNull("deviceCalendarOwnerId")) null else root.getString("deviceCalendarOwnerId"),
             )
             path = cachePath
@@ -193,3 +201,11 @@ internal val CalendarWidgetDay.displayEvents: List<CalendarWidgetEvent> get() = 
 
 internal fun calendarWidgetEventsForDate(month: CalendarWidgetMonth?, date: LocalDate): List<CalendarWidgetEvent> =
     month?.days?.firstOrNull { it.date == date }?.displayEvents.orEmpty()
+
+internal fun calendarWidgetUpdateText(lastUpdatedAt: String, itineraryLoadError: String): String =
+    itineraryLoadError.takeIf { it.isNotBlank() }
+        ?: lastUpdatedAt.replace("-", "/").replace("T", " ").take(16)
+            .takeIf { it.isNotBlank() }?.let { "最終更新 $it" }.orEmpty()
+
+internal fun calendarWidgetShowUpdateText(width: Int, itineraryLoadError: String): Boolean =
+    width >= 220 || itineraryLoadError.isNotBlank()

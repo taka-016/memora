@@ -962,7 +962,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('itinerary_edit_bottom_sheet')),
-          matching: find.text('2024/01/02'),
+          matching: find.textContaining(RegExp(r'^(開始日|終了日): 2024/1/2$')),
         ),
         findsNWidgets(2),
       );
@@ -1002,7 +1002,7 @@ void main() {
         find.descendant(
           of: find.byKey(const Key('itinerary_edit_start_date_field')),
           matching: find.byKey(
-            const Key('itinerary_edit_start_datetime_clear_button'),
+            const Key('itinerary_edit_start_date_clear_button'),
           ),
         ),
         findsOneWidget,
@@ -1011,22 +1011,24 @@ void main() {
         find.descendant(
           of: find.byKey(const Key('itinerary_edit_end_date_field')),
           matching: find.byKey(
-            const Key('itinerary_edit_end_datetime_clear_button'),
+            const Key('itinerary_edit_end_date_clear_button'),
           ),
         ),
         findsOneWidget,
       );
 
       await tester.tap(
-        find.byKey(const Key('itinerary_edit_start_datetime_clear_button')),
+        find.byKey(const Key('itinerary_edit_start_date_clear_button')),
       );
       await tester.tap(
-        find.byKey(const Key('itinerary_edit_end_datetime_clear_button')),
+        find.byKey(const Key('itinerary_edit_end_date_clear_button')),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('日付を選択'), findsNWidgets(2));
-      expect(find.text('時間を選択'), findsNWidgets(2));
+      expect(find.text('開始日'), findsOneWidget);
+      expect(find.text('終了日'), findsOneWidget);
+      expect(find.text('開始時刻を選択'), findsOneWidget);
+      expect(find.text('終了時刻を選択'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(ElevatedButton, '保存'));
       await tester.pumpAndSettle();

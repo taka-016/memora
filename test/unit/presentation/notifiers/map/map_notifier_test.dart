@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 
@@ -82,6 +83,9 @@ void main() {
     updateTripUsecase = MockUpdateTripEntryUsecase();
     container = ProviderContainer(
       overrides: [
+        captureCalendarTripChangeProvider.overrideWithValue(
+          () => (_, _, {groupId}) async {},
+        ),
         getGroupsWithMembersUsecaseProvider.overrideWithValue(getGroupsUsecase),
         getLocationsByGroupIdUsecaseProvider.overrideWithValue(
           getLocationsUsecase,

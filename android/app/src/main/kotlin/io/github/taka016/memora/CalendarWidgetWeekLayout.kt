@@ -13,8 +13,8 @@ internal class CalendarWidgetWeekLayout(
     days: List<CalendarWidgetDay>,
     maxLines: Int,
 ) {
-    private data class EventKey(val groupId: String?, val id: String, val occurrence: String?, val startMillis: Long)
-    private fun key(event: CalendarWidgetEvent) = EventKey(event.groupId, event.id, event.occurrence, event.startMillis)
+    private data class EventKey(val groupId: String?, val id: String, val occurrence: String?, val startMillis: Long, val source: String, val tripId: String?)
+    private fun key(event: CalendarWidgetEvent) = EventKey(event.groupId, event.id, event.occurrence, event.startMillis, event.source, event.tripId)
 
     val entries = mutableListOf<CalendarWidgetWeekEntry>()
     val remainingCounts: List<Int>

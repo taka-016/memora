@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import java.time.LocalDate
+import android.net.Uri
 
 class CalendarWidgetListService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = CalendarEventsFactory(
@@ -87,13 +88,22 @@ internal fun calendarEventRow(
     setTextColor(R.id.calendar_event_end, if (event.isHoliday) event.textColor else appearance.text)
     setViewVisibility(R.id.calendar_event_bar, if (event.isHoliday) View.GONE else View.VISIBLE)
     setOnClickFillInIntent(R.id.calendar_event_row, Intent().apply {
-        data = calendarLaunchUri(event.openGroupId, date).buildUpon()
+        data = calendarEventLaunchUri(event, date)
+    })
+}
+
+internal fun calendarEventLaunchUri(event: CalendarWidgetEvent, date: LocalDate): Uri =
+    calendarLaunchUri(event.openGroupId, date).buildUpon()
             .apply {
+                if (event.source == "itinerary") {
+                    appendQueryParameter("tripId", event.tripId)
+                    appendQueryParameter("itineraryItemId", event.itineraryItemId)
+                } else if (event.source == "trip") {
+                    appendQueryParameter("tripId", event.tripId)
+                }
                 event.openEventId?.let { id ->
                     appendQueryParameter("eventId", id)
                     event.occurrence?.let { appendQueryParameter("occurrence", it) }
                 }
             }
             .build()
-    })
-}

@@ -221,6 +221,8 @@ class CalendarRoute extends GoRouteData with $CalendarRoute {
     this.locationName,
     this.end,
     this.isAllDay,
+    this.tripId,
+    this.itineraryItemId,
   });
   final String? groupId;
   final String? date;
@@ -233,6 +235,8 @@ class CalendarRoute extends GoRouteData with $CalendarRoute {
   final String? locationName;
   final String? end;
   final bool? isAllDay;
+  final String? tripId;
+  final String? itineraryItemId;
   @override
   Widget build(BuildContext context, GoRouterState state) {
     if (create) {
@@ -258,6 +262,8 @@ class CalendarRoute extends GoRouteData with $CalendarRoute {
         initialRequest: request,
         initialEventId: eventId,
         initialOccurrence: DateTime.tryParse(occurrence ?? ''),
+        initialTripId: tripId,
+        initialItineraryItemId: itineraryItemId,
       ),
     );
   }

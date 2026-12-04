@@ -145,7 +145,7 @@ Future<void> _showUpdateFailedToast() async {
 }
 
 Future<void> _refreshAndroidWidgetCache() async {
-  await withAndroidWidgetDependencies((refresh, handler, caches) async {
+  await withAndroidWidgetDependencies((handler, caches) async {
     await caches.execute();
   });
 }

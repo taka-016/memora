@@ -14,10 +14,6 @@ internal enum class WidgetAppearance {
         get() = if (this == DARK) R.layout.daily_calendar_widget_event_dark else R.layout.daily_calendar_widget_event
     val calendarEventLayout: Int
         get() = if (this == DARK) R.layout.calendar_widget_event_dark else R.layout.calendar_widget_event
-    val itineraryLayout: Int
-        get() = if (this == DARK) R.layout.itinerary_widget_dark else R.layout.itinerary_widget
-    val itineraryItemLayout: Int
-        get() = if (this == DARK) R.layout.itinerary_widget_item_dark else R.layout.itinerary_widget_item
     val background: Int
         get() = if (this == DARK) Color.rgb(30, 30, 30) else Color.WHITE
     val text: Int
@@ -35,12 +31,10 @@ internal enum class WidgetAppearance {
         fun forWidget(manager: AppWidgetManager, widgetId: Int): WidgetAppearance =
             when (manager.getAppWidgetInfo(widgetId)?.provider?.className) {
                 CalendarDarkWidgetReceiver::class.java.name,
-                DailyCalendarDarkWidgetReceiver::class.java.name,
-                ItineraryDarkWidgetReceiver::class.java.name -> DARK
+                DailyCalendarDarkWidgetReceiver::class.java.name -> DARK
                 else -> LIGHT
             }
     }
 }
 
 class CalendarDarkWidgetReceiver : CalendarWidgetReceiver()
-class ItineraryDarkWidgetReceiver : ItineraryWidgetReceiver()

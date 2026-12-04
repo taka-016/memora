@@ -79,8 +79,7 @@ class CalendarWeekLayout {
                     )
                     .where(_isBand))
               (
-                event.groupId,
-                event.id,
+                event.displayId,
                 event.originalStartDateTime ?? event.startDateTime,
               ): event,
         }.values.toList()..sort((a, b) {

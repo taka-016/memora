@@ -1,38 +1,14 @@
 import 'package:memora/application/dtos/android_widget/android_widget_update_interval.dart';
 import 'package:memora/application/models/offline_backup_snapshot.dart';
 
-typedef LoadOfflineWidgetValue = Future<String?> Function();
-typedef OfflineTargetGroupExists = Future<bool> Function(
-  String memberId,
-  String groupId,
-);
-typedef ClearOfflineWidgetCache = Future<void> Function();
-typedef RefreshOfflineWidgetCache = Future<void> Function(
-  String groupId,
-  String? selectedItineraryDateId,
-);
-typedef RegisterOfflineWidgetPeriodicUpdate = Future<void> Function(
-  Duration frequency,
-);
-
 class SynchronizeOfflineBackupRestoreUsecase {
   const SynchronizeOfflineBackupRestoreUsecase({
-    required this.loadTargetGroupId,
-    required this.loadSelectedItineraryDateId,
-    required this.targetGroupExists,
-    required this.clearWidgetCache,
-    required this.refreshWidgetCache,
     required this.registerPeriodicUpdateTask,
-    this.refreshCalendarCache,
+    required this.refreshCalendarCache,
   });
 
-  final Future<void> Function()? refreshCalendarCache;
-  final LoadOfflineWidgetValue loadTargetGroupId;
-  final LoadOfflineWidgetValue loadSelectedItineraryDateId;
-  final OfflineTargetGroupExists targetGroupExists;
-  final ClearOfflineWidgetCache clearWidgetCache;
-  final RefreshOfflineWidgetCache refreshWidgetCache;
-  final RegisterOfflineWidgetPeriodicUpdate registerPeriodicUpdateTask;
+  final Future<void> Function() refreshCalendarCache;
+  final Future<void> Function(Duration frequency) registerPeriodicUpdateTask;
 
   Future<void> execute(
     OfflineBackupSnapshot snapshot, {
@@ -52,29 +28,7 @@ class SynchronizeOfflineBackupRestoreUsecase {
     Object? cacheError;
     StackTrace? cacheStackTrace;
     try {
-      final targetGroupId = await loadTargetGroupId();
-      if (targetGroupId == null) {
-        await clearWidgetCache();
-      } else {
-        final exists = await targetGroupExists(
-          snapshot.currentMember.id,
-          targetGroupId,
-        );
-        if (exists) {
-          await refreshWidgetCache(
-            targetGroupId,
-            await loadSelectedItineraryDateId(),
-          );
-        } else {
-          await clearWidgetCache();
-        }
-      }
-    } catch (error, stackTrace) {
-      cacheError = error;
-      cacheStackTrace = stackTrace;
-    }
-    try {
-      await refreshCalendarCache?.call();
+      await refreshCalendarCache();
     } catch (error, stackTrace) {
       cacheError ??= error;
       cacheStackTrace ??= stackTrace;

@@ -16,6 +16,9 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
 import 'get_android_widget_calendar_cache_usecase_test.mocks.dart';
+import '../../../../helpers/test_exception.dart';
+
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 @GenerateNiceMocks([
   MockSpec<CalendarEventQueryService>(),
@@ -23,6 +26,185 @@ import 'get_android_widget_calendar_cache_usecase_test.mocks.dart';
   MockSpec<CurrentUserService>(),
 ])
 void main() {
+  test('オフラインの旅行取得失敗でも旅程を表示し取得エラーを残す', () async {
+    final event = CalendarEventDto(
+      id: 'item',
+      groupId: 'g',
+      title: '朝食',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'item',
+    );
+    final events = MockCalendarEventQueryService();
+    when(events.getCalendarEventsByGroupId(any, period: anyNamed('period')))
+        .thenAnswer((_) async => []);
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: events,
+      labels: MockCalendarLabelQueryService(),
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.offline,
+      loadItineraries: (_, _) async => throw CalendarTripLoadException([event]),
+    );
+    final cache = (await usecase.execute([
+      const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: []),
+    ], DateTime(2026, 12)))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    expect((day['events'] as List).single['source'], 'itinerary');
+    expect(cache['itineraryLoadError'], isNotEmpty);
+  });
+
+  test('通常予定の更新に成功しても旅程取得に失敗した場合は同期完了にしない', () async {
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: MockCalendarEventQueryService(),
+      labels: MockCalendarLabelQueryService(),
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.online,
+      loadSharedGroup:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              CalendarWidgetGroupData(
+                eventsByPeriod: {for (final p in periods) p: []},
+                labels: [],
+                synchronizedPeriods: periods.toSet(),
+              ),
+      loadSharedItineraries:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              const CalendarWidgetGroupData(
+                eventsByPeriod: {},
+                labels: [],
+                loadError: '旅程を取得できませんでした',
+              ),
+    );
+    final cache = (await usecase.execute(
+      [const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: [])],
+      DateTime(2026, 12),
+      ownerId: 'owner',
+    ))!;
+    expect(cache['synchronized'], isFalse);
+  });
+
+  test('旅程の共有月キャッシュと更新検知用ファイルをウィジェットへ引き継ぐ', () async {
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: MockCalendarEventQueryService(),
+      labels: MockCalendarLabelQueryService(),
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.online,
+      loadSharedGroup:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              CalendarWidgetGroupData(
+                eventsByPeriod: {for (final p in periods) p: []},
+                labels: [],
+              ),
+      loadSharedItineraries:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              CalendarWidgetGroupData(
+                eventsByPeriod: {
+                  for (final p in periods)
+                    p: [
+                      CalendarEventDto(
+                        id: 'item',
+                        groupId: 'g',
+                        title: '旅程',
+                        startDateTime: DateTime(2026, 12, 2, 8),
+                        endDateTime: DateTime(2026, 12, 2, 9),
+                        isAllDay: false,
+                        source: CalendarEventSource.itinerary,
+                        tripId: 'trip',
+                        itineraryItemId: 'item',
+                      ),
+                    ],
+                },
+                labels: [],
+                sourceFiles: {'itinerary.json': 25},
+              ),
+    );
+    final cache = (await usecase.execute(
+      [const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: [])],
+      DateTime(2026, 12),
+      ownerId: 'owner',
+    ))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    expect((day['events'] as List).single['source'], 'itinerary');
+    expect(cache['sourceFiles'], containsPair('itinerary.json', 25));
+  });
+  test('旅程の取得失敗でも通常の予定を公開し旅程取得エラーを残す', () async {
+    final events = MockCalendarEventQueryService();
+    final labels = MockCalendarLabelQueryService();
+    when(events.getCalendarEventsByGroupId(any, period: anyNamed('period')))
+        .thenAnswer(
+          (_) async => [
+            CalendarEventDto(
+              id: 'event',
+              groupId: 'g',
+              title: '予定',
+              startDateTime: DateTime(2026, 12, 2, 8),
+              endDateTime: DateTime(2026, 12, 2, 9),
+              isAllDay: false,
+            ),
+          ],
+        );
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: events,
+      labels: labels,
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.offline,
+      loadItineraries: (_, _) async => throw TestException('旅程取得失敗'),
+    );
+    final cache = (await usecase.execute([
+      const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: []),
+    ], DateTime(2026, 12)))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    expect((day['events'] as List).single['title'], '予定');
+    expect(cache['itineraryLoadError'], isNotEmpty);
+  });
+  test('ウィジェットに通常予定と同じIDの旅程と編集先を混在させる', () async {
+    final source = MockCalendarEventQueryService();
+    final labels = MockCalendarLabelQueryService();
+    final itinerary = CalendarEventDto(
+      id: 'same',
+      groupId: 'group',
+      title: '旅程',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'same',
+    );
+    when(
+      source.getCalendarEventsByGroupId(any, period: anyNamed('period')),
+    ).thenAnswer(
+      (_) async => [
+        itinerary.copyWith(source: CalendarEventSource.calendar, title: '予定'),
+      ],
+    );
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      events: source,
+      labels: labels,
+      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
+      mode: AppMode.offline,
+      loadItineraries: (_, period) async => [itinerary],
+    );
+    final cache = (await usecase.execute([
+      const GroupDto(id: 'group', ownerId: 'o', name: '家族', members: []),
+    ], DateTime(2026, 12)))!;
+    final day = (cache['days'] as List).singleWhere(
+      (d) => d['date'] == '2026-12-02',
+    );
+    final items = day['events'] as List;
+    expect(items, hasLength(2));
+    final item = items.singleWhere((e) => e['source'] == 'itinerary');
+    expect(item['tripId'], 'trip');
+    expect(item['itineraryItemId'], 'same');
+  });
   late MockCalendarEventQueryService events;
   late MockCalendarLabelQueryService labels;
   late GetAndroidWidgetCalendarCacheUsecase usecase;

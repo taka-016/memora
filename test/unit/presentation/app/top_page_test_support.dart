@@ -15,11 +15,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:memora/application/dtos/android_widget/android_widget_itinerary_cache_dto.dart';
 import 'package:memora/application/dtos/group/group_member_dto.dart';
 import 'package:memora/application/dtos/account/user_dto.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
-import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/services/auth_service.dart';
 import 'package:memora/application/queries/dvc/dvc_limited_point_query_service.dart';
 import 'package:memora/application/queries/dvc/dvc_point_contract_query_service.dart';
@@ -80,33 +78,10 @@ class _MutableAuthNotifier extends FakeAuthNotifier {
   }
 }
 
-class _PendingAndroidWidgetLaunchNotifier extends AndroidWidgetLaunchNotifier {
-  _PendingAndroidWidgetLaunchNotifier(this.tripId);
-
-  final String tripId;
-
-  @override
-  AndroidWidgetLaunchState build() {
-    return AndroidWidgetLaunchState(pendingTripId: tripId);
-  }
-}
-
 class _IdleAndroidWidgetLaunchNotifier extends AndroidWidgetLaunchNotifier {
   @override
   AndroidWidgetLaunchState build() {
     return const AndroidWidgetLaunchState();
-  }
-}
-
-class _MutableAndroidWidgetLaunchNotifier extends AndroidWidgetLaunchNotifier {
-  @override
-  AndroidWidgetLaunchState build() {
-    return const AndroidWidgetLaunchState();
-  }
-
-  void receiveTrip(String tripId) {
-    cancelPendingLaunch();
-    state = AndroidWidgetLaunchState(pendingTripId: tripId);
   }
 }
 
@@ -168,44 +143,8 @@ class _ErrorGroupSelectionNotifier extends GroupTimelineGroupSelectionNotifier {
 }
 
 class _FakeAndroidWidgetCacheStorage implements AndroidWidgetCacheStorage {
-  String? targetGroupId;
-
   @override
-  Future<void> clearItinerary() => clear();
-
-  @override
-  Future<void> clear() async {
-    targetGroupId = null;
-  }
-
-  @override
-  Future<void> clearTargetGroupId() async {
-    targetGroupId = null;
-  }
-
-  @override
-  Future<String?> getSelectedItineraryDateId() async {
-    return null;
-  }
-
-  @override
-  Future<String?> getTargetGroupId() async {
-    return targetGroupId;
-  }
-
-  @override
-  Future<AndroidWidgetItineraryCacheDto?> loadItineraryCache() async {
-    return null;
-  }
-
-  @override
-  Future<void> saveItineraryCache(AndroidWidgetItineraryCacheDto cache) async {}
-
-  @override
-  Future<void> saveTargetGroupId(String groupId) async {
-    targetGroupId = groupId;
-  }
-
+  Future<void> clear() async {}
   @override
   Future<void> updateWidget() async {}
 }

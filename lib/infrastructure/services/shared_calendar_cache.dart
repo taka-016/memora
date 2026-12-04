@@ -5,6 +5,7 @@ import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/models/calendar_widget_group_data.dart';
+import 'package:memora/application/services/calendar/calendar_event_cache.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
@@ -20,16 +21,77 @@ typedef CalendarEventCacheChange = ({
   int? version,
 });
 
-class SharedCalendarCache {
-  SharedCalendarCache({Future<Directory> Function()? directory})
-    : _directory = directory ?? getApplicationSupportDirectory,
-      _lock = LocalCalendarWidgetLock(directory: directory);
+class SharedCalendarCache implements CalendarEventCache {
+  SharedCalendarCache({
+    Future<Directory> Function()? directory,
+    this.namespace = 'calendar_cache_v1',
+  }) : _directory = directory ?? getApplicationSupportDirectory,
+       _lock = LocalCalendarWidgetLock(directory: directory);
 
   final Future<Directory> Function() _directory;
   final LocalCalendarWidgetLock _lock;
+  final String namespace;
   static const _maxCachedMonths = 48;
   static final _expander = CalendarRecurrenceExpander(IanaCalendarTimeZone());
 
+  Future<void> applyTripChange(
+    String ownerId,
+    String tripId,
+    List<CalendarEventDto> events, {
+    required int committedAt,
+    String? groupId,
+  }) async {
+    final byGroup = <String, Map<String, CalendarEventDto?>>{
+      ?groupId: {},
+      for (final event in events) event.groupId: {},
+    };
+    final directory = Directory('${(await _directory()).path}/$namespace');
+    if (await directory.exists()) {
+      await for (final file in directory.list()) {
+        if (file is! File || !file.path.endsWith('.json')) continue;
+        final name = file.uri.pathSegments.last;
+        final identity = jsonDecode(
+          utf8.decode(base64Url.decode(name.substring(0, name.length - 5))),
+        ) as List;
+        if (identity[0] != ownerId) continue;
+        final groupId = identity[1] as String;
+        final data = await _read(file);
+        final rows = data['singleEvents'];
+        if (rows is! Map) continue;
+        for (final row in rows.values) {
+          for (final event
+              in (row['data'] as List).whereType<Map<String, dynamic>>()) {
+            if (event['tripId'] == tripId) {
+              (byGroup[groupId] ??= {})[_eventRowKey(event)] = null;
+            }
+          }
+        }
+      }
+    }
+    for (final event in events) {
+      byGroup[event.groupId]![_eventKey(event)] = event;
+    }
+    for (final group in byGroup.keys) {
+      await _update(ownerId, group, (data) {
+        if ((data['tripCommitAt'] as int? ?? 0) >= committedAt) return false;
+        data['tripCommitAt'] = committedAt;
+        return true;
+      });
+    }
+    await applyEventChanges(ownerId, [
+      for (final group in byGroup.entries)
+        for (final entry in group.value.entries)
+          (
+            groupId: group.key,
+            eventId: entry.key,
+            event: entry.value,
+            recurrenceEnd: null,
+            version: entry.value?.version,
+          ),
+    ], committedAt: committedAt);
+  }
+
+  @override
   Future<List<CalendarEventDto>?> loadEvents(
     String ownerId,
     String groupId,
@@ -196,9 +258,20 @@ class SharedCalendarCache {
     };
   }
 
+  static String _eventKey(CalendarEventDto event) =>
+      event.source == CalendarEventSource.calendar
+      ? event.id
+      : '${event.source.name}:${event.tripId}:${event.id}';
+
+  static String _eventRowKey(Map<String, dynamic> row) =>
+      (row['source'] ?? CalendarEventSource.calendar.name) ==
+          CalendarEventSource.calendar.name
+      ? row['id'] as String
+      : '${row['source']}:${row['tripId']}:${row['id']}';
+
   static Map<String, Map<String, dynamic>> _eventRows(List<dynamic> events) => {
     for (final event in events.whereType<Map<String, dynamic>>())
-      if (event['id'] case final String id) id: event,
+      if (event['id'] is String) _eventRowKey(event): event,
   };
 
   static dynamic _singleEventRow(
@@ -226,11 +299,12 @@ class SharedCalendarCache {
       observations.add(_observedAt(row));
       for (final value in events) {
         final event = _event(value, groupId);
-        ids.add(event.id);
-        final previous = singleEvents[event.id];
+        final key = _eventKey(event);
+        ids.add(key);
+        final previous = singleEvents[key];
         if (previous == null ||
             (event.version ?? 0) > (previous.version ?? 0)) {
-          singleEvents[event.id] = event;
+          singleEvents[key] = event;
         }
       }
     }
@@ -238,7 +312,7 @@ class SharedCalendarCache {
       for (final event in singleEvents.values) {
         if (singleEventIdsByMonth.entries.any(
           (entry) =>
-              !entry.value.contains(event.id) &&
+              !entry.value.contains(_eventKey(event)) &&
               _overlapsMonth(
                 event,
                 entry.key,
@@ -327,6 +401,7 @@ class SharedCalendarCache {
             (event.duration == Duration.zero && end.isAtSameMomentAs(from)));
   }
 
+  @override
   Future<bool> saveEvents(
     String ownerId,
     String groupId,
@@ -343,6 +418,10 @@ class SharedCalendarCache {
     var retryInitialFetch = false;
     await _update(ownerId, groupId, (data) {
       final timestamp = observedAt ?? DateTime.now().microsecondsSinceEpoch;
+      if ((data['tripCommitAt'] as int? ?? 0) > timestamp) {
+        retryInitialFetch = true;
+        return false;
+      }
       final saved = data['singleEvents'];
       final rows = saved is Map<String, dynamic> ? saved : <String, dynamic>{};
       final months = _monthsIn(period)
@@ -396,7 +475,7 @@ class SharedCalendarCache {
               event.startDateTime,
               event.endDateTime,
             ))
-              event.id: _encodeEvent(event),
+              _eventKey(event): _encodeEvent(event),
         };
         // 後着の取得結果でも、保存した予定以外の変更は反映する。
         final previous = rows[key]?['data'];
@@ -502,7 +581,7 @@ class SharedCalendarCache {
   Future<File> _file(String ownerId, String groupId) async {
     final directory = await _directory();
     final key = base64Url.encode(utf8.encode(jsonEncode([ownerId, groupId])));
-    return File('${directory.path}/calendar_cache_v1/$key.json');
+    return File('${directory.path}/$namespace/$key.json');
   }
 
   Future<Map<String, dynamic>> _read(File file) async {
@@ -553,6 +632,9 @@ class SharedCalendarCache {
   }
 
   static Map<String, Object?> _encodeEvent(CalendarEventDto event) => {
+    'source': event.source.name,
+    'tripId': event.tripId,
+    'itineraryItemId': event.itineraryItemId,
     'id': event.id,
     'version': event.version,
     'title': event.title,
@@ -584,6 +666,12 @@ class SharedCalendarCache {
     DateTime date(dynamic value) =>
         DateTime.fromMicrosecondsSinceEpoch(value as int, isUtc: allDay);
     return CalendarEventDto(
+      source: CalendarEventSource.values.firstWhere(
+        (source) => source.name == row['source'],
+        orElse: () => CalendarEventSource.calendar,
+      ),
+      tripId: row['tripId'] as String? ?? '',
+      itineraryItemId: row['itineraryItemId'] as String? ?? '',
       id: row['id'] as String,
       groupId: groupId,
       version: row['version'] as int?,

@@ -6,6 +6,14 @@ import org.junit.Test
 
 class CalendarWidgetWeekLayoutTest {
     @Test
+    fun `通常予定と同じ識別子の旅程を別の帯として配置する`() {
+        val calendar = event("same", multiDay = true)
+        val itinerary = calendar.copy(source = "itinerary", tripId = "trip", itineraryItemId = "same")
+        val layout = CalendarWidgetWeekLayout(week(events = mapOf(0 to listOf(calendar, itinerary), 1 to listOf(calendar, itinerary))), 3)
+        assertEquals(2, layout.entries.size)
+        assertEquals(listOf(0, 1), layout.entries.map { it.lane })
+    }
+    @Test
     fun `年末の最終週に翌月の帯と時刻付き予定を表示する`() {
         val trip = event("月またぎ", multiDay = true)
         val next = event("翌月の通院", allDay = false)

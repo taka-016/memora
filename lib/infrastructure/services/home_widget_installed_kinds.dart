@@ -20,8 +20,6 @@ Future<List<int>> loadInstalledAndroidCalendarWidgetIds() async {
 
 AndroidWidgetKind? _widgetKind(HomeWidgetInfo widget) =>
     switch (widget.androidClassName?.split('.').last) {
-      'ItineraryWidgetReceiver' ||
-      'ItineraryDarkWidgetReceiver' => AndroidWidgetKind.itinerary,
       'CalendarWidgetReceiver' ||
       'CalendarDarkWidgetReceiver' ||
       'DailyCalendarWidgetReceiver' ||

@@ -283,7 +283,7 @@ void main() {
       final notifier = await startNotifier();
       clearInteractions(getTripEntriesUsecase);
       clearInteractions(getGroupUsecase);
-      when(mutationCoordinator.deleteTripEntry(trip.id))
+      when(mutationCoordinator.deleteTripEntry(trip.id, groupId: query.groupId))
           .thenAnswer((_) async {});
       when(getTripEntriesUsecase.execute(query.groupId, query.year))
           .thenAnswer((_) async => const []);
@@ -295,7 +295,7 @@ void main() {
         isEmpty,
       );
       verifyInOrder([
-        mutationCoordinator.deleteTripEntry(trip.id),
+        mutationCoordinator.deleteTripEntry(trip.id, groupId: query.groupId),
         getTripEntriesUsecase.execute(query.groupId, query.year),
       ]);
       verifyNever(

@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
+import 'package:memora/application/usecases/calendar/get_calendar_itinerary_events_usecase.dart';
+import 'package:memora/infrastructure/queries/calendar/firestore_calendar_itinerary_query_service.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
 import 'package:memora/infrastructure/queries/calendar/firestore_calendar_event_query_service.dart';
@@ -42,6 +46,7 @@ final getAndroidWidgetCalendarCacheUsecaseProvider =
     Provider<GetAndroidWidgetCalendarCacheUsecase>((ref) {
       final mode = ref.watch(appModeProvider);
       SharedCalendarWidgetData? shared;
+      SharedCalendarWidgetData? sharedItineraries;
       if (mode == AppMode.online) {
         final firestore = ref.watch(firebaseFirestoreProvider);
         const server = GetOptions(source: Source.server);
@@ -57,6 +62,17 @@ final getAndroidWidgetCalendarCacheUsecaseProvider =
             options: server,
           ).getCalendarLabelsByGroupId,
         );
+        final itineraryUsecase = GetCalendarItineraryEventsUsecase(
+          FirestoreCalendarItineraryQueryService(firestore, options: server),
+        );
+        sharedItineraries = SharedCalendarWidgetData(
+          cache: ref.watch(sharedCalendarItineraryCacheProvider),
+          currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
+          fetchEvents: (groupId, {required period}) =>
+              itineraryUsecase.execute(groupId, period: period),
+          fetchLabels: (_) async => [],
+          preserveOnFailure: true,
+        );
       }
       return GetAndroidWidgetCalendarCacheUsecase(
         events: ref.watch(calendarEventQueryServiceProvider),
@@ -67,6 +83,12 @@ final getAndroidWidgetCalendarCacheUsecaseProvider =
             ? ref.watch(authServiceProvider)
             : null,
         loadSharedGroup: shared?.load,
+        loadSharedItineraries: sharedItineraries?.load,
+        loadItineraries: mode == AppMode.offline
+            ? (groupId, period) => ref
+                  .read(getCalendarItineraryEventsUsecaseProvider)
+                  .execute(groupId, period: period)
+            : null,
       );
     });
 

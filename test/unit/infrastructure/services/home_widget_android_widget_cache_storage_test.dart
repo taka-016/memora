@@ -9,8 +9,6 @@ import 'package:flutter/services.dart';
 import '../../../helpers/test_exception.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memora/application/dtos/android_widget/android_widget_itinerary_cache_dto.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/infrastructure/services/home_widget_android_widget_cache_storage.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -95,32 +93,6 @@ void main() {
     expect(order, ['先行', '後続']);
   });
 
-  test('旅程取得中と失敗を選択日ごとに公開し再試行成功で解除する', () async {
-    const storage = HomeWidgetAndroidWidgetCacheStorage();
-    const selected = 'trip_2026-11-08';
-    const key = 'memora_widget_itinerary_load_group_$selected';
-    await expectLater(
-      storage.trackItineraryLoading('group', selected, () async {
-        expect(values[key], startsWith('loading:'));
-        expect(values['memora_widget_itinerary_load_other_$selected'], isNull);
-        throw TestException('旅程取得失敗');
-      }, false),
-      throwsA(isA<TestException>()),
-    );
-    expect(values[key], 'failed');
-    await storage.trackItineraryLoading('group', selected, () async {
-      expect(values[key], startsWith('loading:'));
-    }, false);
-    expect(values[key], isNull);
-    await storage.trackItineraryLoading('group', null, () async {
-      expect(
-        values['memora_widget_itinerary_load_group_recent'],
-        startsWith('loading:'),
-      );
-    }, false);
-    expect(values['memora_widget_itinerary_load_group_recent'], isNull);
-  });
-
   test('カレンダー取得中は月ごとに状態を公開し成功後に解除する', () async {
     const storage = HomeWidgetCalendarCacheStorage();
     final result = Completer<void>();
@@ -190,15 +162,6 @@ void main() {
     second.complete();
     await newRefresh;
     expect(values[key], isNull);
-  });
-
-  test('旅程だけの設定解除はカレンダーのキャッシュと表示対象を保持する', () async {
-    const storage = HomeWidgetAndroidWidgetCacheStorage();
-    values[HomeWidgetCalendarCacheStorage.cacheKey] = '/calendar.json';
-    values[HomeWidgetCalendarCacheStorage.scopeKey] = 'calendar-owner';
-    await storage.clearItinerary();
-    expect(values[HomeWidgetCalendarCacheStorage.cacheKey], '/calendar.json');
-    expect(values[HomeWidgetCalendarCacheStorage.scopeKey], 'calendar-owner');
   });
 
   test('カレンダーのキャッシュ表示でウィジェットの同期時刻を更新しない', () async {
@@ -297,7 +260,6 @@ void main() {
   test('カレンダー更新は選択月から2か月以内の取得済み月と設定を維持する', () async {
     const storage = HomeWidgetCalendarCacheStorage();
     values[HomeWidgetCalendarCacheStorage.selectedDateKey] = '2026-11-03';
-    values[HomeWidgetAndroidWidgetCacheStorage.targetGroupIdKey] = 'group';
     Map<String, Object?> month(String key) => {
       'sourceMode': 'offline',
       'groupId': 'group',
@@ -313,10 +275,6 @@ void main() {
     final saved = jsonDecode(await File(path).readAsString()) as Map;
     expect((saved['months'] as Map).keys, ['2026-11-01', '2027-01-01']);
     expect(await storage.loadSelectedDate(), DateTime(2026, 11, 3));
-    expect(
-      values[HomeWidgetAndroidWidgetCacheStorage.targetGroupIdKey],
-      'group',
-    );
     await storage.save(month('2026-11-01'), retainMonthsWithin: 0);
     final restored = jsonDecode(await File(path).readAsString()) as Map;
     expect((restored['months'] as Map).keys, ['2026-11-01']);
@@ -346,127 +304,6 @@ void main() {
       final path = values[HomeWidgetCalendarCacheStorage.cacheKey] as String;
       expect(jsonDecode(await File(path).readAsString()), data);
     }
-  });
-
-  test('単一キャッシュを消去すると公開済みファイルも削除する', () async {
-    const storage = HomeWidgetAndroidWidgetCacheStorage();
-    await storage.saveItineraryCache(
-      AndroidWidgetItineraryCacheDto(
-        version: 1,
-        sourceMode: AppMode.offline,
-        groupId: 'group-1',
-        selectedItineraryDateId: null,
-        lastUpdatedAt: DateTime(2026, 9, 17),
-        itineraryDates: const [],
-      ),
-    );
-    final path = values[HomeWidgetAndroidWidgetCacheStorage.cacheFileKey]!;
-    expect(File(path as String).existsSync(), isTrue);
-
-    await storage.clear();
-
-    expect(values[HomeWidgetAndroidWidgetCacheStorage.cacheFileKey], isNull);
-    expect(File(path).existsSync(), isFalse);
-  });
-
-  AndroidWidgetItineraryDateCacheDto date(String id, {String name = '旅行'}) =>
-      AndroidWidgetItineraryDateCacheDto(
-        id: id,
-        tripId: 'trip',
-        tripName: name,
-        tripPeriodLabel: '',
-        dateLabel: '',
-        date: DateTime(2026, 11, 2),
-        itineraryItems: const [],
-      );
-
-  AndroidWidgetItineraryCacheDto cache(
-    List<AndroidWidgetItineraryDateCacheDto> dates, {
-    String groupId = 'group',
-    AppMode mode = AppMode.offline,
-    List<String> ids = const ['date-1', 'date-2', 'date-3'],
-  }) => AndroidWidgetItineraryCacheDto(
-    version: 1,
-    sourceMode: mode,
-    groupId: groupId,
-    selectedItineraryDateId: dates.firstOrNull?.id,
-    lastUpdatedAt: DateTime(2026, 11, 2),
-    itineraryDates: dates,
-    itineraryDateIds: ids,
-    recentItineraryDateId: ids.firstOrNull,
-  );
-
-  test('公開時は渡された日付だけに置き換え古いキャッシュを残さない', () async {
-    const storage = HomeWidgetAndroidWidgetCacheStorage();
-    await storage.saveItineraryCache(cache([date('date-1'), date('date-2')]));
-    await storage.saveItineraryCache(
-      cache([date('date-2', name: '更新後の旅行'), date('date-3')]),
-    );
-    final loaded = (await storage.loadItineraryCache())!;
-    expect(loaded.itineraryDates.map((date) => date.id), ['date-2', 'date-3']);
-    expect(loaded.itineraryDates.first.tripName, '更新後の旅行');
-  });
-
-  for (final differentGroup in [false, true]) {
-    test('${differentGroup ? 'グループ' : 'モード'}が違う以前のキャッシュは混ぜない', () async {
-      const storage = HomeWidgetAndroidWidgetCacheStorage();
-      await storage.saveItineraryCache(cache([date('date-1')]));
-      await storage.saveItineraryCache(
-        cache(
-          [date('date-2')],
-          groupId: differentGroup ? 'other' : 'group',
-          mode: differentGroup ? AppMode.offline : AppMode.online,
-        ),
-      );
-      expect(
-        (await storage.loadItineraryCache())!.itineraryDates.map(
-          (date) => date.id,
-        ),
-        ['date-2'],
-      );
-    });
-  }
-
-  test('削除済みの日付は以前のキャッシュから引き継がない', () async {
-    const storage = HomeWidgetAndroidWidgetCacheStorage();
-    await storage.saveItineraryCache(cache([date('date-1'), date('date-2')]));
-    await storage.saveItineraryCache(
-      cache([date('date-3')], ids: ['date-2', 'date-3']),
-    );
-    expect(
-      (await storage.loadItineraryCache())!.itineraryDates.map(
-        (date) => date.id,
-      ),
-      ['date-3'],
-    );
-  });
-
-  test('ネイティブで選択した取得済みの日付を次の更新でも優先する', () async {
-    const storage = HomeWidgetAndroidWidgetCacheStorage();
-    await storage.saveItineraryCache(cache([date('date-1'), date('date-2')]));
-    values[HomeWidgetAndroidWidgetCacheStorage.selectedItineraryDateIdKey] =
-        'date-2';
-    expect(await storage.getSelectedItineraryDateId(), 'date-2');
-    await storage.saveItineraryCache(cache([date('date-1')]));
-    expect(await storage.getSelectedItineraryDateId(), 'date-2');
-  });
-
-  test('ナビゲーションに存在しない別キーの選択日は使わない', () async {
-    const storage = HomeWidgetAndroidWidgetCacheStorage();
-    await storage.saveItineraryCache(
-      AndroidWidgetItineraryCacheDto(
-        version: 1,
-        sourceMode: AppMode.offline,
-        groupId: 'group-1',
-        selectedItineraryDateId: 'date-new',
-        lastUpdatedAt: DateTime(2026, 9, 18),
-        itineraryDates: const [],
-      ),
-    );
-    values[HomeWidgetAndroidWidgetCacheStorage.selectedItineraryDateIdKey] =
-        'date-old';
-
-    expect(await storage.getSelectedItineraryDateId(), 'date-new');
   });
 }
 

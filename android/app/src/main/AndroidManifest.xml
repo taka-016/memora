@@ -89,20 +89,6 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/calendar_widget_info"/>
         </receiver>
-        <receiver
-            android:name=".ItineraryWidgetReceiver"
-            android:label="@string/itinerary_widget_light_name"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/itinerary_widget_info"/>
-        </receiver>
-        <service android:name=".ItineraryWidgetListService"
-            android:permission="android.permission.BIND_REMOTEVIEWS"
-            android:exported="false"/>
         <receiver android:name=".CalendarDarkWidgetReceiver"
             android:label="@string/calendar_widget_dark_name" android:exported="true">
             <intent-filter>
@@ -110,14 +96,6 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/calendar_widget_dark_info"/>
-        </receiver>
-        <receiver android:name=".ItineraryDarkWidgetReceiver"
-            android:label="@string/itinerary_widget_dark_name" android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider"
-                android:resource="@xml/itinerary_widget_dark_info"/>
         </receiver>
         <receiver android:name=".DailyCalendarWidgetReceiver"
             android:label="@string/daily_calendar_widget_name" android:exported="true">

@@ -7,14 +7,10 @@ import 'package:memora/presentation/features/setting/calendar_default_duration_s
 import 'package:memora/application/models/offline_backup_snapshot.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/android_widget_providers.dart';
-import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:equatable/equatable.dart';
-import 'package:memora/application/dtos/group/group_dto.dart';
-import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/usecases/android_widget/update_android_widget_interval_usecase.dart';
-import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
 import 'package:memora/presentation/notifiers/backup/offline_backup_notifier.dart';
 
 final androidWidgetUpdateIntervalProvider =
@@ -96,135 +92,11 @@ class AndroidWidgetUpdateIntervalNotifier
   }
 }
 
-class AndroidWidgetTargetGroupState extends Equatable {
-  const AndroidWidgetTargetGroupState({
-    required this.groups,
-    required this.selectedGroupId,
-    required this.persistedGroupId,
-    this.isSaving = false,
-    this.operationRevision = 0,
-  });
-
-  final List<GroupDto> groups;
-  final String? selectedGroupId;
-  final String? persistedGroupId;
-  final bool isSaving;
-  final int operationRevision;
-
-  @override
-  List<Object?> get props => [
-    groups,
-    selectedGroupId,
-    persistedGroupId,
-    isSaving,
-    operationRevision,
-  ];
-}
-
-final androidWidgetTargetGroupProvider = AsyncNotifierProvider.autoDispose
-    .family<
-      AndroidWidgetTargetGroupNotifier,
-      AndroidWidgetTargetGroupState,
-      MemberDto
-    >(AndroidWidgetTargetGroupNotifier.new, retry: (_, _) => null);
-
-class AndroidWidgetTargetGroupNotifier
-    extends AsyncNotifier<AndroidWidgetTargetGroupState> {
-  AndroidWidgetTargetGroupNotifier(this._member);
-
-  final MemberDto _member;
-
-  @override
-  Future<AndroidWidgetTargetGroupState> build() async {
-    final groupsFuture = ref
-        .read(getGroupsWithMembersUsecaseProvider)
-        .execute(_member);
-    final persistedGroupIdFuture = ref
-        .read(androidWidgetCacheStorageProvider)
-        .getTargetGroupId();
-    final loadResults = await Future.wait<Object?>([
-      groupsFuture,
-      persistedGroupIdFuture,
-    ], eagerError: true);
-    final groups = loadResults[0]! as List<GroupDto>;
-    final persistedGroupId = loadResults[1] as String?;
-
-    return AndroidWidgetTargetGroupState(
-      groups: groups,
-      selectedGroupId: groups.any((group) => group.id == persistedGroupId)
-          ? persistedGroupId
-          : null,
-      persistedGroupId: persistedGroupId,
-    );
-  }
-
-  Future<bool> select(String? groupId) async {
-    final currentState = state.value;
-    if (currentState == null ||
-        ref.read(offlineBackupNotifierProvider).isWorking ||
-        currentState.isSaving ||
-        currentState.persistedGroupId == groupId) {
-      return false;
-    }
-
-    final keepAliveLink = ref.keepAlive();
-    final operationRevision = currentState.operationRevision + 1;
-    state = AsyncData(
-      AndroidWidgetTargetGroupState(
-        groups: currentState.groups,
-        selectedGroupId: currentState.selectedGroupId,
-        persistedGroupId: currentState.persistedGroupId,
-        isSaving: true,
-        operationRevision: operationRevision,
-      ),
-    );
-    try {
-      await _saveSelection(groupId);
-      if (!ref.mounted) {
-        return false;
-      }
-      state = AsyncData(
-        AndroidWidgetTargetGroupState(
-          groups: currentState.groups,
-          selectedGroupId: groupId,
-          persistedGroupId: groupId,
-          operationRevision: operationRevision,
-        ),
-      );
-      return true;
-    } catch (_) {
-      if (ref.mounted) {
-        state = AsyncData(
-          AndroidWidgetTargetGroupState(
-            groups: currentState.groups,
-            selectedGroupId: currentState.selectedGroupId,
-            persistedGroupId: currentState.persistedGroupId,
-            operationRevision: operationRevision,
-          ),
-        );
-      }
-      rethrow;
-    } finally {
-      keepAliveLink.close();
-    }
-  }
-
-  Future<void> _saveSelection(String? groupId) {
-    if (groupId == null) {
-      return ref.read(clearAndroidWidgetTargetGroupUsecaseProvider).execute();
-    }
-    return ref
-        .read(selectAndroidWidgetTargetGroupUsecaseProvider)
-        .execute(groupId);
-  }
-}
-
 class Settings extends ConsumerWidget {
   const Settings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentMemberState = ref.watch(currentMemberNotifierProvider);
     final isOffline = !ref
         .watch(appCapabilitiesProvider)
         .availability(AppFeature.authentication)
@@ -266,12 +138,6 @@ class Settings extends ConsumerWidget {
             _buildCategory(
               title: 'Androidウィジェット',
               children: [
-                _buildAndroidWidgetGroupSetting(
-                  context,
-                  ref,
-                  currentMemberState,
-                ),
-                const SizedBox(height: 16),
                 _buildAndroidWidgetUpdateIntervalSetting(context, ref),
               ],
             ),
@@ -422,7 +288,6 @@ class Settings extends ConsumerWidget {
       }
       if (!restored || !context.mounted) return;
       ref.invalidate(androidWidgetUpdateIntervalProvider);
-      ref.invalidate(androidWidgetTargetGroupProvider);
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('オフラインデータを復元しました')));
     } on OfflineBackupAuthenticationException {
@@ -570,113 +435,6 @@ class Settings extends ConsumerWidget {
         }
       },
     );
-  }
-
-  Widget _buildAndroidWidgetGroupSetting(
-    BuildContext context,
-    WidgetRef ref,
-    CurrentMemberState currentMemberState,
-  ) {
-    if (currentMemberState.status == CurrentMemberStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    final member = currentMemberState.member;
-    if (currentMemberState.status == CurrentMemberStatus.error ||
-        member == null) {
-      return const Text('メンバー情報を取得できないため設定できません');
-    }
-
-    final provider = androidWidgetTargetGroupProvider(member);
-    final backupIsWorking = ref.watch(offlineBackupNotifierProvider).isWorking;
-    final targetGroupState = ref.watch(provider);
-    final setting = targetGroupState.value;
-    if (setting == null) {
-      return _buildLoadingOrRetry(
-        hasError: targetGroupState.hasError,
-        errorMessage: 'ウィジェット表示対象を取得できませんでした',
-        onRetry: () => ref.invalidate(provider),
-      );
-    }
-    if (setting.groups.isEmpty) {
-      if (setting.persistedGroupId != null) {
-        return Row(
-          children: [
-            const Expanded(child: Text('所属グループがありません')),
-            TextButton(
-              onPressed: setting.isSaving || backupIsWorking
-                  ? null
-                  : () => _saveTargetGroupSelection(
-                      context,
-                      ref.read(provider.notifier),
-                      null,
-                    ),
-              child: const Text('表示対象を解除'),
-            ),
-          ],
-        );
-      }
-      return const Text('所属グループがありません');
-    }
-
-    return DropdownMenuFormField<String?>(
-      selectOnly: true,
-      menuStyle: const MenuStyle(alignment: AlignmentDirectional.bottomStart),
-      requestFocusOnTap: false,
-      expandedInsets: EdgeInsets.zero,
-      key: ValueKey((
-        member.id,
-        setting.selectedGroupId,
-        setting.operationRevision,
-      )),
-      initialSelection: setting.selectedGroupId,
-      label: const Text('旅程ウィジェットの表示対象グループ'),
-      decorationBuilder: (context, controller) =>
-          const InputDecoration(border: OutlineInputBorder()),
-      dropdownMenuEntries: [
-        const DropdownMenuEntry<String?>(value: null, label: '未選択'),
-        ...setting.groups.map(
-          (group) => DropdownMenuEntry<String>(
-            value: group.id,
-            label: group.name,
-            labelWidget: Text(
-              group.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-      ],
-      enabled: !(setting.isSaving || backupIsWorking),
-      onSelected: (groupId) => _saveTargetGroupSelection(
-        context,
-        ref.read(provider.notifier),
-        groupId,
-      ),
-    );
-  }
-
-  Future<void> _saveTargetGroupSelection(
-    BuildContext context,
-    AndroidWidgetTargetGroupNotifier notifier,
-    String? groupId,
-  ) async {
-    try {
-      final saved = await notifier.select(groupId);
-      if (!saved || !context.mounted) {
-        return;
-      }
-      final message = groupId == null
-          ? 'ウィジェット表示対象を解除しました'
-          : 'ウィジェット表示対象を保存しました';
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    } catch (_) {
-      if (!context.mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('ウィジェット表示対象を保存できませんでした')));
-    }
   }
 
   Widget _buildLoadingOrRetry({

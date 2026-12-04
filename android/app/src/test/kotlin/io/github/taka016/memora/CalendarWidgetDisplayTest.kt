@@ -6,6 +6,17 @@ import org.junit.Test
 
 class CalendarWidgetDisplayTest {
     @Test
+    fun `旅程取得の失敗は狭い表示でも更新時刻より優先する`() {
+        assertEquals("旅程を取得できませんでした",
+            calendarWidgetUpdateText("2026-12-02T09:30:00", "旅程を取得できませんでした"))
+        assertEquals("旅程を取得できませんでした",
+            calendarWidgetUpdateText("", "旅程を取得できませんでした"))
+        assertEquals(true, calendarWidgetShowUpdateText(110, "旅程を取得できませんでした"))
+        assertEquals(false, calendarWidgetShowUpdateText(110, ""))
+        assertEquals(true, calendarWidgetShowUpdateText(250, ""))
+    }
+
+    @Test
     fun `週の始まりを切り替えても月境界の予定と暦情報を保持する`() {
         val first = LocalDate.of(2026, 11, 1)
         val days = List(42) { index ->

@@ -1,3 +1,6 @@
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
+
+import '../../../../helpers/fake_watch_calendar_itinerary_events_usecase.dart';
 import '../../../../helpers/calendar_group_settings_test_support.dart';
 
 import 'package:memora/presentation/notifiers/calendar/calendar_group_settings_notifier.dart';
@@ -38,6 +41,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          watchCalendarItineraryEventsUsecaseProvider.overrideWithValue(
+            FakeWatchCalendarItineraryEventsUsecase((_, _) => Stream.value([])),
+          ),
           calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
             () => TestCalendarGroupSettingsNotifier(),

@@ -44,7 +44,7 @@ final class MultiGroupCalendarNotifierProvider
 }
 
 String _$multiGroupCalendarNotifierHash() =>
-    r'af90622109f5840b79e2bb44eafeff033b53b1fd';
+    r'39f47a0729d07fbf21533841e9cfebffa779f32b';
 
 abstract class _$MultiGroupCalendarNotifier
     extends $Notifier<MultiGroupCalendarState> {

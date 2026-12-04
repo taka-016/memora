@@ -5,6 +5,8 @@ import 'package:equatable/equatable.dart';
 // ignore: constant_identifier_names
 const _UNSET_COORDINATE = Object();
 
+enum CalendarEventSource { calendar, itinerary, trip, external }
+
 class CalendarEventDto extends Equatable {
   const CalendarEventDto({
     this.version,
@@ -29,6 +31,9 @@ class CalendarEventDto extends Equatable {
     this.overrides = const [],
     this.notificationMinutesBefore = const [],
     this.originalStartDateTime,
+    this.source = CalendarEventSource.calendar,
+    this.tripId = '',
+    this.itineraryItemId = '',
   });
 
   final int? version;
@@ -43,6 +48,18 @@ class CalendarEventDto extends Equatable {
   final String labelId;
   final String labelType;
   final String memberId;
+  final CalendarEventSource source;
+  final String tripId;
+  final String itineraryItemId;
+
+  String get displayId => [
+    source.name,
+    groupId,
+    tripId,
+    itineraryItemId,
+    id,
+    originalStartDateTime?.microsecondsSinceEpoch ?? '',
+  ].join(':');
 
   String get labelKey => switch (labelType) {
     'group' => 'group:',
@@ -85,6 +102,9 @@ class CalendarEventDto extends Equatable {
     String? timeZone,
     List<CalendarEventOverride>? overrides,
     DateTime? originalStartDateTime,
+    CalendarEventSource? source,
+    String? tripId,
+    String? itineraryItemId,
   }) {
     return CalendarEventDto(
       version: version ?? this.version,
@@ -116,6 +136,9 @@ class CalendarEventDto extends Equatable {
       overrides: overrides ?? this.overrides,
       originalStartDateTime:
           originalStartDateTime ?? this.originalStartDateTime,
+      source: source ?? this.source,
+      tripId: tripId ?? this.tripId,
+      itineraryItemId: itineraryItemId ?? this.itineraryItemId,
     );
   }
 
@@ -142,5 +165,8 @@ class CalendarEventDto extends Equatable {
     timeZone,
     overrides,
     originalStartDateTime,
+    source,
+    tripId,
+    itineraryItemId,
   ];
 }

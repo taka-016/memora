@@ -23,11 +23,12 @@ graph LR
             DeleteMember([メンバーを削除し親を退避・関連データを保持する])
             Timeline([年表で記録を管理する])
             Trip([旅行を管理する])
+            Calendar([カレンダーで予定・旅行・旅程を確認し予定と旅行を追加・編集し旅程を編集する])
             Dvc([DVCポイントを管理する])
             DvcContract([契約を管理する])
             DvcUsage([契約を選択してポイントを利用する])
             DvcLimited([契約へ期間限定ポイントを登録する])
-            Widget([ウィジェットで旅程を確認する])
+            Widget([カレンダーウィジェットで予定・旅行・旅程を確認する])
         end
 
         subgraph Offline[オフラインのみ]
@@ -45,6 +46,7 @@ graph LR
     Member --> DeleteMember
     User --> Timeline
     User --> Trip
+    User --> Calendar
     User --> Dvc
     Dvc --> DvcContract
     Dvc --> DvcUsage

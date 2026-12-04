@@ -56,7 +56,8 @@ class _CalendarDayEventsSheetState
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(multiGroupCalendarNotifierProvider).calendar;
+    final multiGroup = ref.watch(multiGroupCalendarNotifierProvider);
+    final state = multiGroup.calendar;
     final externalSupported = ref.watch(externalCalendarSupportedProvider);
     final external = externalSupported
         ? ref.watch(externalCalendarNotifierProvider)
@@ -147,6 +148,10 @@ class _CalendarDayEventsSheetState
                                             event.groupId.isEmpty,
                                       )
                                       .firstOrNull;
+                                  final groupName = multiGroup
+                                      .groups[event.groupId]
+                                      ?.group
+                                      ?.name;
                                   return ListTile(
                                     contentPadding: EdgeInsets.zero,
                                     leading: event.isAllDay
@@ -198,7 +203,17 @@ class _CalendarDayEventsSheetState
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(label?.name ?? '色ラベルを確認してください'),
+                                        Text(
+                                          (event.source ==
+                                                          CalendarEventSource
+                                                              .itinerary ||
+                                                      event.source ==
+                                                          CalendarEventSource
+                                                              .trip) &&
+                                                  groupName != null
+                                              ? '$groupNameの${event.source == CalendarEventSource.trip ? '旅行' : '旅程'}'
+                                              : label?.name ?? '色ラベルを確認してください',
+                                        ),
                                         Text(calendarPeriodText(event)),
                                       ],
                                     ),

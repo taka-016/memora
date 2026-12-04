@@ -19,6 +19,7 @@ CalendarState overlayExternalCalendar(
     for (final event in external.events)
       CalendarEventDto(
         id: externalEventDisplayId(event),
+        source: CalendarEventSource.external,
         groupId: '',
         labelId: _labelId(event.accountId, event.calendarId),
         title: event.title,

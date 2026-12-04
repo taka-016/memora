@@ -8,6 +8,7 @@ import 'package:memora/presentation/notifiers/calendar/calendar_group_settings_n
 import 'package:memora/presentation/notifiers/calendar/calendar_notifier.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_state.dart';
 import 'package:memora/presentation/notifiers/calendar/multi_group_calendar_notifier.dart';
+import 'package:memora/presentation/notifiers/calendar/calendar_itinerary_notifier.dart';
 
 class _Settings extends CalendarGroupSettingsNotifier {
   @override
@@ -72,6 +73,32 @@ class _Calendar extends CalendarNotifier {
   );
 }
 
+class _Itinerary extends CalendarItineraryNotifier {
+  @override
+  CalendarState build(String groupId) =>
+      CalendarState(selectedDate: DateTime(2026, 11, 14));
+  @override
+  void selectDate(DateTime day) => state = state.copyWith(selectedDate: day);
+  @override
+  Future<void> load() async {}
+  void receive({String error = ''}) => state = state.copyWith(
+    loadError: error,
+    events: [
+      CalendarEventDto(
+        id: 'same',
+        groupId: groupId,
+        title: '旅程',
+        startDateTime: DateTime(2026, 11, 14, 8),
+        endDateTime: DateTime(2026, 11, 14, 9),
+        isAllDay: false,
+        source: CalendarEventSource.itinerary,
+        tripId: 'trip',
+        itineraryItemId: 'same',
+      ),
+    ],
+  );
+}
+
 final _ownerProvider = NotifierProvider<_Owner, String>(_Owner.new);
 
 class _Owner extends Notifier<String> {
@@ -81,6 +108,33 @@ class _Owner extends Notifier<String> {
 }
 
 void main() {
+  test('旅程の取得状態を通常の予定から独立させ失敗時も両方の取得済み表示を残す', () async {
+    final calendar = _Calendar();
+    final itinerary = _Itinerary();
+    final container = ProviderContainer(
+      overrides: [
+        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarGroupSettingsNotifierProvider.overrideWith(_Settings.new),
+        calendarNotifierProvider('a').overrideWith(() => calendar),
+        calendarNotifierProvider('b').overrideWith(_Calendar.new),
+        calendarItineraryNotifierProvider('a').overrideWith(() => itinerary),
+        calendarItineraryNotifierProvider('b').overrideWith(_Itinerary.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(multiGroupCalendarNotifierProvider, (_, _) {});
+    await container.pump();
+    calendar.receive();
+    expect(
+      container.read(multiGroupCalendarNotifierProvider).calendar.events,
+      hasLength(1),
+    );
+    itinerary.receive(error: '旅程取得失敗');
+    final result = container.read(multiGroupCalendarNotifierProvider);
+    expect(result.calendar.events, hasLength(2));
+    expect(result.calendar.loadError, contains('旅程取得失敗'));
+    expect(result.failedGroupIds, contains('a'));
+  });
   test('利用者切替時は保持されている同じグループの子状態も破棄する', () async {
     final container = ProviderContainer(
       overrides: [
@@ -90,6 +144,8 @@ void main() {
         calendarGroupSettingsNotifierProvider.overrideWith(_Settings.new),
         calendarNotifierProvider('a').overrideWith(_Calendar.new),
         calendarNotifierProvider('b').overrideWith(_Calendar.new),
+        calendarItineraryNotifierProvider('a').overrideWith(_Itinerary.new),
+        calendarItineraryNotifierProvider('b').overrideWith(_Itinerary.new),
       ],
     );
     addTearDown(container.dispose);
@@ -123,6 +179,8 @@ void main() {
         calendarGroupSettingsNotifierProvider.overrideWith(_Settings.new),
         calendarNotifierProvider('a').overrideWith(() => a),
         calendarNotifierProvider('b').overrideWith(() => b),
+        calendarItineraryNotifierProvider('a').overrideWith(_Itinerary.new),
+        calendarItineraryNotifierProvider('b').overrideWith(_Itinerary.new),
       ],
     );
     addTearDown(container.dispose);

@@ -315,6 +315,8 @@ mixin $CalendarRoute on GoRouteData {
       state.uri.queryParameters,
       _$boolConverter,
     ),
+    tripId: state.uri.queryParameters['trip-id'],
+    itineraryItemId: state.uri.queryParameters['itinerary-item-id'],
   );
 
   CalendarRoute get _self => this as CalendarRoute;
@@ -334,6 +336,9 @@ mixin $CalendarRoute on GoRouteData {
       if (_self.locationName != null) 'location-name': _self.locationName,
       if (_self.end != null) 'end': _self.end,
       if (_self.isAllDay != null) 'is-all-day': _self.isAllDay!.toString(),
+      if (_self.tripId != null) 'trip-id': _self.tripId,
+      if (_self.itineraryItemId != null)
+        'itinerary-item-id': _self.itineraryItemId,
     },
   );
 

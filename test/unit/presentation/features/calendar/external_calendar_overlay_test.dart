@@ -1,3 +1,4 @@
+import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/calendar/external_calendar_dto.dart';
 import 'package:memora/presentation/features/calendar/external_calendar_overlay.dart';
@@ -40,6 +41,10 @@ void main() {
     final result = overlayExternalCalendar(
       CalendarState(selectedDate: DateTime(2026, 11)),
       external,
+    );
+    expect(
+      result.events.every((v) => v.source == CalendarEventSource.external),
+      isTrue,
     );
     expect(result.events.map((v) => v.title), ['firstの予定', 'secondの予定']);
     expect(result.labels.map((v) => v.name), [

@@ -1,3 +1,9 @@
+import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
+import 'package:memora/composition_root/providers/trip_providers.dart';
+import 'package:memora/application/usecases/trip/get_trip_entries_usecase.dart';
+import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.dart';
+import 'package:memora/application/usecases/trip/save_calendar_itinerary_item_usecase.dart';
+import 'package:memora/presentation/notifiers/calendar/calendar_itinerary_editor_notifier.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 
 import '../../../application/usecases/calendar/calendar_usecases_test.mocks.dart'
@@ -8,6 +14,7 @@ import 'package:mockito/annotations.dart';
 import 'package:memora/application/usecases/calendar/calendar_label_management_usecase.dart';
 
 import 'calendar_test_support.mocks.dart';
+import '../../../../helpers/fake_watch_calendar_itinerary_events_usecase.dart';
 import '../../../../helpers/calendar_group_settings_test_support.dart';
 import '../../../../helpers/fake_current_member_notifier.dart';
 
@@ -104,6 +111,11 @@ class CalendarTestHarness {
     Brightness? brightness,
     DateTime? now,
     MoveCalendarEventUsecase? move,
+    GetTripEntriesUsecase? trips,
+    GetTripEntryByIdUsecase? trip,
+    SaveCalendarItineraryItemUsecase? saveItinerary,
+    CalendarScreen? calendar,
+    bool noDefaultGroup = false,
   }) async {
     when(eventQuery.getCalendarEventById(any)).thenAnswer((call) async {
       final id = call.positionalArguments.single;
@@ -175,10 +187,26 @@ class CalendarTestHarness {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          if (trips != null)
+            getTripEntriesUsecaseProvider.overrideWithValue(trips),
+          if (trip != null)
+            getTripEntryByIdUsecaseProvider.overrideWithValue(trip),
+          if (saveItinerary != null)
+            saveCalendarItineraryItemUsecaseProvider.overrideWithValue(
+              saveItinerary,
+            ),
+          afterCalendarItinerarySavedProvider.overrideWithValue(
+            () => (_) async {},
+          ),
+          watchCalendarItineraryEventsUsecaseProvider.overrideWithValue(
+            FakeWatchCalendarItineraryEventsUsecase((_, _) => Stream.value([])),
+          ),
           calendarEventQueryServiceProvider.overrideWithValue(eventQuery),
           calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
-            () => TestCalendarGroupSettingsNotifier(),
+            () => TestCalendarGroupSettingsNotifier(
+              defaultGroupId: noDefaultGroup ? null : 'g1',
+            ),
           ),
           currentMemberNotifierProvider.overrideWith(
             () => FakeCurrentMemberNotifier.loaded(
@@ -225,7 +253,7 @@ class CalendarTestHarness {
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: Scaffold(body: const CalendarScreen()),
+          home: Scaffold(body: calendar ?? const CalendarScreen()),
         ),
       ),
     );

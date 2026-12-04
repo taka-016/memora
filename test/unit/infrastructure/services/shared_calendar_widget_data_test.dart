@@ -7,8 +7,82 @@ import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 import 'package:memora/infrastructure/services/shared_calendar_widget_data.dart';
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
+
+import '../../../helpers/test_exception.dart';
 
 void main() {
+  test('旅行取得失敗時は旅程を表示し不完全な月を保存せず次回再取得する', () async {
+    final directory = await Directory.systemTemp.createTemp('trip-partial-');
+    addTearDown(() => directory.delete(recursive: true));
+    final cache = SharedCalendarCache(
+      directory: () async => directory,
+      namespace: 'calendar_itineraries_v1',
+    );
+    final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    final itinerary = CalendarEventDto(
+      id: 'item',
+      groupId: 'g',
+      title: '朝食',
+      startDateTime: DateTime(2026, 12, 2, 8),
+      endDateTime: DateTime(2026, 12, 2, 9),
+      isAllDay: false,
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'item',
+    );
+    var requests = 0;
+    final loader = SharedCalendarWidgetData(
+      cache: cache,
+      currentOwnerId: () => 'owner',
+      preserveOnFailure: true,
+      fetchEvents: (_, {required period}) async {
+        requests++;
+        if (requests == 1) throw CalendarTripLoadException([itinerary]);
+        return [itinerary];
+      },
+      fetchLabels: (_) async => [],
+    );
+    final partial = await loader.load('owner', 'g', [period], force: false);
+    expect(partial.eventsByPeriod[period], [itinerary]);
+    expect(partial.loadError, isNotEmpty);
+    expect(partial.synchronizedPeriods, isEmpty);
+    expect(await cache.loadEvents('owner', 'g', period), isNull);
+    final complete = await loader.load('owner', 'g', [period], force: false);
+    expect(complete.loadError, isEmpty);
+    expect(requests, 2);
+    expect(await cache.loadEvents('owner', 'g', period), [itinerary]);
+  });
+
+  test('旅程取得失敗では取得済み月を保ち不足月を取得成功として保存しない', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'calendar-partial-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final cache = SharedCalendarCache(
+      directory: () async => directory,
+      namespace: 'calendar_itineraries_v1',
+    );
+    final december = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    final january = CalendarEventPeriod.forCalendarMonth(DateTime(2027, 1));
+    await cache.saveEvents('owner', 'g', december, []);
+    final loader = SharedCalendarWidgetData(
+      cache: cache,
+      currentOwnerId: () => 'owner',
+      preserveOnFailure: true,
+      fetchEvents: (_, {required period}) async =>
+          throw TestException('旅程取得失敗'),
+      fetchLabels: (_) async => [],
+    );
+    final result = await loader.load('owner', 'g', [
+      december,
+      january,
+    ], force: true);
+    expect(result.eventsByPeriod[december], isEmpty);
+    expect(result.eventsByPeriod.containsKey(january), isFalse);
+    expect(result.loadError, isNotEmpty);
+    expect(await cache.loadEvents('owner', 'g', january), isNull);
+  });
   test('通常表示は不足月だけ取得し、手動更新は連続する月と色ラベルをまとめて取得する', () async {
     final directory = await Directory.systemTemp.createTemp('calendar-cache-');
     addTearDown(() => directory.delete(recursive: true));

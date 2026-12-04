@@ -11,6 +11,7 @@ import 'package:memora/application/queries/calendar/calendar_label_query_service
 import 'package:memora/application/services/calendar/calendar_display_labels.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/application/usecases/android_widget/get_calendar_widget_selection_usecase.dart';
+import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 class GetAndroidWidgetCalendarCacheUsecase {
   const GetAndroidWidgetCalendarCacheUsecase({
@@ -20,6 +21,8 @@ class GetAndroidWidgetCalendarCacheUsecase {
     required this.mode,
     this.currentUser,
     this.loadSharedGroup,
+    this.loadItineraries,
+    this.loadSharedItineraries,
   });
 
   final CalendarEventQueryService events;
@@ -35,6 +38,19 @@ class GetAndroidWidgetCalendarCacheUsecase {
     required bool forceLabels,
   })?
   loadSharedGroup;
+  final Future<CalendarWidgetGroupData> Function(
+    String ownerId,
+    String groupId,
+    List<CalendarEventPeriod> periods, {
+    required bool force,
+    required bool forceLabels,
+  })?
+  loadSharedItineraries;
+  final Future<List<CalendarEventDto>> Function(
+    String groupId,
+    CalendarEventPeriod period,
+  )?
+  loadItineraries;
 
   Future<Map<String, Object?>?> execute(
     List<GroupDto> groups,
@@ -96,6 +112,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
       }
     }
     final occurrencesByPeriod = <CalendarEventPeriod, List<CalendarEventDto>>{};
+    var itineraryLoadError = '';
     final displayLabels = <CalendarLabelDto>[];
     final sourceFiles = <String, int>{};
     final observedAt = <CalendarEventPeriod, int>{};
@@ -125,6 +142,20 @@ class GetAndroidWidgetCalendarCacheUsecase {
               labels: await labels.getCalendarLabelsByGroupId(groupId),
             );
       sourceFiles.addAll(data.sourceFiles);
+      CalendarWidgetGroupData? itineraries;
+      if (useShared && loadSharedItineraries != null) {
+        itineraries = await loadSharedItineraries!(
+          ownerId,
+          groupId,
+          onlinePeriods,
+          force: force,
+          forceLabels: false,
+        );
+        sourceFiles.addAll(itineraries.sourceFiles);
+        if (itineraries.loadError.isNotEmpty) {
+          itineraryLoadError = itineraries.loadError;
+        }
+      }
       if (useShared) {
         synchronized &= data.synchronizedPeriods.contains(selectedPeriod);
       }
@@ -145,11 +176,28 @@ class GetAndroidWidgetCalendarCacheUsecase {
       );
       for (final MapEntry(key: bounds, value: source)
           in data.eventsByPeriod.entries) {
+        if (itineraries != null) {
+          (occurrencesByPeriod[bounds] ??= []).addAll(
+            itineraries.eventsByPeriod[bounds] ?? const [],
+          );
+        }
         (occurrencesByPeriod[bounds] ??= []).addAll(
           source.expand(
             (event) => expander.expand(event, bounds.from, bounds.to),
           ),
         );
+        if (loadItineraries != null) {
+          try {
+            (occurrencesByPeriod[bounds] ??= []).addAll(
+              await loadItineraries!(groupId, bounds),
+            );
+          } on CalendarTripLoadException catch (error) {
+            (occurrencesByPeriod[bounds] ??= []).addAll(error.itineraryEvents);
+            itineraryLoadError = '旅行を取得できませんでした。再度更新してください';
+          } catch (_) {
+            itineraryLoadError = '旅程を取得できませんでした。再度更新してください';
+          }
+        }
       }
     }
     for (final occurrences in occurrencesByPeriod.values) {
@@ -177,6 +225,9 @@ class GetAndroidWidgetCalendarCacheUsecase {
       return {
         'id': event.id,
         'groupId': event.groupId,
+        'source': event.source.name,
+        'tripId': event.tripId,
+        'itineraryItemId': event.itineraryItemId,
         'startMillis': event.startDateTime.millisecondsSinceEpoch,
         'occurrence': (event.originalStartDateTime ?? event.startDateTime)
             .toIso8601String(),
@@ -226,6 +277,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
         ? (await currentUser?.getCurrentUser())?.id
         : null;
     return {
+      'itineraryLoadError': itineraryLoadError,
       'cacheScope': CalendarWidgetSelection.encodeScope(
         mode,
         ownerId ?? deviceOwner,
@@ -233,7 +285,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
       ),
       'visibleGroupIds': visibleIds,
       'sourceMode': mode.name,
-      if (useShared) 'synchronized': synchronized,
+      if (useShared) 'synchronized': synchronized && itineraryLoadError.isEmpty,
       'deviceCalendarOwnerId': deviceOwner,
       ...cachedMonths[dayFormat(first)]!,
       'months': cachedMonths,
