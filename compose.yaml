@@ -19,6 +19,7 @@ services:
       - codex-global:/root/.codex
       - opencode-config:/root/.config/opencode
       - opencode-data:/root/.local/share/opencode
+      - pi-global:/root/.pi
       - android-config:/root/.android
       - gradle:/root/.gradle
       - bashhistory:/commandhistory
@@ -63,6 +64,8 @@ volumes:
     name: opencode-config-memora
   opencode-data:
     name: opencode-data-memora
+  pi-global:
+    name: pi-global-memora
   android-config:
     name: android-config-memora
   gradle:
