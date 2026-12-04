@@ -163,6 +163,14 @@ RUN curl -fsSL https://just.systems/install.sh -o /tmp/install-just.sh && \
   bash /tmp/install-just.sh --tag "$JUST_VERSION" --to /usr/local/bin && \
   rm /tmp/install-just.sh
 
+# OpenCode CLIをチェックサム付きで導入
+RUN curl -fsSL https://github.com/anomalyco/opencode/releases/download/v2.4.4/opencode-linux-x64-baseline.tar.gz \
+    -o /tmp/opencode.tar.gz && \
+  echo 'c70a43cb2fbbf9724aaba2c7fa47124f5af434f382083fab01508e08ed51c93c  /tmp/opencode.tar.gz' | sha256sum -c - && \
+  tar -xzf /tmp/opencode.tar.gz -C /usr/local/bin opencode && \
+  rm /tmp/opencode.tar.gz && \
+  opencode --version
+
 COPY start.sh /usr/local/bin/start-dev
 COPY --chmod=755 codex_alt.sh /usr/local/bin/codex-alt
 WORKDIR /workspaces/memora
