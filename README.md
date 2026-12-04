@@ -66,6 +66,14 @@ ssh -i ssh_keys/memora_ed25519 -p 2222 root@localhost
 cd /workspaces/memora
 ```
 
+#### OpenCode と Codex CLI
+
+`just dev-up` で開発コンテナを再構築すると、`opencode` と `codex` を同じコンテナで利用できます。OpenCode は初回起動時に `/connect` で利用するプロバイダーを選び、画面の案内に従ってログインしてください。ログイン後は `/models` でモデルを選べます。
+
+全プロジェクト共通の設定は、コンテナ内の `~/.config/opencode/opencode.json` に記載します。設定ディレクトリと、ログイン情報・セッションが入る `~/.local/share/opencode` は、それぞれ Docker の名前付きボリュームに保存されます。コンテナを再作成しても引き継がれます。`docker compose down -v` は Codex CLI を含む永続ボリュームも削除するため、データを残す場合は `just dev-stop` で停止してください。
+
+[OpenCode のログイン手順](https://opencode.ai/docs/cli/providers/)
+
 ### アプリの初期設定
 
 開発コンテナのリポジトリルートで実施します。

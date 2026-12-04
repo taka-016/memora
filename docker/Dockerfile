@@ -163,6 +163,11 @@ RUN curl -fsSL https://just.systems/install.sh -o /tmp/install-just.sh && \
   bash /tmp/install-just.sh --tag "$JUST_VERSION" --to /usr/local/bin && \
   rm /tmp/install-just.sh
 
+# OpenCode CLIのインストール
+ARG OPENCODE_VERSION=2.4.4
+RUN npm install -g --allow-scripts=@opencode/cli "@opencode/cli@$OPENCODE_VERSION" && \
+  opencode --version
+
 COPY start.sh /usr/local/bin/start-dev
 COPY --chmod=755 codex_alt.sh /usr/local/bin/codex-alt
 WORKDIR /workspaces/memora
