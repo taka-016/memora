@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p "$2"
-cp -R --update=none "$1/." "$2/"
+for directory in extensions/subagent agents; do
+  mkdir -p "$2/$directory"
+  for source in "$1/$directory/"*; do
+    cp -T --update=none "$source" "$2/$directory/${source##*/}"
+  done
+done
