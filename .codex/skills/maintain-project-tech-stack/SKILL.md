@@ -152,8 +152,7 @@ just test-calendar-widget
 
 - 両モードの全体チェックとAndroid側の単体テストにエラー、予期しないExceptionログ、エラーログがない。
 - Androidビルドが更新後のGradle Wrapper、AGP、Kotlin、JDK、SDK、NDKを実際に使用して成功する。
-- Dockerが利用可能なら検証専用の明示的なタグを付けて `docker/Dockerfile` と、変更した関連Dockerfileの対象ステージをビルドする。イメージ内でFlutter・Dart・Java・javacの版と、必要なAndroid SDK・NDKの配置を、各イメージの役割に応じて確認する。
-- 検証用Dockerイメージ内の確認がすべて成功したら、結果を記録した直後に `docker image rm <検証専用タグ>` でそのイメージだけを削除する。`docker image prune` や `docker system prune` など、対象を広げる削除コマンドは使わない。
+- Dockerが利用可能なら `docker/Dockerfile` と、変更した関連Dockerfileの対象ステージをビルドする。イメージ内でFlutter・Dart・Java・javacの版と、必要なAndroid SDK・NDKの配置を、各イメージの役割に応じて確認する。検証専用ビルダーとタグの使用、検証後のイメージとキャッシュの削除は `AGENTS.md` の「環境」に従う。
 - Dockerをビルドできない環境では、Dockerfileの指定値とAndroid側の整合を静的に確認し、未実施の検証を明記する。
 - Flutter・Android以外の対象を更新した場合も、その対象を使う既存の導入・起動・テスト経路で互換性を確認する。
 - releaseビルドはユーザーが許可し、署名情報を利用できる場合に実行する。オンラインの `just release` はFirestoreで採番するため、技術基盤の更新の検証だけを目的に自動実行しない。未実施の場合は理由とdebug APKの検証結果を報告する。

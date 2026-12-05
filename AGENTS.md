@@ -51,6 +51,8 @@
 
 - 地図表示・位置検索には `android/local.properties` の `MAPS_API_KEY` が必要。変更後はAndroidアプリを再ビルドする。
 - Firebaseの設定ファイルは生成済みの `firebase_options.dart` とプロジェクト設定の `firebase.json`。
+- Dockerイメージを検証のためだけにビルドするときは、既存と重複しない名前で `docker buildx create --name <検証専用ビルダー名> --driver docker-container` を実行し、`docker buildx build --builder <検証専用ビルダー名>` で使う。既定のビルダーは切り替えない。イメージをローカルで実行する場合は `--load --tag <検証専用タグ>` を付け、既存タグを上書きしない。
+- 検証終了時は成功・失敗・中断にかかわらず、検証専用コンテナを片付け、ローカルに取り込んだイメージを `docker image rm <検証専用タグ>` で削除する。イメージの削除結果にかかわらず、`docker buildx rm <検証専用ビルダー名>` でビルダーとそのキャッシュを削除する。削除できなければ残った対象と理由を報告する。共有のイメージやキャッシュに影響する `prune` は使わない。
 
 ## MCP使用ルール
 
