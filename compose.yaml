@@ -17,8 +17,6 @@ services:
       - github-config:/root/.config/gh
       - claude-global:/root/.claude
       - codex-global:/root/.codex
-      - opencode-config:/root/.config/opencode
-      - opencode-data:/root/.local/share/opencode
       - pi-global:/root/.pi
       - android-config:/root/.android
       - gradle:/root/.gradle
@@ -60,10 +58,6 @@ volumes:
     name: claude-global-memora
   codex-global:
     name: codex-global-memora
-  opencode-config:
-    name: opencode-config-memora
-  opencode-data:
-    name: opencode-data-memora
   pi-global:
     name: pi-global-memora
   android-config:
