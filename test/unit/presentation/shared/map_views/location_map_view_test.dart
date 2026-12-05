@@ -12,6 +12,7 @@ import 'package:memora/application/usecases/location/get_current_location_usecas
 import 'package:memora/application/usecases/location/search_locations_usecase.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/presentation/shared/map_views/location_map_view.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/presentation/shared/sheets/location_detail_bottom_sheet.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -40,12 +41,13 @@ MockSearchLocationsUsecase _mockSearchLocationsUsecase() {
 Widget _createApp(
   Widget child, {
   SearchLocationsUsecase? searchUsecase,
+  GetCurrentLocationUsecase? currentLocationUsecase,
   ThemeData? theme,
 }) {
   return ProviderScope(
     overrides: [
       getCurrentLocationUsecaseProvider.overrideWithValue(
-        _mockGetCurrentLocationUsecase(),
+        currentLocationUsecase ?? _mockGetCurrentLocationUsecase(),
       ),
       searchLocationsUsecaseProvider.overrideWithValue(
         searchUsecase ?? _mockSearchLocationsUsecase(),
@@ -60,6 +62,32 @@ Widget _createApp(
 
 void main() {
   group('LocationMapView', () {
+    testWidgets('グループの前回表示位置がなければ許可済みの現在地で開く', (tester) async {
+      final location = MockGetCurrentLocationUsecase();
+      when(location.execute(interactive: false)).thenAnswer(
+        (_) async => const Coordinate(latitude: 34.7, longitude: 135.5),
+      );
+      await tester.pumpWidget(
+        _createApp(
+          LocationMapView(
+            locations: const [],
+            viewport: MapViewport(
+              initialCamera: null,
+              boundsRetry: 0,
+              onCameraMoveStarted: () {},
+              onVisibleRegionChanged: (_, _) {},
+              onVisibleRegionError: () {},
+            ),
+          ),
+          currentLocationUsecase: location,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      expect(map.initialCameraPosition.target, const LatLng(34.7, 135.5));
+      verify(location.execute(interactive: false)).called(1);
+    });
+
     testWidgets('地図本体の配色もテーマの明暗変更に追従する', (tester) async {
       for (final brightness in [
         Brightness.light,

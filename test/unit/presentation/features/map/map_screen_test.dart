@@ -2,6 +2,7 @@ import 'package:memora/composition_root/providers/calendar_itinerary_providers.d
 import 'package:memora/presentation/shared/map_views/google_map_view_builder.dart';
 import 'package:memora/presentation/shared/map_views/placeholder_map_view_builder.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
+import 'package:memora/composition_root/providers/location_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 
 import 'dart:async';
@@ -30,7 +31,7 @@ import 'package:mockito/mockito.dart';
 import '../../../../helpers/fake_current_member_notifier.dart';
 import '../../../../helpers/test_exception.dart';
 import '../../shared/map_views/location_map_view_test.mocks.dart'
-    show MockGoogleMapController;
+    show MockGetCurrentLocationUsecase, MockGoogleMapController;
 import 'map_screen_test.mocks.dart';
 
 @GenerateMocks([
@@ -73,8 +74,12 @@ void main() {
     });
 
     Widget buildTestWidget({bool isTestEnvironment = true}) {
+      final currentLocation = MockGetCurrentLocationUsecase();
+      when(currentLocation.execute(interactive: false))
+          .thenAnswer((_) async => null);
       return ProviderScope(
         overrides: [
+          getCurrentLocationUsecaseProvider.overrideWithValue(currentLocation),
           captureCalendarTripChangeProvider.overrideWithValue(
             () => (_, _, {groupId}) async {},
           ),

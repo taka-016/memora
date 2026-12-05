@@ -1145,7 +1145,8 @@ void main() {
 
 class _FakeCurrentLocationService implements CurrentLocationService {
   @override
-  Future<Coordinate?> getCurrentLocation() async => null;
+  Future<Coordinate?> getCurrentLocation({bool interactive = true}) async =>
+      null;
 }
 
 class _FakeLocationSearchService implements LocationSearchService {
