@@ -20,9 +20,22 @@ import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
-import '../../../../helpers/fake_current_member_notifier.dart';
 import '../../../../helpers/test_exception.dart';
 import 'map_notifier_test.mocks.dart';
+
+class _SignedInMember extends CurrentMemberNotifier {
+  _SignedInMember(this.member);
+
+  final MemberDto member;
+
+  @override
+  CurrentMemberState build() => CurrentMemberState.loaded(member);
+
+  void signOutAndIn() {
+    state = const CurrentMemberState.loading();
+    state = CurrentMemberState.loaded(member);
+  }
+}
 
 @GenerateMocks([
   GetGroupsWithMembersUsecase,
@@ -77,26 +90,27 @@ void main() {
   late MockGetTripSummariesUsecase summaries;
   late ProviderContainer container;
   late MapNotifier notifier;
+  late ProviderSubscription<MapState> mapSubscription;
+  late _SignedInMember signedInMember;
 
   setUp(() async {
     groups = MockGetGroupsWithMembersUsecase();
     locations = MockGetLocationsInBoundsUsecase();
     summaries = MockGetTripSummariesUsecase();
+    signedInMember = _SignedInMember(currentMember);
     when(groups.execute(currentMember)).thenAnswer((_) async => [firstGroup]);
     when(locations.execute(any, any)).thenAnswer((_) async => []);
     when(summaries.execute(any, any)).thenAnswer((_) async => []);
     container = ProviderContainer(
       overrides: [
-        currentMemberNotifierProvider.overrideWith(
-          () => FakeCurrentMemberNotifier.loaded(currentMember),
-        ),
+        currentMemberNotifierProvider.overrideWith(() => signedInMember),
         getGroupsWithMembersUsecaseProvider.overrideWithValue(groups),
         getLocationsInBoundsUsecaseProvider.overrideWithValue(locations),
         getTripSummariesUsecaseProvider.overrideWithValue(summaries),
       ],
     );
     addTearDown(container.dispose);
-    container.listen(provider, (_, _) {});
+    mapSubscription = container.listen(provider, (_, _) {});
     notifier = container.read(provider.notifier);
     await notifier.loadGroups();
   });
@@ -139,6 +153,22 @@ void main() {
     await notifier.showViewport('g', eastCamera, east);
     expect(container.read(provider).locations, [eastLocation]);
     verify(locations.execute('g', eastCell)).called(1);
+  });
+
+  test('地図を閉じた後のログアウトで前回表示位置と区画キャッシュを破棄する', () async {
+    when(locations.execute('g', eastCell))
+        .thenAnswer((_) async => [eastLocation]);
+    await notifier.showViewport('g', eastCamera, east);
+    mapSubscription.close();
+    await container.pump();
+
+    signedInMember.signOutAndIn();
+    container.listen(provider, (_, _) {});
+    final reopened = container.read(provider.notifier);
+    await reopened.loadGroups();
+    expect(container.read(provider).initialCamera, isNull);
+    await reopened.showViewport('g', eastCamera, east);
+    verify(locations.execute('g', eastCell)).called(2);
   });
 
   test('旅行概要の取得失敗後は同じピンで再試行できる', () async {
