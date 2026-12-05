@@ -99,7 +99,7 @@ void main() {
     addTearDown(container.dispose);
     container.listen(provider, (_, _) {});
     notifier = container.read(provider.notifier);
-    await container.pump();
+    await notifier.loadGroups();
   });
 
   test('所属グループが1件なら自動選択し表示範囲が届くまで取得しない', () async {
@@ -161,6 +161,15 @@ void main() {
     await notifier.showViewport('g', eastCamera, east);
     await notifier.selectPin('g', eastLocation);
     when(locations.execute('g', eastCell)).thenAnswer((_) async => []);
+    final refreshed = Completer<void>();
+    final subscription = container.listen(provider, (_, state) {
+      if (state.locationsStatus == MapLoadStatus.success &&
+          state.locations.isEmpty &&
+          !refreshed.isCompleted) {
+        refreshed.complete();
+      }
+    });
+    addTearDown(subscription.close);
     await container
         .read(tripEntryMutationCoordinatorProvider)
         .refreshAfterMutation(
@@ -168,7 +177,7 @@ void main() {
           groupId: 'g',
           applyTripChange: (_, _, {groupId}) async {},
         );
-    await container.pump();
+    await refreshed.future;
     expect(container.read(provider).locations, isEmpty);
     expect(container.read(provider).trips, isEmpty);
     verify(locations.execute('g', eastCell)).called(2);
