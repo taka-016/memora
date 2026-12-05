@@ -5,6 +5,7 @@ import 'package:memora/core/app_logger.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/presentation/notifiers/map/map_session_provider.dart';
 import 'package:memora/presentation/features/timeline/timeline_trip_entries_provider.dart';
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/presentation/notifiers/calendar/multi_group_calendar_notifier.dart';
@@ -26,6 +27,13 @@ final tripEntryMutationCoordinatorProvider =
         refreshWidget: () =>
             ref.read(refreshSelectedCalendarWidgetCacheProvider)(force: false),
         captureTripChange: () => ref.read(captureCalendarTripChangeProvider)(),
+        onMapTripChanged: (groupId, tripId, trip) {
+          if (ref.exists(mapSessionProvider)) {
+            ref
+                .read(mapSessionProvider)
+                .tripChanged(groupId, tripId, trip?.locations ?? const []);
+          }
+        },
         onTripEntriesChanged: () {
           ref.invalidate(timelineTripEntriesProvider);
           if (ref.read(multiGroupCalendarNotifierProvider.exists)) {
@@ -44,8 +52,10 @@ class TripEntryMutationCoordinator {
     String? groupId,
     required ApplyCalendarTripChange applyTripChange,
   }) async {
+    final changedGroup = groupId ?? trip?.groupId;
+    if (changedGroup != null) _onMapTripChanged(changedGroup, tripId, trip);
     try {
-      await applyTripChange(tripId, trip, groupId: groupId ?? trip?.groupId);
+      await applyTripChange(tripId, trip, groupId: changedGroup);
     } catch (error, stack) {
       logger.w('旅程の共有キャッシュ更新に失敗しました', error: error, stackTrace: stack);
     }
@@ -60,7 +70,8 @@ class TripEntryMutationCoordinator {
     required this._onTripEntriesChanged,
     required this._refreshWidget,
     required this._captureTripChange,
-  });
+    required void Function(String, String, TripEntryDto?) onMapTripChanged,
+  }) : _onMapTripChanged = onMapTripChanged;
 
   final Future<String> Function(TripEntryDto) _createTripEntry;
   final Future<void> Function(TripEntryDto) _updateTripEntry;
@@ -68,6 +79,7 @@ class TripEntryMutationCoordinator {
   final void Function() _onTripEntriesChanged;
   final Future<void> Function() _refreshWidget;
   final ApplyCalendarTripChange Function() _captureTripChange;
+  final void Function(String, String, TripEntryDto?) _onMapTripChanged;
 
   Future<void> _refreshWidgetAfterMutation() async {
     try {

@@ -11,7 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
-import 'package:memora/application/dtos/trip/location_dto.dart';
+import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/presentation/features/map/map_pin_bottom_sheet.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
@@ -61,7 +62,7 @@ class MapScreen extends HookConsumerWidget {
     }
 
     void handleGroupSelected(GroupDto group) {
-      unawaited(runExclusiveMapOperation(() => notifier.selectGroup(group)));
+      if (!isMapOperationInProgressRef.value) notifier.selectGroup(group);
     }
 
     void handleGroupsRetry() {
@@ -131,12 +132,14 @@ class MapScreen extends HookConsumerWidget {
             year: loadedTrip.year,
             mapViewBuilder: mapViewBuilder,
             onSave: (updatedTrip) async {
-              final succeeded = await notifier.updateTripEntry(updatedTrip);
-              if (succeeded && context.mounted) {
+              await ref
+                  .read(tripEntryMutationCoordinatorProvider)
+                  .updateTripEntry(updatedTrip);
+              if (context.mounted) {
                 ScaffoldMessenger.of(context)
                     .showSnackBar(const SnackBar(content: Text('旅行を更新しました')));
               }
-              return succeeded;
+              return true;
             },
           ),
         );
@@ -147,7 +150,18 @@ class MapScreen extends HookConsumerWidget {
       key: ValueKey(selectedGroup.id),
       child: mapViewBuilder.createMapView(
         locations: state.locations,
-        focusedLocation: state.locations.firstOrNull,
+        viewport: MapViewport(
+          initialCamera: state.initialCamera,
+          boundsRetry: state.boundsRetry,
+          onCameraMoveStarted: () => notifier.cameraMoving(selectedGroup.id),
+          onVisibleRegionChanged: (camera, bounds) => unawaited(
+            notifier.showViewport(selectedGroup.id, camera, bounds),
+          ),
+          onVisibleRegionError: () =>
+              notifier.visibleRegionFailed(selectedGroup.id),
+        ),
+        onLocationTapped: (location) =>
+            unawaited(notifier.selectPin(selectedGroup.id, location)),
         topLeadingOverlay: _MapToolbar(
           groups: state.groups,
           selectedGroup: selectedGroup,
@@ -157,20 +171,18 @@ class MapScreen extends HookConsumerWidget {
         ),
         locationDetailBuilder:
             (location, onClose, {onPreviousLocation, onNextLocation}) {
-              final matchingLocations = state.locations
-                  .where((item) => _hasSameCoordinate(item, location))
-                  .toList(growable: false);
-              final tripIds = matchingLocations
-                  .map((item) => item.tripId)
-                  .toSet();
-              final matchingTrips = state.trips
-                  .where((trip) => tripIds.contains(trip.id))
-                  .toList(growable: false);
+              final selected = state.selectedPin;
+              if (selected == null) return const SizedBox.shrink();
               return MapPinBottomSheet(
-                location: location,
-                trips: matchingTrips,
+                location: selected,
+                trips: state.trips,
+                tripsStatus: state.tripsStatus,
+                onRetry: () => unawaited(notifier.retryPinTrips()),
                 onTripTapped: handleTripTapped,
-                onClose: onClose,
+                onClose: () {
+                  notifier.closePin(selectedGroup.id);
+                  onClose();
+                },
                 onPreviousLocation: onPreviousLocation,
                 onNextLocation: onNextLocation,
               );
@@ -189,16 +201,10 @@ class MapScreen extends HookConsumerWidget {
           mapView,
           if (state.isGroupDataLoading)
             const Center(child: CircularProgressIndicator())
-          else if (state.locationsStatus == MapLoadStatus.error ||
-              state.tripsStatus == MapLoadStatus.error)
-            _MapDataLoadErrorMessage(
-              messages: [
-                if (state.locationsStatus == MapLoadStatus.error)
-                  '訪問場所の取得に失敗しました',
-                if (state.tripsStatus == MapLoadStatus.error) '旅行情報の取得に失敗しました',
-              ],
-            )
-          else if (state.locations.isEmpty)
+          else if (state.locationsStatus == MapLoadStatus.error)
+            const _MapDataLoadErrorMessage()
+          else if (state.locationsStatus == MapLoadStatus.success &&
+              state.locations.isEmpty)
             const _NoVisitLocationsMessage(),
         ],
       ),
@@ -320,7 +326,7 @@ class _NoVisitLocationsMessage extends StatelessWidget {
         child: Card(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text('このグループには訪問場所がありません'),
+            child: Text('この表示範囲には訪問場所がありません'),
           ),
         ),
       ),
@@ -329,29 +335,18 @@ class _NoVisitLocationsMessage extends StatelessWidget {
 }
 
 class _MapDataLoadErrorMessage extends StatelessWidget {
-  const _MapDataLoadErrorMessage({required this.messages});
-
-  final List<String> messages;
+  const _MapDataLoadErrorMessage();
 
   @override
   Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: Center(
-        child: Card(
-          key: const Key('map_data_load_error'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [for (final message in messages) Text(message)],
-            ),
-          ),
+    return const Center(
+      child: Card(
+        key: Key('map_data_load_error'),
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('訪問場所の取得に失敗しました'),
         ),
       ),
     );
   }
-}
-
-bool _hasSameCoordinate(LocationDto left, LocationDto right) {
-  return left.latitude == right.latitude && left.longitude == right.longitude;
 }

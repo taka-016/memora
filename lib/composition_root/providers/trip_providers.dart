@@ -6,7 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/usecases/trip/create_trip_entry_usecase.dart';
 import 'package:memora/application/usecases/trip/delete_trip_entry_usecase.dart';
 import 'package:memora/application/usecases/trip/get_itinerary_items_by_trip_id_usecase.dart';
-import 'package:memora/application/usecases/trip/get_locations_by_group_id_usecase.dart';
+import 'package:memora/application/usecases/trip/get_locations_in_bounds_usecase.dart';
+import 'package:memora/application/usecases/trip/get_trip_summaries_usecase.dart';
 import 'package:memora/application/usecases/trip/get_tasks_by_trip_id_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_entries_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.dart';
@@ -36,10 +37,10 @@ final getItineraryItemsByTripIdUsecaseProvider =
       );
     });
 
-final getLocationsByGroupIdUsecaseProvider =
-    Provider<GetLocationsByGroupIdUsecase>((ref) {
+final getLocationsInBoundsUsecaseProvider =
+    Provider<GetLocationsInBoundsUsecase>((ref) {
       ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
-      return GetLocationsByGroupIdUsecase(
+      return GetLocationsInBoundsUsecase(
         ref.watch(locationQueryServiceProvider),
       );
     });
@@ -54,9 +55,11 @@ final getTripEntriesUsecaseProvider = Provider<GetTripEntriesUsecase>((ref) {
   return GetTripEntriesUsecase(ref.watch(tripEntryQueryServiceProvider));
 });
 
-final getMapTripEntriesUsecaseProvider = Provider<GetTripEntriesUsecase>((ref) {
+final getTripSummariesUsecaseProvider = Provider<GetTripSummariesUsecase>((
+  ref,
+) {
   ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
-  return GetTripEntriesUsecase(ref.watch(mapTripEntryQueryServiceProvider));
+  return GetTripSummariesUsecase(ref.watch(tripSummaryQueryServiceProvider));
 });
 
 final getTripEntryByIdUsecaseProvider = Provider<GetTripEntryByIdUsecase>((

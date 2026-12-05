@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/presentation/notifiers/map/coordinate_notifier.dart';
@@ -18,6 +19,7 @@ class LocationMapView extends ConsumerWidget {
   final LocationDto? selectedLocation;
   final LocationDto? focusedLocation;
   final Widget? topLeadingOverlay;
+  final MapViewport? viewport;
   final bool highlightSelectedLocation;
   final LocationDetailBuilder? locationDetailBuilder;
   final double? locationDetailBottomSheetHeight;
@@ -33,6 +35,7 @@ class LocationMapView extends ConsumerWidget {
     this.selectedLocation,
     this.focusedLocation,
     this.topLeadingOverlay,
+    this.viewport,
     this.highlightSelectedLocation = false,
     this.locationDetailBuilder,
     this.locationDetailBottomSheetHeight,
@@ -73,6 +76,7 @@ class LocationMapView extends ConsumerWidget {
       selectedLocation: selectedLocation,
       focusedLocation: focusedLocation,
       topLeadingOverlay: topLeadingOverlay,
+      viewport: viewport,
       highlightSelectedLocation: highlightSelectedLocation,
       currentCoordinate: () => ref.read(coordinateProvider).coordinate,
       getCurrentLocation: getCurrentLocation,

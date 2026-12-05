@@ -13,6 +13,13 @@ class LocationBounds extends Equatable {
   final double west;
   final double east;
 
+  bool contains(double latitude, double longitude) =>
+      latitude >= south &&
+      latitude <= north &&
+      (west <= east
+          ? longitude >= west && longitude <= east
+          : longitude >= west || longitude <= east);
+
   Iterable<LocationBounds> splitAtDateLine() sync* {
     if (west <= east) {
       yield this;

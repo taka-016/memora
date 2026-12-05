@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -7,7 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
+import 'package:memora/application/dtos/trip/location_bounds.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
+import 'package:memora/core/app_logger.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/presentation/shared/map_views/map_view_builder.dart';
 
@@ -19,6 +23,7 @@ class GoogleMapView extends HookWidget {
   final LocationDto? selectedLocation;
   final LocationDto? focusedLocation;
   final Widget? topLeadingOverlay;
+  final MapViewport? viewport;
   final bool highlightSelectedLocation;
   final LocationDetailBuilder locationDetailBuilder;
   final Coordinate? Function() currentCoordinate;
@@ -34,6 +39,7 @@ class GoogleMapView extends HookWidget {
     this.selectedLocation,
     this.focusedLocation,
     this.topLeadingOverlay,
+    this.viewport,
     this.highlightSelectedLocation = false,
     required this.locationDetailBuilder,
     required this.currentCoordinate,
@@ -47,7 +53,11 @@ class GoogleMapView extends HookWidget {
 
     final mapController = useState<GoogleMapController?>(null);
     final cameraPosition = useRef<CameraPosition?>(null);
-    final compassBearing = useValueNotifier(0.0);
+    final visibleRegionRequest = useRef(0);
+    final cameraMoving = useRef(false);
+    final compassBearing = useValueNotifier(
+      viewport?.initialCamera?.bearing ?? 0.0,
+    );
     final isBottomSheetVisible = useState(false);
     final selectedLocationState = useState<LocationDto?>(null);
     final previousSelectedLocation = useRef<LocationDto?>(null);
@@ -73,7 +83,7 @@ class GoogleMapView extends HookWidget {
       if (focused != null) {
         return LatLng(focused.latitude, focused.longitude);
       }
-      if (locations.isNotEmpty) {
+      if (viewport == null && locations.isNotEmpty) {
         final firstLocation = locations.first;
         return LatLng(firstLocation.latitude, firstLocation.longitude);
       }
@@ -82,6 +92,62 @@ class GoogleMapView extends HookWidget {
           ? LatLng(coordinate.latitude, coordinate.longitude)
           : fallbackPosition;
     }
+
+    final initialPosition = useMemoized(() {
+      final saved = viewport?.initialCamera;
+      return saved == null
+          ? CameraPosition(target: getCurrentOrFallbackPosition(), zoom: 15)
+          : CameraPosition(
+              target: LatLng(saved.target.latitude, saved.target.longitude),
+              zoom: saved.zoom,
+              bearing: saved.bearing,
+              tilt: saved.tilt,
+            );
+    });
+
+    Future<void> reportVisibleRegion(GoogleMapController controller) async {
+      final listener = viewport;
+      if (listener == null || cameraMoving.value) return;
+      final request = ++visibleRegionRequest.value;
+      final position = cameraPosition.value ?? initialPosition;
+      try {
+        final bounds = await controller.getVisibleRegion();
+        if (!context.mounted || request != visibleRegionRequest.value) return;
+        listener.onVisibleRegionChanged(
+          MapCamera(
+            target: Coordinate(
+              latitude: position.target.latitude,
+              longitude: position.target.longitude,
+            ),
+            zoom: position.zoom,
+            bearing: position.bearing,
+            tilt: position.tilt,
+          ),
+          LocationBounds(
+            south: bounds.southwest.latitude,
+            north: bounds.northeast.latitude,
+            west: bounds.southwest.longitude,
+            east: bounds.northeast.longitude,
+          ),
+        );
+      } catch (error, stack) {
+        if (!context.mounted || request != visibleRegionRequest.value) return;
+        logger.w('地図の表示範囲を取得できませんでした', error: error, stackTrace: stack);
+        listener.onVisibleRegionError();
+      }
+    }
+
+    final boundsRetry = viewport?.boundsRetry ?? 0;
+    useEffect(() {
+      if (boundsRetry > 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          final controller = mapController.value;
+          if (controller != null) unawaited(reportVisibleRegion(controller));
+        });
+      }
+      return null;
+    }, [boundsRetry]);
 
     Future<void> moveToCurrentLocation() async {
       final coordinate = await getCurrentLocation();
@@ -100,6 +166,10 @@ class GoogleMapView extends HookWidget {
 
     void handleMapCreated(GoogleMapController controller) {
       mapController.value = controller;
+      if (viewport != null) {
+        unawaited(reportVisibleRegion(controller));
+        return;
+      }
       final initialSelectedLocation =
           selectedLocationState.value ?? selectedLocation ?? focusedLocation;
       if (initialSelectedLocation != null) {
@@ -149,7 +219,11 @@ class GoogleMapView extends HookWidget {
               ? nextIndex + navigationLocations.length
               : nextIndex];
       handleLocationTapped(nextLocation);
-      animateToPosition(LatLng(nextLocation.latitude, nextLocation.longitude));
+      if (viewport == null) {
+        animateToPosition(
+          LatLng(nextLocation.latitude, nextLocation.longitude),
+        );
+      }
     }
 
     void moveToPreviousLocation() => moveSelectedLocationBy(-1);
@@ -203,15 +277,27 @@ class GoogleMapView extends HookWidget {
             ? _darkMapStyle
             : null,
         onMapCreated: handleMapCreated,
-        initialCameraPosition: CameraPosition(
-          target: getCurrentOrFallbackPosition(),
-          zoom: 15,
-        ),
+        initialCameraPosition: initialPosition,
         markers: buildLocations(),
         onLongPress: handleMapLongPress,
         myLocationEnabled: true,
         myLocationButtonEnabled: false,
         compassEnabled: false,
+        onCameraMoveStarted: viewport == null
+            ? null
+            : () {
+                cameraMoving.value = true;
+                visibleRegionRequest.value++;
+                viewport!.onCameraMoveStarted();
+              },
+        onCameraIdle: viewport == null
+            ? null
+            : () {
+                cameraMoving.value = false;
+                final controller = mapController.value;
+                if (controller != null)
+                  unawaited(reportVisibleRegion(controller));
+              },
         onCameraMove: (position) {
           cameraPosition.value = position;
           compassBearing.value = position.bearing;
@@ -327,7 +413,12 @@ class GoogleMapView extends HookWidget {
       }
 
       final navigationLocations = _uniqueLocationsByCoordinate(locations);
-      final hasMultipleNavigationTargets = navigationLocations.length >= 2;
+      final hasMultipleNavigationTargets =
+          navigationLocations.length >= 2 &&
+          navigationLocations.any(
+            (location) =>
+                _hasSameCoordinate(location, selectedLocationState.value!),
+          );
       return locationDetailBuilder(
         selectedLocationState.value!,
         hideLocationDetailBottomSheet,

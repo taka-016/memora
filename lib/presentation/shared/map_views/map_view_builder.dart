@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/core/models/coordinate.dart';
 
 typedef LocationDetailBuilder = Widget Function(
@@ -19,6 +20,7 @@ abstract class MapViewBuilder {
     LocationDto? selectedLocation,
     LocationDto? focusedLocation,
     Widget? topLeadingOverlay,
+    MapViewport? viewport,
     bool highlightSelectedLocation = false,
     LocationDetailBuilder? locationDetailBuilder,
     double? locationDetailBottomSheetHeight,

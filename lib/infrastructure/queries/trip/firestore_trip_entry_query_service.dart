@@ -2,6 +2,7 @@ import 'package:memora/infrastructure/time/ntp_synchronized_app_clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/queries/trip/trip_entry_query_service.dart';
+import 'package:memora/application/queries/trip/trip_summary_query_service.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/application/queries/order_by.dart';
@@ -10,7 +11,8 @@ import 'package:memora/infrastructure/mappers/trip/firestore_location_mapper.dar
 import 'package:memora/infrastructure/mappers/trip/firestore_task_mapper.dart';
 import 'package:memora/infrastructure/mappers/trip/firestore_trip_entry_mapper.dart';
 
-class FirestoreTripEntryQueryService implements TripEntryQueryService {
+class FirestoreTripEntryQueryService
+    implements TripEntryQueryService, TripSummaryQueryService {
   final FirebaseFirestore _firestore;
   final AppClock _clock;
 
@@ -19,6 +21,24 @@ class FirestoreTripEntryQueryService implements TripEntryQueryService {
     AppClock? clock,
   }) : _firestore = firestore ?? FirebaseFirestore.instance,
        _clock = clock ?? NtpSynchronizedAppClock();
+
+  @override
+  Future<List<TripEntryDto>> getTripSummaries(
+    String groupId,
+    Set<String> tripIds,
+  ) async {
+    final trips = _firestore.collection('trip_entries');
+    final documents = await Future.wait([
+      for (final id in tripIds)
+        trips.doc(id).get(const GetOptions(source: Source.server)),
+    ]);
+    final year = _clock.now().year;
+    return [
+      for (final doc in documents)
+        if (doc.data()?['groupId'] == groupId)
+          FirestoreTripEntryMapper.fromFirestore(doc, fallbackTripYear: year),
+    ];
+  }
 
   @override
   Future<TripEntryDto?> getTripEntryById(

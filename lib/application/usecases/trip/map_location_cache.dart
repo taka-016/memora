@@ -50,7 +50,7 @@ class MapLocationCache {
     return [
       for (final cell in cells)
         for (final location in group.loaded[cell]!.locations)
-          if (_contains(bounds, location)) location,
+          if (bounds.contains(location.latitude, location.longitude)) location,
     ];
   }
 
@@ -168,14 +168,6 @@ Iterable<_Cell> _cellsIn(
     }
   }
 }
-
-bool _contains(LocationBounds bounds, LocationDto location) =>
-    location.latitude >= bounds.south &&
-    location.latitude <= bounds.north &&
-    (bounds.west <= bounds.east
-        ? location.longitude >= bounds.west && location.longitude <= bounds.east
-        : location.longitude >= bounds.west ||
-              location.longitude <= bounds.east);
 
 List<LocationBounds> _rectangles(Set<_Cell> missing) {
   final result = <LocationBounds>[];

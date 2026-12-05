@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/presentation/shared/map_views/map_view_builder.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/presentation/shared/map_views/location_map_view.dart';
@@ -17,6 +18,7 @@ class GoogleMapViewBuilder implements MapViewBuilder {
     LocationDto? selectedLocation,
     LocationDto? focusedLocation,
     Widget? topLeadingOverlay,
+    MapViewport? viewport,
     bool highlightSelectedLocation = false,
     LocationDetailBuilder? locationDetailBuilder,
     double? locationDetailBottomSheetHeight,
@@ -31,6 +33,7 @@ class GoogleMapViewBuilder implements MapViewBuilder {
       selectedLocation: selectedLocation,
       focusedLocation: focusedLocation,
       topLeadingOverlay: topLeadingOverlay,
+      viewport: viewport,
       highlightSelectedLocation: highlightSelectedLocation,
       locationDetailBuilder: locationDetailBuilder,
       locationDetailBottomSheetHeight: locationDetailBottomSheetHeight,
