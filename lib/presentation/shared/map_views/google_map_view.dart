@@ -115,14 +115,14 @@ class GoogleMapView extends HookWidget {
     final needsProjection =
         viewport != null && (settled.bearing % 360 != 0 || settled.tilt != 0);
     final controller = mapController.value;
-    final filterNavigation =
+    final projectLocations =
         needsProjection &&
-        selectedLocationState.value != null &&
+        distinctLocations.isNotEmpty &&
         !cameraMoving.value &&
         controller != null;
     final projectedLocations = useFuture(
       useMemoized(() async {
-        if (!filterNavigation) return const <LocationDto>[];
+        if (!projectLocations) return const <LocationDto>[];
         await WidgetsBinding.instance.endOfFrame;
         if (!context.mounted) return const <LocationDto>[];
         final mapBox = mapKey.currentContext?.findRenderObject();
@@ -137,14 +137,23 @@ class GoogleMapView extends HookWidget {
           mapBox.size * scale,
           distinctLocations,
         );
-      }, [filterNavigation, controller, distinctLocations, settled]),
+      }, [projectLocations, controller, distinctLocations, settled]),
       preserveState: false,
     );
+    final visibleLocations = needsProjection && distinctLocations.isNotEmpty
+        ? (projectLocations ? projectedLocations.data : null)
+        : distinctLocations;
     final navigationLocations = cameraMoving.value
         ? const <LocationDto>[]
-        : needsProjection
-        ? projectedLocations.data ?? const <LocationDto>[]
-        : distinctLocations;
+        : visibleLocations ?? const <LocationDto>[];
+    final emptyOverlay = viewport?.emptyOverlay;
+    final selected = selectedLocationState.value;
+    final pinOutside =
+        viewport != null &&
+        !cameraMoving.value &&
+        selected != null &&
+        visibleLocations != null &&
+        !visibleLocations.any((item) => _hasSameCoordinate(item, selected));
 
     Future<void> reportVisibleRegion(GoogleMapController controller) async {
       final listener = viewport;
@@ -234,6 +243,20 @@ class GoogleMapView extends HookWidget {
       selectedLocationState.value = null;
     }
 
+    useEffect(() {
+      if (pinOutside) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted ||
+              selectedLocationState.value != selected ||
+              cameraMoving.value)
+            return;
+          hideLocationDetailBottomSheet();
+          viewport?.onPinHidden?.call();
+        });
+      }
+      return null;
+    }, [pinOutside, selected]);
+
     void handleLocationTapped(LocationDto location) {
       onLocationTapped?.call(location);
       selectedLocationState.value = location;
@@ -296,7 +319,7 @@ class GoogleMapView extends HookWidget {
     }, [selectedLocation]);
 
     Set<Marker> buildLocations() {
-      return distinctLocations
+      return (visibleLocations ?? distinctLocations)
           .map(
             (location) => Marker(
               markerId: MarkerId(location.id),
@@ -367,10 +390,7 @@ class GoogleMapView extends HookWidget {
     }
 
     Future<void> resetBearing() async {
-      final position = cameraPosition.value;
-      if (position == null) {
-        return;
-      }
+      final position = cameraPosition.value ?? initialPosition;
       await mapController.value?.animateCamera(
         CameraUpdate.newCameraPosition(
           CameraPosition(
@@ -452,7 +472,9 @@ class GoogleMapView extends HookWidget {
     }
 
     Widget buildBottomSheet() {
-      if (!isBottomSheetVisible.value || selectedLocationState.value == null) {
+      if (!isBottomSheetVisible.value ||
+          selectedLocationState.value == null ||
+          pinOutside) {
         return const SizedBox.shrink();
       }
 
@@ -493,6 +515,10 @@ class GoogleMapView extends HookWidget {
               ],
             ),
           ),
+          if (emptyOverlay != null &&
+              !cameraMoving.value &&
+              visibleLocations?.isEmpty == true)
+            emptyOverlay,
           buildBottomSheet(),
         ],
       ),

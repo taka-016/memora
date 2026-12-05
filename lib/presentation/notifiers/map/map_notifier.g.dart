@@ -58,7 +58,7 @@ final class MapNotifierProvider
   }
 }
 
-String _$mapNotifierHash() => r'b409bd331533ed9ca7f4215dae1f565b1ec2095d';
+String _$mapNotifierHash() => r'90550c2d9f939c514144cdda6ed1ce6a6769387e';
 
 final class MapNotifierFamily extends $Family
     with

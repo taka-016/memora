@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:memora/application/dtos/trip/location_bounds.dart';
 import 'package:memora/core/models/coordinate.dart';
 
@@ -22,6 +23,8 @@ class MapViewport {
     required this.onCameraMoveStarted,
     required this.onVisibleRegionChanged,
     required this.onVisibleRegionError,
+    this.onPinHidden,
+    this.emptyOverlay,
   });
 
   final MapCamera? initialCamera;
@@ -29,4 +32,6 @@ class MapViewport {
   final void Function() onCameraMoveStarted;
   final void Function(MapCamera, LocationBounds) onVisibleRegionChanged;
   final void Function() onVisibleRegionError;
+  final VoidCallback? onPinHidden;
+  final Widget? emptyOverlay;
 }

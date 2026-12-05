@@ -153,6 +153,10 @@ class MapScreen extends HookConsumerWidget {
         viewport: MapViewport(
           initialCamera: state.initialCamera,
           boundsRetry: state.boundsRetry,
+          emptyOverlay: state.locationsStatus == MapLoadStatus.success
+              ? const _NoVisitLocationsMessage()
+              : null,
+          onPinHidden: () => notifier.closePin(selectedGroup.id),
           onCameraMoveStarted: () => notifier.cameraMoving(selectedGroup.id),
           onVisibleRegionChanged: (camera, bounds) => unawaited(
             notifier.showViewport(selectedGroup.id, camera, bounds),
@@ -202,10 +206,7 @@ class MapScreen extends HookConsumerWidget {
           if (state.isGroupDataLoading)
             const Center(child: CircularProgressIndicator())
           else if (state.locationsStatus == MapLoadStatus.error)
-            const _MapDataLoadErrorMessage()
-          else if (state.locationsStatus == MapLoadStatus.success &&
-              state.locations.isEmpty)
-            const _NoVisitLocationsMessage(),
+            const _MapDataLoadErrorMessage(),
         ],
       ),
     );
