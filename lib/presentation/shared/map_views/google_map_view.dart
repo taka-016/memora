@@ -199,8 +199,9 @@ class GoogleMapView extends StatelessWidget {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!context.mounted ||
               cameraMoving.value ||
-              request != visibleRegionRequest.value)
+              request != visibleRegionRequest.value) {
             return;
+          }
           final controller = mapController.value;
           if (controller == null) return;
           if (resized) viewport!.onCameraMoveStarted();
@@ -259,8 +260,9 @@ class GoogleMapView extends StatelessWidget {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!context.mounted ||
               selectedLocationState.value != selected ||
-              cameraMoving.value)
+              cameraMoving.value) {
             return;
+          }
           hideLocationDetailBottomSheet();
           viewport?.onPinHidden?.call();
         });
