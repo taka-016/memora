@@ -227,6 +227,22 @@ void main() {
     expect(state.trips.single.name, '更新後の旅行');
   });
 
+  test('区画の有効期限が切れていれば後から取得した旅行概要も更新する', () async {
+    when(locations.execute('g', eastCell))
+        .thenAnswer((_) async => [eastLocation]);
+    when(summaries.execute('g', {'trip'})).thenAnswer((_) async => [trip]);
+    await notifier.showViewport('g', eastCamera, east);
+    clock.time = clock.time.add(const Duration(minutes: 10));
+    await notifier.selectPin('g', eastLocation);
+    clock.time = clock.time.add(const Duration(minutes: 6));
+    final updated = trip.copyWith(name: '他端末で更新した旅行');
+    when(summaries.execute('g', {'trip'})).thenAnswer((_) async => [updated]);
+
+    await notifier.showViewport('g', eastCamera, east);
+
+    expect(container.read(provider).trips, [updated]);
+  });
+
   test('期限切れの旅行概要を再取得中に範囲を表示し直しても問い合わせを重ねない', () async {
     when(locations.execute('g', eastCell))
         .thenAnswer((_) async => [eastLocation]);
@@ -246,8 +262,9 @@ void main() {
     final visible = Completer<void>();
     final subscription = container.listen(provider, (_, state) {
       if (state.locationsStatus == MapLoadStatus.success &&
-          !visible.isCompleted)
+          !visible.isCompleted) {
         visible.complete();
+      }
     });
     addTearDown(subscription.close);
     final repeated = notifier.showViewport('g', eastCamera, east);
