@@ -46,6 +46,18 @@ void main() {
     }
   });
 
+  test('リンクされたエージェント定義のディレクトリにも配置する', () async {
+    final definitions = Directory('${workspace.path}/definitions')
+      ..createSync();
+    agent.createSync();
+    final link = Link('${agent.path}/agents')..createSync(definitions.path);
+
+    await runSetup();
+
+    expect(link.targetSync(), definitions.path);
+    expect(file(definitions, 'reviewer.md').readAsStringSync(), '独立レビュー');
+  });
+
   test('既存の定義とリンクを維持し不足分だけを配置する', () async {
     final reviewer = file(agent, 'agents/reviewer.md')
       ..createSync(recursive: true)
