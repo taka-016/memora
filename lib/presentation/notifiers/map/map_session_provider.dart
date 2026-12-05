@@ -34,10 +34,8 @@ class MapSession {
     required DateTime Function() now,
     required Future<List<LocationDto>> Function(String, LocationBounds)
     fetchLocations,
-    required Future<List<TripEntryDto>> Function(String, Set<String>)
-    fetchSummaries,
+    required this._fetchSummaries,
   }) : _now = now,
-       _fetchSummaries = fetchSummaries,
        locations = MapLocationCache(now: now, fetch: fetchLocations);
 
   static const _lifetime = Duration(minutes: 15);
@@ -64,8 +62,9 @@ class MapSession {
     final found = <String, TripEntryDto?>{};
     for (final id in tripIds) {
       final entry = cached[id];
-      if (entry != null && now.isBefore(entry.expiresAt))
+      if (entry != null && now.isBefore(entry.expiresAt)) {
         found[id] = entry.trip;
+      }
     }
     final missing = tripIds.difference(found.keys.toSet());
     if (missing.isNotEmpty) {

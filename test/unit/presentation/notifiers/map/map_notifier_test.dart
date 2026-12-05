@@ -10,7 +10,6 @@ import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
 import 'package:memora/application/usecases/trip/get_locations_in_bounds_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_summaries_usecase.dart';
-import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:memora/core/models/coordinate.dart';

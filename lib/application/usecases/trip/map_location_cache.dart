@@ -4,11 +4,7 @@ import 'package:memora/application/dtos/trip/location_dto.dart';
 typedef _Cell = ({int row, int column});
 
 class MapLocationCache {
-  MapLocationCache({
-    required DateTime Function() now,
-    required Future<List<LocationDto>> Function(String, LocationBounds) fetch,
-  }) : _now = now,
-       _fetch = fetch;
+  MapLocationCache({required this._now, required this._fetch});
 
   static const _lifetime = Duration(minutes: 15);
   final DateTime Function() _now;

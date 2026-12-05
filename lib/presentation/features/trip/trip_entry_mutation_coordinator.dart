@@ -28,7 +28,7 @@ final tripEntryMutationCoordinatorProvider =
             ref.read(refreshSelectedCalendarWidgetCacheProvider)(force: false),
         captureTripChange: () => ref.read(captureCalendarTripChangeProvider)(),
         onMapTripChanged: (groupId, tripId, trip) {
-          if (ref.exists(mapSessionProvider)) {
+          if (ref.read(mapSessionProvider.exists)) {
             ref
                 .read(mapSessionProvider)
                 .tripChanged(groupId, tripId, trip?.locations ?? const []);
@@ -70,8 +70,8 @@ class TripEntryMutationCoordinator {
     required this._onTripEntriesChanged,
     required this._refreshWidget,
     required this._captureTripChange,
-    required void Function(String, String, TripEntryDto?) onMapTripChanged,
-  }) : _onMapTripChanged = onMapTripChanged;
+    required this._onMapTripChanged,
+  });
 
   final Future<String> Function(TripEntryDto) _createTripEntry;
   final Future<void> Function(TripEntryDto) _updateTripEntry;

@@ -295,8 +295,9 @@ class GoogleMapView extends HookWidget {
             : () {
                 cameraMoving.value = false;
                 final controller = mapController.value;
-                if (controller != null)
+                if (controller != null) {
                   unawaited(reportVisibleRegion(controller));
+                }
               },
         onCameraMove: (position) {
           cameraPosition.value = position;
