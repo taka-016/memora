@@ -117,9 +117,10 @@ void main() {
     Future<void> showViewport(
       WidgetTester tester, {
       CameraPosition? position,
+      MockGoogleMapController? mapController,
     }) async {
       final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
-      final controller = MockGoogleMapController();
+      final controller = mapController ?? MockGoogleMapController();
       when(controller.getVisibleRegion()).thenAnswer(
         (_) async => LatLngBounds(
           southwest: const LatLng(20, 125),
@@ -338,6 +339,59 @@ void main() {
 
       expect(find.text('大阪駅2回目'), findsNothing);
       expect(find.text('首里城'), findsOneWidget);
+    });
+
+    testWidgets('回転した地図で次のピンを開くときは画面外の訪問場所を飛ばす', (tester) async {
+      const first = LocationDto(
+        id: 'visible-1',
+        tripId: 'trip1',
+        groupId: 'group1',
+        latitude: 26.21,
+        longitude: 127.71,
+        name: '最初の訪問場所',
+      );
+      final outside = first.copyWith(
+        id: 'outside',
+        latitude: 26.22,
+        longitude: 127.72,
+        name: '画面外の訪問場所',
+      );
+      final last = first.copyWith(
+        id: 'visible-2',
+        latitude: 26.23,
+        longitude: 127.73,
+        name: '次の訪問場所',
+      );
+      when(mockGetLocationsInBoundsUsecase.execute('group1', any))
+          .thenAnswer((_) async => [first, outside, last]);
+      final controller = MockGoogleMapController();
+      when(controller.getScreenCoordinate(const LatLng(26.21, 127.71)))
+          .thenAnswer((_) async => const ScreenCoordinate(x: 100, y: 180));
+      when(controller.getScreenCoordinate(const LatLng(26.22, 127.72)))
+          .thenAnswer((_) async => const ScreenCoordinate(x: -10, y: 180));
+      when(controller.getScreenCoordinate(const LatLng(26.23, 127.73)))
+          .thenAnswer((_) async => const ScreenCoordinate(x: 120, y: 180));
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      await showViewport(
+        tester,
+        mapController: controller,
+        position: const CameraPosition(
+          target: LatLng(26.22, 127.72),
+          bearing: 45,
+        ),
+      );
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.markers
+          .singleWhere((item) => item.markerId.value == first.id)
+          .onTap
+          ?.call();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('location_detail_next_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('次の訪問場所'), findsOneWidget);
+      expect(find.text('画面外の訪問場所'), findsNothing);
     });
 
     testWidgets('選択したピンと同一座標のlocationsに紐づく旅行だけを一覧表示する', (tester) async {
