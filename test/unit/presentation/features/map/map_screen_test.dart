@@ -394,6 +394,34 @@ void main() {
       expect(find.text('画面外の訪問場所'), findsNothing);
     });
 
+    testWidgets('回転した地図で訪問場所が画面外にしかなければ空の案内を表示する', (tester) async {
+      const outside = LocationDto(
+        id: 'outside',
+        tripId: 'trip1',
+        groupId: 'group1',
+        latitude: 26.22,
+        longitude: 127.72,
+      );
+      when(mockGetLocationsInBoundsUsecase.execute('group1', any))
+          .thenAnswer((_) async => [outside]);
+      final controller = MockGoogleMapController();
+      when(controller.getScreenCoordinate(const LatLng(26.22, 127.72)))
+          .thenAnswer((_) async => const ScreenCoordinate(x: -10, y: 180));
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      await showViewport(
+        tester,
+        mapController: controller,
+        position: const CameraPosition(
+          target: LatLng(26.3, 127.7),
+          bearing: 45,
+        ),
+      );
+
+      expect(find.text('この表示範囲には訪問場所がありません'), findsOneWidget);
+      expect(tester.widget<GoogleMap>(find.byType(GoogleMap)).markers, isEmpty);
+    });
+
     testWidgets('選択したピンと同一座標のlocationsに紐づく旅行だけを一覧表示する', (tester) async {
       const group = GroupDto(
         id: 'group1',

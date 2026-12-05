@@ -239,6 +239,52 @@ void main() {
       );
     });
 
+    testWidgets('前回表示位置を復元した直後に北向きへ戻せる', (tester) async {
+      final controller = MockGoogleMapController();
+      when(controller.animateCamera(any)).thenAnswer((_) async {});
+      when(controller.getVisibleRegion()).thenAnswer(
+        (_) async => LatLngBounds(
+          southwest: const LatLng(33, 134),
+          northeast: const LatLng(35, 136),
+        ),
+      );
+      await tester.pumpWidget(
+        _createApp(
+          LocationMapView(
+            locations: const [],
+            viewport: MapViewport(
+              initialCamera: const MapCamera(
+                target: Coordinate(latitude: 34, longitude: 135),
+                zoom: 12,
+                bearing: 90,
+                tilt: 30,
+              ),
+              boundsRetry: 0,
+              onCameraMoveStarted: () {},
+              onVisibleRegionChanged: (_, _) {},
+              onVisibleRegionError: () {},
+            ),
+          ),
+        ),
+      );
+      tester.widget<GoogleMap>(find.byType(GoogleMap)).onMapCreated!(
+        controller,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('北向きに戻す'));
+      await tester.pump();
+      final update =
+          verify(controller.animateCamera(captureAny)).captured.single
+              as CameraUpdate;
+      expect(
+        update.toJson(),
+        CameraUpdate.newCameraPosition(
+          const CameraPosition(target: LatLng(34, 135), zoom: 12, tilt: 30),
+        ).toJson(),
+      );
+    });
+
     for (final height in [280.0, 200.0]) {
       testWidgets('高さ${height.toInt()}の地図でもコンパスと検索欄と上部ツールバーが重ならず操作できる', (
         tester,
