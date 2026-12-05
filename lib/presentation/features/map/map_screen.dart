@@ -70,8 +70,9 @@ class MapScreen extends HookConsumerWidget {
     }
 
     void handleGroupDataRetry() {
-      if (!isMapOperationInProgressRef.value)
+      if (!isMapOperationInProgressRef.value) {
         unawaited(notifier.retryGroupData());
+      }
     }
 
     if (selectedGroup == null) {
