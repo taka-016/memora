@@ -153,6 +153,35 @@ void main() {
     expect(container.read(provider).trips, [trip]);
   });
 
+  test('旅行保存時に地図を動かしても開いているピンの名前と旅行概要が更新される', () async {
+    when(locations.execute('g', eastCell))
+        .thenAnswer((_) async => [eastLocation]);
+    when(summaries.execute('g', {'trip'})).thenAnswer((_) async => [trip]);
+    await notifier.showViewport('g', eastCamera, east);
+    await notifier.selectPin('g', eastLocation);
+
+    final pending = Completer<List<LocationDto>>();
+    final renamed = eastLocation.copyWith(name: '更新後の訪問場所');
+    final updated = trip.copyWith(name: '更新後の旅行', locations: [renamed]);
+    when(locations.execute('g', eastCell)).thenAnswer((_) => pending.future);
+    when(summaries.execute('g', {'trip'})).thenAnswer((_) async => [updated]);
+    await container
+        .read(tripEntryMutationCoordinatorProvider)
+        .refreshAfterMutation(
+          tripId: trip.id,
+          trip: updated,
+          applyTripChange: (_, _, {groupId}) async {},
+        );
+    notifier.cameraMoving('g');
+    final moved = notifier.showViewport('g', eastCamera, east);
+    pending.complete([renamed]);
+    await moved;
+
+    final state = container.read(provider);
+    expect(state.selectedPin?.name, '更新後の訪問場所');
+    expect(state.trips.single.name, '更新後の旅行');
+  });
+
   test('旅行削除の通知で表示範囲の訪問場所を再取得しピンを閉じる', () async {
     when(locations.execute('g', eastCell))
         .thenAnswer((_) async => [eastLocation]);

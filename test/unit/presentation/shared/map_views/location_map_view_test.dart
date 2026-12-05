@@ -11,6 +11,8 @@ import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/usecases/location/get_current_location_usecase.dart';
 import 'package:memora/application/usecases/location/search_locations_usecase.dart';
 import 'package:memora/core/models/coordinate.dart';
+import 'package:memora/presentation/notifiers/map/coordinate_notifier.dart';
+import 'package:memora/presentation/notifiers/map/coordinate_state.dart';
 import 'package:memora/presentation/shared/map_views/location_map_view.dart';
 import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/presentation/shared/sheets/location_detail_bottom_sheet.dart';
@@ -42,10 +44,15 @@ Widget _createApp(
   Widget child, {
   SearchLocationsUsecase? searchUsecase,
   GetCurrentLocationUsecase? currentLocationUsecase,
+  Coordinate? previousCoordinate,
   ThemeData? theme,
 }) {
   return ProviderScope(
     overrides: [
+      if (previousCoordinate != null)
+        coordinateProvider.overrideWith(
+          () => _PreviouslyLocated(previousCoordinate),
+        ),
       getCurrentLocationUsecaseProvider.overrideWithValue(
         currentLocationUsecase ?? _mockGetCurrentLocationUsecase(),
       ),
@@ -60,9 +67,19 @@ Widget _createApp(
   );
 }
 
+class _PreviouslyLocated extends CoordinateNotifier {
+  _PreviouslyLocated(this.coordinate);
+
+  final Coordinate coordinate;
+
+  @override
+  CoordinateState build() =>
+      CoordinateState(coordinate: coordinate, lastUpdated: DateTime.utc(2020));
+}
+
 void main() {
   group('LocationMapView', () {
-    testWidgets('グループの前回表示位置がなければ許可済みの現在地で開く', (tester) async {
+    testWidgets('前回表示位置がなければ過去の測位結果ではなく今の現在地で開く', (tester) async {
       final location = MockGetCurrentLocationUsecase();
       when(location.execute(interactive: false)).thenAnswer(
         (_) async => const Coordinate(latitude: 34.7, longitude: 135.5),
@@ -80,6 +97,10 @@ void main() {
             ),
           ),
           currentLocationUsecase: location,
+          previousCoordinate: const Coordinate(
+            latitude: 35.6,
+            longitude: 139.7,
+          ),
         ),
       );
       await tester.pumpAndSettle();
