@@ -11,6 +11,7 @@ fi
 cp "$key_path" /root/.ssh/authorized_keys
 chmod 600 /root/.ssh/authorized_keys
 ssh-keygen -A
+bash /usr/local/bin/setup-pi-subagents /usr/local/share/memora/pi "${PI_CODING_AGENT_DIR:-/root/.pi/agent}"
 python3 - <<'ENVIRONMENT'
 import os
 import re

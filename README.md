@@ -74,6 +74,8 @@ cd /workspaces/memora
 2. Pi の画面で `/login` を入力し、プロバイダーを選んで認証します。ブラウザー認証のコールバックがコンテナに届かない場合は、Pi の案内に従ってリダイレクト先の URL または認証コードを貼り付けます。
 3. Pi の設定は `/settings` または `~/.pi/agent/settings.json` で変更できます。
 
+開発コンテナでは、Pi のサブエージェント `reviewer`（独立レビュー）と `scout`（調査）が初回から使えます。既存の定義は上書きしません。
+
 Pi のログイン情報・設定・セッションが入る `~/.pi` は、Codex CLI の `~/.codex`、OpenCode の `~/.config/opencode` と `~/.local/share/opencode` とは別の名前付きボリュームに保存されます。コンテナを再作成しても引き継がれます。`docker compose down -v` はこれらのボリュームも削除するため、データを残す場合は `just dev-stop` で停止してください。
 
 - [Pi のログイン手順](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md#authenticate-interactively)
