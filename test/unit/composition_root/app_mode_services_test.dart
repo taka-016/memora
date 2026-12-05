@@ -101,6 +101,7 @@ void main() {
       authServiceProvider,
       memberInvitationRepositoryProvider,
       locationQueryServiceProvider,
+      tripSummaryQueryServiceProvider,
       memberInvitationQueryServiceProvider,
     ]) {
       expect(
@@ -126,7 +127,6 @@ void main() {
       groupQueryServiceProvider,
       groupEventQueryServiceProvider,
       tripEntryQueryServiceProvider,
-      mapTripEntryQueryServiceProvider,
       itineraryItemQueryServiceProvider,
       taskQueryServiceProvider,
       memberQueryServiceProvider,

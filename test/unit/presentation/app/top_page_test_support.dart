@@ -273,7 +273,7 @@ class TopPageTestContext {
     ).thenAnswer((_) async => []);
     when(mockMemberInvitationQueryService.getByInvitationCode(any))
         .thenAnswer((_) async => null);
-    when(mockLocationQueryService.getLocationsByGroupId(any))
+    when(mockLocationQueryService.getLocationsInBounds(any, any))
         .thenAnswer((_) async => []);
     when(mockMemberInvitationQueryService.getByInviteeId(any))
         .thenAnswer((_) async => null);
@@ -500,9 +500,6 @@ class TopPageTestContext {
         mockDvcPointUsageRepository,
       ),
       tripEntryQueryServiceProvider.overrideWithValue(
-        mockTripEntryQueryService,
-      ),
-      mapTripEntryQueryServiceProvider.overrideWithValue(
         mockTripEntryQueryService,
       ),
       locationQueryServiceProvider.overrideWithValue(mockLocationQueryService),
