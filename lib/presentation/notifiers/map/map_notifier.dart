@@ -234,7 +234,7 @@ class MapNotifier extends _$MapNotifier {
     state = state.copyWith(
       selectedPin: pin,
       trips: preserve ? state.trips : const [],
-      tripsStatus: preserve ? MapLoadStatus.success : MapLoadStatus.loading,
+      tripsStatus: MapLoadStatus.loading,
     );
     try {
       final trips = await _session.loadSummaries(groupId, tripIds);

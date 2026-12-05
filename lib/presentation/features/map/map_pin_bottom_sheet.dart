@@ -59,7 +59,7 @@ class MapPinBottomSheet extends StatelessWidget {
   }
 
   Widget _buildTripList() {
-    if (tripsStatus == MapLoadStatus.loading) {
+    if (tripsStatus == MapLoadStatus.loading && trips.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
     if (tripsStatus == MapLoadStatus.error) {
