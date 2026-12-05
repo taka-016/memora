@@ -17,12 +17,17 @@ void main() {
   File file(Directory directory, String path) =>
       File('${directory.path}/$path');
 
-  Future<void> runSetup() async {
-    final result = await Process.run('bash', [
-      'docker/setup_pi_subagents.sh',
-      defaults.path,
-      agent.path,
-    ]);
+  Future<void> runSetup({String? destination}) async {
+    final result = await Process.run(
+      'bash',
+      [
+        '${Directory.current.path}/docker/setup_pi_subagents.sh',
+        defaults.path,
+        destination ?? agent.path,
+      ],
+      workingDirectory: workspace.path,
+      environment: {'HOME': workspace.path},
+    );
     expect(result.exitCode, 0, reason: '${result.stderr}');
   }
 
@@ -44,6 +49,13 @@ void main() {
     for (final entry in files.entries) {
       expect(file(agent, entry.key).readAsStringSync(), entry.value);
     }
+  });
+
+  test('ホーム相対のPi設定先を展開して配置する', () async {
+    await runSetup(destination: '~/agent');
+
+    expect(file(agent, 'agents/reviewer.md').readAsStringSync(), '独立レビュー');
+    expect(Directory('${workspace.path}/~').existsSync(), isFalse);
   });
 
   test('リンクされたエージェント定義のディレクトリにも配置する', () async {
