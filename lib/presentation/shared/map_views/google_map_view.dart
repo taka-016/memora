@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -51,10 +52,12 @@ class GoogleMapView extends HookWidget {
   Widget build(BuildContext context) {
     const fallbackPosition = LatLng(35.681236, 139.767125); // 東京駅
 
+    final mapKey = useMemoized(GlobalKey.new);
     final mapController = useState<GoogleMapController?>(null);
     final cameraPosition = useRef<CameraPosition?>(null);
+    final settledCameraPosition = useState<CameraPosition?>(null);
     final visibleRegionRequest = useRef(0);
-    final cameraMoving = useRef(false);
+    final cameraMoving = useState(false);
     final compassBearing = useValueNotifier(
       viewport?.initialCamera?.bearing ?? 0.0,
     );
@@ -104,6 +107,44 @@ class GoogleMapView extends HookWidget {
               tilt: saved.tilt,
             );
     });
+
+    final distinctLocations = useMemoized(
+      () => _uniqueLocationsByCoordinate(locations),
+      [locations],
+    );
+    final settled = settledCameraPosition.value ?? initialPosition;
+    final needsProjection =
+        viewport != null && (settled.bearing % 360 != 0 || settled.tilt != 0);
+    final controller = mapController.value;
+    final filterNavigation =
+        needsProjection &&
+        selectedLocationState.value != null &&
+        !cameraMoving.value &&
+        controller != null;
+    final projectedLocations = useFuture(
+      useMemoized(() async {
+        if (!filterNavigation) return const <LocationDto>[];
+        await WidgetsBinding.instance.endOfFrame;
+        if (!context.mounted) return const <LocationDto>[];
+        final mapBox = mapKey.currentContext?.findRenderObject();
+        if (mapBox is! RenderBox || !mapBox.hasSize)
+          return const <LocationDto>[];
+        final scale = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            ? View.of(context).devicePixelRatio
+            : 1.0;
+        return _locationsOnScreen(
+          controller,
+          mapBox.size * scale,
+          distinctLocations,
+        );
+      }, [filterNavigation, controller, distinctLocations, settled]),
+      preserveState: false,
+    );
+    final navigationLocations = cameraMoving.value
+        ? const <LocationDto>[]
+        : needsProjection
+        ? projectedLocations.data ?? const <LocationDto>[]
+        : distinctLocations;
 
     Future<void> reportVisibleRegion(GoogleMapController controller) async {
       final listener = viewport;
@@ -201,7 +242,6 @@ class GoogleMapView extends HookWidget {
 
     void moveSelectedLocationBy(int offset) {
       final current = selectedLocationState.value;
-      final navigationLocations = _uniqueLocationsByCoordinate(locations);
       if (current == null || navigationLocations.length < 2) {
         return;
       }
@@ -256,7 +296,7 @@ class GoogleMapView extends HookWidget {
     }, [selectedLocation]);
 
     Set<Marker> buildLocations() {
-      return _uniqueLocationsByCoordinate(locations)
+      return distinctLocations
           .map(
             (location) => Marker(
               markerId: MarkerId(location.id),
@@ -273,6 +313,7 @@ class GoogleMapView extends HookWidget {
 
     Widget buildGoogleMap() {
       return GoogleMap(
+        key: mapKey,
         style: Theme.of(context).brightness == Brightness.dark
             ? _darkMapStyle
             : null,
@@ -294,6 +335,8 @@ class GoogleMapView extends HookWidget {
             ? null
             : () {
                 cameraMoving.value = false;
+                settledCameraPosition.value =
+                    cameraPosition.value ?? initialPosition;
                 final controller = mapController.value;
                 if (controller != null) {
                   unawaited(reportVisibleRegion(controller));
@@ -413,7 +456,6 @@ class GoogleMapView extends HookWidget {
         return const SizedBox.shrink();
       }
 
-      final navigationLocations = _uniqueLocationsByCoordinate(locations);
       final hasMultipleNavigationTargets =
           navigationLocations.length >= 2 &&
           navigationLocations.any(
@@ -504,6 +546,27 @@ List<LocationDto> _uniqueLocationsByCoordinate(List<LocationDto> locations) {
   }
 
   return uniqueLocations;
+}
+
+Future<List<LocationDto>> _locationsOnScreen(
+  GoogleMapController controller,
+  Size size,
+  List<LocationDto> locations,
+) async {
+  final points = await Future.wait([
+    for (final location in locations)
+      controller.getScreenCoordinate(
+        LatLng(location.latitude, location.longitude),
+      ),
+  ]);
+  return [
+    for (var index = 0; index < points.length; index++)
+      if (points[index].x >= 0 &&
+          points[index].x < size.width &&
+          points[index].y >= 0 &&
+          points[index].y < size.height)
+        locations[index],
+  ];
 }
 
 bool _hasSameCoordinate(LocationDto left, LocationDto right) {
