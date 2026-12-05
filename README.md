@@ -79,6 +79,8 @@ Pi のログイン情報・設定・セッションが入る `~/.pi` は、Codex
 - [Pi のログイン手順](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md#authenticate-interactively)
 - [OpenCode のログイン手順](https://opencode.ai/docs/cli/providers/)（`/connect` で認証、`/models` でモデル選択）
 
+リポジトリ共通のスキルは [`.agents/skills/`](./.agents/skills/) だけで管理します。リポジトリ内で起動すると、[Codex CLI](https://developers.openai.com/codex/skills)・[OpenCode](https://opencode.ai/docs/skills/)・[Pi](https://docs.pi.dev/latest/skills) が追加設定なしで検出します。プロジェクトの信頼を求められた場合は、内容を確認してから許可してください。
+
 ### アプリの初期設定
 
 開発コンテナのリポジトリルートで実施します。
