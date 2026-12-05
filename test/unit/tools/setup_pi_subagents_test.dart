@@ -1,0 +1,70 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late Directory workspace;
+  late Directory defaults;
+  late Directory agent;
+
+  const files = {
+    'extensions/subagent/index.ts': '拡張の入口',
+    'extensions/subagent/agents.ts': 'エージェントの読み込み',
+    'agents/reviewer.md': '独立レビュー',
+    'agents/scout.md': '調査',
+  };
+
+  File file(Directory directory, String path) =>
+      File('${directory.path}/$path');
+
+  Future<void> runSetup() async {
+    final result = await Process.run('bash', [
+      'docker/setup_pi_subagents.sh',
+      defaults.path,
+      agent.path,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+  }
+
+  setUp(() {
+    workspace = Directory.systemTemp.createTempSync('memora pi ');
+    addTearDown(() => workspace.deleteSync(recursive: true));
+    defaults = Directory('${workspace.path}/defaults');
+    agent = Directory('${workspace.path}/agent');
+    for (final entry in files.entries) {
+      file(defaults, entry.key)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(entry.value);
+    }
+  });
+
+  test('空の設定先にサブエージェントの初期ファイルを配置する', () async {
+    await runSetup();
+
+    for (final entry in files.entries) {
+      expect(file(agent, entry.key).readAsStringSync(), entry.value);
+    }
+  });
+
+  test('既存の定義とリンクを維持し不足分だけを配置する', () async {
+    final reviewer = file(agent, 'agents/reviewer.md')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('個人の定義');
+    final extension = file(agent, 'extensions/subagent/index.ts');
+    extension.parent.createSync(recursive: true);
+    final link = Link(extension.path)
+      ..createSync(file(defaults, files.keys.first).path);
+    final originalTarget = link.targetSync();
+
+    await runSetup();
+    await runSetup();
+
+    expect(reviewer.readAsStringSync(), '個人の定義');
+    expect(link.targetSync(), originalTarget);
+    expect(file(agent, 'agents/scout.md').readAsStringSync(), '調査');
+    expect(
+      file(agent, 'extensions/subagent/agents.ts').readAsStringSync(),
+      'エージェントの読み込み',
+    );
+  });
+}
