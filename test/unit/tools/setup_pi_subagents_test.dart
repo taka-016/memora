@@ -58,6 +58,39 @@ void main() {
     expect(Directory('${workspace.path}/~').existsSync(), isFalse);
   });
 
+  test('Piのパッケージが設定済みなら初期ファイルを配置しない', () async {
+    file(agent, 'settings.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{"packages":["npm:pi-subagent"]}');
+
+    await runSetup();
+
+    expect(Directory('${agent.path}/extensions').existsSync(), isFalse);
+    expect(Directory('${agent.path}/agents').existsSync(), isFalse);
+  });
+
+  test('別ファイル名で保存された既存のエージェント定義を優先する', () async {
+    final custom = file(agent, 'agents/custom.md')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('---\nname: reviewer\n---\n個人の定義');
+
+    await runSetup();
+
+    expect(custom.existsSync(), isTrue);
+    expect(file(agent, 'agents/reviewer.md').existsSync(), isFalse);
+  });
+
+  test('ホーム相対のパスに親参照があってもPiと同じ場所に配置する', () async {
+    final target = Directory('${workspace.path}/other/child')
+      ..createSync(recursive: true);
+    Link('${workspace.path}/current').createSync(target.path);
+
+    await runSetup(destination: '~/current/../agent');
+
+    expect(file(agent, 'agents/reviewer.md').readAsStringSync(), '独立レビュー');
+    expect(Directory('${workspace.path}/other/agent').existsSync(), isFalse);
+  });
+
   test('起動ディレクトリに依存する設定先には配置しない', () async {
     await runSetup(destination: 'agent', expectedExitCode: 1);
 
@@ -94,7 +127,7 @@ void main() {
     expect(file(definitions, 'reviewer.md').readAsStringSync(), '独立レビュー');
   });
 
-  test('既存の定義とリンクを維持し不足分だけを配置する', () async {
+  test('既存のエージェント定義を維持し拡張の不足分だけを配置する', () async {
     final reviewer = file(agent, 'agents/reviewer.md')
       ..createSync(recursive: true)
       ..writeAsStringSync('個人の定義');
@@ -109,7 +142,7 @@ void main() {
 
     expect(reviewer.readAsStringSync(), '個人の定義');
     expect(link.targetSync(), originalTarget);
-    expect(file(agent, 'agents/scout.md').readAsStringSync(), '調査');
+    expect(file(agent, 'agents/scout.md').existsSync(), isFalse);
     expect(
       file(agent, 'extensions/subagent/agents.ts').readAsStringSync(),
       'エージェントの読み込み',
