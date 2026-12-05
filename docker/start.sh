@@ -11,7 +11,9 @@ fi
 cp "$key_path" /root/.ssh/authorized_keys
 chmod 600 /root/.ssh/authorized_keys
 ssh-keygen -A
-bash /usr/local/bin/setup-pi-subagents /usr/local/share/memora/pi "${PI_CODING_AGENT_DIR:-/root/.pi/agent}"
+if ! bash /usr/local/bin/setup-pi-subagents /usr/local/share/memora/pi "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"; then
+  printf '%s\n' 'Piのサブエージェントを初期配置できませんでした。Piの設定先を確認してください。' >&2
+fi
 python3 - <<'ENVIRONMENT'
 import os
 import re
