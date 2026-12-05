@@ -10,9 +10,11 @@ import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
 import 'package:memora/application/usecases/trip/get_locations_in_bounds_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_summaries_usecase.dart';
+import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:memora/core/models/coordinate.dart';
+import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
 import 'package:memora/presentation/notifiers/map/map_notifier.dart';
 import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
@@ -35,6 +37,16 @@ class _SignedInMember extends CurrentMemberNotifier {
     state = const CurrentMemberState.loading();
     state = CurrentMemberState.loaded(member);
   }
+}
+
+class _MapClock implements AppClock {
+  var time = DateTime.utc(2026);
+
+  @override
+  Future<void> sync() async {}
+
+  @override
+  DateTime now() => time;
 }
 
 @GenerateMocks([
@@ -92,17 +104,20 @@ void main() {
   late MapNotifier notifier;
   late ProviderSubscription<MapState> mapSubscription;
   late _SignedInMember signedInMember;
+  late _MapClock clock;
 
   setUp(() async {
     groups = MockGetGroupsWithMembersUsecase();
     locations = MockGetLocationsInBoundsUsecase();
     summaries = MockGetTripSummariesUsecase();
     signedInMember = _SignedInMember(currentMember);
+    clock = _MapClock();
     when(groups.execute(currentMember)).thenAnswer((_) async => [firstGroup]);
     when(locations.execute(any, any)).thenAnswer((_) async => []);
     when(summaries.execute(any, any)).thenAnswer((_) async => []);
     container = ProviderContainer(
       overrides: [
+        appClockProvider.overrideWithValue(clock),
         currentMemberNotifierProvider.overrideWith(() => signedInMember),
         getGroupsWithMembersUsecaseProvider.overrideWithValue(groups),
         getLocationsInBoundsUsecaseProvider.overrideWithValue(locations),
@@ -210,6 +225,39 @@ void main() {
     final state = container.read(provider);
     expect(state.selectedPin?.name, '更新後の訪問場所');
     expect(state.trips.single.name, '更新後の旅行');
+  });
+
+  test('期限切れの旅行概要を再取得中に範囲を表示し直しても問い合わせを重ねない', () async {
+    when(locations.execute('g', eastCell))
+        .thenAnswer((_) async => [eastLocation]);
+    when(summaries.execute('g', {'trip'})).thenAnswer((_) async => [trip]);
+    await notifier.showViewport('g', eastCamera, east);
+    await notifier.selectPin('g', eastLocation);
+    clock.time = clock.time.add(const Duration(minutes: 16));
+
+    final started = Completer<void>();
+    final pending = Completer<List<TripEntryDto>>();
+    when(summaries.execute('g', {'trip'})).thenAnswer((_) {
+      if (!started.isCompleted) started.complete();
+      return pending.future;
+    });
+    final expired = notifier.showViewport('g', eastCamera, east);
+    await started.future;
+    final visible = Completer<void>();
+    final subscription = container.listen(provider, (_, state) {
+      if (state.locationsStatus == MapLoadStatus.success &&
+          !visible.isCompleted)
+        visible.complete();
+    });
+    addTearDown(subscription.close);
+    final repeated = notifier.showViewport('g', eastCamera, east);
+    await visible.future;
+    final updated = trip.copyWith(name: '他端末で更新した旅行');
+    pending.complete([updated]);
+    await Future.wait([expired, repeated]);
+
+    expect(container.read(provider).trips, [updated]);
+    verify(summaries.execute('g', {'trip'})).called(2);
   });
 
   test('旅行削除の通知で表示範囲の訪問場所を再取得しピンを閉じる', () async {
