@@ -25,6 +25,7 @@ class MapNotifier extends _$MapNotifier {
   var _pinRequest = 0;
   var _groupsRequest = 0;
   Set<String> _pinTripIds = {};
+  var _pinNeedsRefresh = false;
 
   @override
   MapState build(MemberDto currentMember) {
@@ -36,6 +37,7 @@ class MapNotifier extends _$MapNotifier {
       _groupsRequest++;
       _bounds = null;
       _pinTripIds = {};
+      _pinNeedsRefresh = false;
       _moving = false;
       unawaited(subscription.cancel());
     });
@@ -70,6 +72,7 @@ class MapNotifier extends _$MapNotifier {
     _locationRequest++;
     _pinRequest++;
     _pinTripIds = {};
+    _pinNeedsRefresh = false;
     state = MapState(
       groups: state.groups,
       groupsStatus: state.groupsStatus,
@@ -108,6 +111,7 @@ class MapNotifier extends _$MapNotifier {
     final groupId = state.selectedGroup?.id;
     if (groupId == null || state.isGroupDataLoading || _moving) return;
     _session.clearSummaries(groupId);
+    _invalidateOpenPin();
     final bounds = _bounds;
     if (bounds == null) {
       state = state.copyWith(boundsRetry: state.boundsRetry + 1);
@@ -120,7 +124,6 @@ class MapNotifier extends _$MapNotifier {
     String groupId,
     LocationBounds bounds, {
     bool force = false,
-    String? changedTripId,
   }) async {
     final request = ++_locationRequest;
     final visible = state.locations
@@ -148,20 +151,34 @@ class MapNotifier extends _$MapNotifier {
         locations: List.unmodifiable(locations),
         locationsStatus: MapLoadStatus.success,
       );
-      final selected = state.selectedPin;
-      if (selected == null) return;
-      final tripIds = _tripsAt(selected);
-      if (tripIds.isEmpty) {
-        closePin(groupId);
-      } else if (force ||
-          tripIds.contains(changedTripId) ||
-          !setEquals(_pinTripIds, tripIds)) {
-        await _loadPinTrips(groupId, selected, tripIds);
-      }
+      await _refreshOpenPin(groupId);
     } catch (error, stack) {
       if (!_isCurrentGroup(groupId) || request != _locationRequest) return;
       logger.e('訪問場所の取得に失敗しました', error: error, stackTrace: stack);
       state = state.copyWith(locationsStatus: MapLoadStatus.error);
+      if (_pinNeedsRefresh) await _refreshOpenPin(groupId);
+    }
+  }
+
+  Future<void> _refreshOpenPin(String groupId) async {
+    final previous = state.selectedPin;
+    if (previous == null) return;
+    final matchingLocations = _locationsAt(previous);
+    final current = matchingLocations.firstOrNull;
+    if (current == null) {
+      closePin(groupId);
+      return;
+    }
+    final tripIds = matchingLocations
+        .map((location) => location.tripId)
+        .toSet();
+    final sameTrips = setEquals(_pinTripIds, tripIds);
+    if (!_pinNeedsRefresh &&
+        sameTrips &&
+        state.tripsStatus == MapLoadStatus.loading) {
+      state = state.copyWith(selectedPin: current);
+    } else {
+      await _loadPinTrips(groupId, current, tripIds, preserveTrips: sameTrips);
     }
   }
 
@@ -176,6 +193,7 @@ class MapNotifier extends _$MapNotifier {
     if (!_isCurrentGroup(groupId)) return;
     _pinRequest++;
     _pinTripIds = {};
+    _pinNeedsRefresh = false;
     state = state.copyWith(
       clearPin: true,
       trips: const [],
@@ -193,24 +211,30 @@ class MapNotifier extends _$MapNotifier {
     }
   }
 
-  Set<String> _tripsAt(LocationDto pin) => {
-    for (final location in state.locations)
-      if (location.latitude == pin.latitude &&
-          location.longitude == pin.longitude)
-        location.tripId,
-  };
+  Iterable<LocationDto> _locationsAt(LocationDto pin) => state.locations.where(
+    (location) =>
+        location.latitude == pin.latitude &&
+        location.longitude == pin.longitude,
+  );
+
+  Set<String> _tripsAt(LocationDto pin) =>
+      _locationsAt(pin).map((location) => location.tripId).toSet();
 
   Future<void> _loadPinTrips(
     String groupId,
     LocationDto pin,
-    Set<String> tripIds,
-  ) async {
+    Set<String> tripIds, {
+    bool preserveTrips = false,
+  }) async {
     final request = ++_pinRequest;
     _pinTripIds = tripIds;
+    _pinNeedsRefresh = false;
+    final preserve =
+        preserveTrips && state.tripsStatus == MapLoadStatus.success;
     state = state.copyWith(
       selectedPin: pin,
-      trips: const [],
-      tripsStatus: MapLoadStatus.loading,
+      trips: preserve ? state.trips : const [],
+      tripsStatus: preserve ? MapLoadStatus.success : MapLoadStatus.loading,
     );
     try {
       final trips = await _session.loadSummaries(groupId, tripIds);
@@ -229,18 +253,20 @@ class MapNotifier extends _$MapNotifier {
   void _onTripChanged(MapTripChange change) {
     if (!_isCurrentGroup(change.groupId)) return;
     final bounds = _bounds;
-    final selected = state.selectedPin;
-    final pinChanged = selected != null && _pinTripIds.contains(change.tripId);
-    if (!_moving &&
-        bounds != null &&
-        change.locations.overlaps(change.groupId, bounds)) {
-      if (pinChanged) _pinRequest++;
-      unawaited(
-        _loadLocations(change.groupId, bounds, changedTripId: change.tripId),
-      );
+    final pinChanged = _pinTripIds.contains(change.tripId);
+    if (pinChanged) _invalidateOpenPin();
+    if (_moving) return;
+    if (bounds != null && change.locations.overlaps(change.groupId, bounds)) {
+      unawaited(_loadLocations(change.groupId, bounds));
     } else if (pinChanged) {
-      unawaited(_loadPinTrips(change.groupId, selected, _pinTripIds));
+      unawaited(_refreshOpenPin(change.groupId));
     }
+  }
+
+  void _invalidateOpenPin() {
+    if (state.selectedPin == null) return;
+    _pinRequest++;
+    _pinNeedsRefresh = true;
   }
 
   bool _isCurrentGroup(String groupId) =>

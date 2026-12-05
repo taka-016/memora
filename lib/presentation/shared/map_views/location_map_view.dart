@@ -75,8 +75,6 @@ class LocationMapView extends HookConsumerWidget {
     final initialLocation = useFuture(
       useMemoized(() async {
         if (!needsInitialLocation) return null;
-        final known = ref.read(coordinateProvider).coordinate;
-        if (known != null) return known;
         try {
           return await ref
               .read(getCurrentLocationUsecaseProvider)
@@ -102,8 +100,9 @@ class LocationMapView extends HookConsumerWidget {
       topLeadingOverlay: topLeadingOverlay,
       viewport: viewport,
       highlightSelectedLocation: highlightSelectedLocation,
-      currentCoordinate: () =>
-          initialLocation.data ?? ref.read(coordinateProvider).coordinate,
+      currentCoordinate: () => viewport == null
+          ? ref.read(coordinateProvider).coordinate
+          : initialLocation.data,
       getCurrentLocation: getCurrentLocation,
       searchBarBuilder: (onSelected) =>
           CustomSearchBar(hintText: '場所を検索', onCandidateSelected: onSelected),
