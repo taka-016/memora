@@ -229,8 +229,9 @@ void main() {
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       final initialPosition = googleMap.initialCameraPosition;
 
-      expect(initialPosition.target.latitude, 34.6937);
-      expect(initialPosition.target.longitude, 135.5023);
+      expect(initialPosition.target.latitude, 35.681236);
+      expect(initialPosition.target.longitude, 139.767125);
+      verifyNever(mockGetTripEntriesUsecase.executeByGroupId(any));
       expect(find.byType(LocationDetailBottomSheet), findsNothing);
       expect(find.text('大阪駅'), findsNothing);
       expect(find.text('首里城'), findsNothing);
