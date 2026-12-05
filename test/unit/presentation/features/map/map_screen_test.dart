@@ -422,6 +422,52 @@ void main() {
       expect(tester.widget<GoogleMap>(find.byType(GoogleMap)).markers, isEmpty);
     });
 
+    testWidgets('カメラを動かさずに地図を広げても新しく見える訪問場所を取得する', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(500, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const location = LocationDto(
+        id: 'outside-before-resize',
+        tripId: 'trip1',
+        groupId: 'group1',
+        latitude: 35.6,
+        longitude: 140.6,
+      );
+      when(mockGetLocationsInBoundsUsecase.execute('group1', any))
+          .thenAnswer((_) async => [location]);
+      final controller = MockGoogleMapController();
+      when(controller.getVisibleRegion()).thenAnswer(
+        (_) async => LatLngBounds(
+          southwest: const LatLng(35.5, 139.5),
+          northeast: const LatLng(35.8, 139.8),
+        ),
+      );
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      tester.widget<GoogleMap>(find.byType(GoogleMap)).onMapCreated!(
+        controller,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<GoogleMap>(find.byType(GoogleMap)).markers, isEmpty);
+
+      when(controller.getVisibleRegion()).thenAnswer(
+        (_) async => LatLngBounds(
+          southwest: const LatLng(35.5, 139.5),
+          northeast: const LatLng(35.8, 140.8),
+        ),
+      );
+      await tester.binding.setSurfaceSize(const Size(900, 700));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<GoogleMap>(find.byType(GoogleMap))
+            .markers
+            .single
+            .markerId
+            .value,
+        location.id,
+      );
+    });
+
     testWidgets('選択したピンと同一座標のlocationsに紐づく旅行だけを一覧表示する', (tester) async {
       const group = GroupDto(
         id: 'group1',
