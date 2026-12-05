@@ -70,7 +70,8 @@ class MapScreen extends HookConsumerWidget {
     }
 
     void handleGroupDataRetry() {
-      unawaited(runExclusiveMapOperation(notifier.retryGroupData));
+      if (!isMapOperationInProgressRef.value)
+        unawaited(notifier.retryGroupData());
     }
 
     if (selectedGroup == null) {
@@ -87,8 +88,9 @@ class MapScreen extends HookConsumerWidget {
       );
     }
 
-    Future<void> handleTripTapped(TripEntryDto trip) {
-      return runExclusiveMapOperation(() async {
+    Future<void> handleTripTapped(TripEntryDto trip) async {
+      if (ref.read(provider).isGroupDataLoading) return;
+      await runExclusiveMapOperation(() async {
         final TripEntryDto? currentTrip;
         try {
           currentTrip = await ref

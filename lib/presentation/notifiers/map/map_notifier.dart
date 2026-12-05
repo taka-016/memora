@@ -21,6 +21,7 @@ class MapNotifier extends _$MapNotifier {
   late MapSession _session;
   LocationBounds? _bounds;
   var _moving = false;
+  var _forceNextViewport = false;
   var _locationRequest = 0;
   var _pinRequest = 0;
   var _groupsRequest = 0;
@@ -40,6 +41,7 @@ class MapNotifier extends _$MapNotifier {
       _pinTripIds = {};
       _pinNeedsRefresh = false;
       _moving = false;
+      _forceNextViewport = false;
       unawaited(subscription.cancel());
     });
     Future.microtask(() {
@@ -70,6 +72,7 @@ class MapNotifier extends _$MapNotifier {
     if (!ref.mounted || state.selectedGroup?.id == group.id) return;
     _bounds = null;
     _moving = false;
+    _forceNextViewport = false;
     _locationRequest++;
     _pinRequest++;
     _pinTripIds = {};
@@ -97,7 +100,9 @@ class MapNotifier extends _$MapNotifier {
     _moving = false;
     _bounds = bounds;
     _session.cameras[groupId] = camera;
-    await _loadLocations(groupId, bounds);
+    final force = _forceNextViewport;
+    _forceNextViewport = false;
+    await _loadLocations(groupId, bounds, force: force);
   }
 
   void visibleRegionFailed(String groupId) {
@@ -115,6 +120,7 @@ class MapNotifier extends _$MapNotifier {
     _invalidateOpenPin();
     final bounds = _bounds;
     if (bounds == null) {
+      _forceNextViewport = true;
       state = state.copyWith(boundsRetry: state.boundsRetry + 1);
       return;
     }
