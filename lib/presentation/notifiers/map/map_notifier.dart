@@ -26,6 +26,7 @@ class MapNotifier extends _$MapNotifier {
   var _groupsRequest = 0;
   Set<String> _pinTripIds = {};
   var _pinNeedsRefresh = false;
+  var _pinRevision = 0;
 
   @override
   MapState build(MemberDto currentMember) {
@@ -175,6 +176,7 @@ class MapNotifier extends _$MapNotifier {
     final sameTrips = setEquals(_pinTripIds, tripIds);
     if (!_pinNeedsRefresh &&
         sameTrips &&
+        _pinRevision == _session.locations.revisionAt(groupId, current) &&
         state.tripsStatus == MapLoadStatus.loading) {
       state = state.copyWith(selectedPin: current);
     } else {
@@ -229,6 +231,7 @@ class MapNotifier extends _$MapNotifier {
     final request = ++_pinRequest;
     _pinTripIds = tripIds;
     _pinNeedsRefresh = false;
+    _pinRevision = _session.locations.revisionAt(groupId, pin);
     final preserve =
         preserveTrips && state.tripsStatus == MapLoadStatus.success;
     state = state.copyWith(
@@ -237,7 +240,11 @@ class MapNotifier extends _$MapNotifier {
       tripsStatus: MapLoadStatus.loading,
     );
     try {
-      final trips = await _session.loadSummaries(groupId, tripIds);
+      final trips = await _session.loadSummaries(
+        groupId,
+        tripIds,
+        minimumRevision: _pinRevision,
+      );
       if (!_isCurrentGroup(groupId) || request != _pinRequest) return;
       state = state.copyWith(
         trips: List.unmodifiable(trips),

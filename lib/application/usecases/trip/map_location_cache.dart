@@ -10,6 +10,13 @@ class MapLocationCache {
   final DateTime Function() _now;
   final Future<List<LocationDto>> Function(String, LocationBounds) _fetch;
   final _groups = <String, _GroupCache>{};
+  var _refreshRevision = 0;
+
+  int get refreshRevision => _refreshRevision;
+
+  int revisionAt(String groupId, LocationDto location) =>
+      _groups[groupId]?.loaded[_cellForLocation(location)]?.refreshRevision ??
+      0;
 
   Future<List<LocationDto>> load(
     String groupId,
@@ -21,7 +28,10 @@ class MapLocationCache {
     final now = _now();
     for (final cell in cells) {
       final cached = group.loaded[cell];
-      if (force || (cached != null && !now.isBefore(cached.expiresAt))) {
+      if (cached != null && !now.isBefore(cached.expiresAt)) {
+        group.expired.add(cell);
+        group.loaded.remove(cell);
+      } else if (force) {
         group.loaded.remove(cell);
       }
       if (force) group.pending.remove(cell);
@@ -110,7 +120,13 @@ class MapLocationCache {
             !locations.any(
               (location) => batch.changedTrips.contains(location.tripId),
             )) {
-          group.loaded[cell] = (locations: locations, expiresAt: expiry);
+          group.loaded[cell] = (
+            locations: locations,
+            expiresAt: expiry,
+            refreshRevision: group.expired.remove(cell)
+                ? ++_refreshRevision
+                : 0,
+          );
         }
       }
     } finally {
@@ -132,7 +148,12 @@ class MapLocationChange {
 }
 
 class _GroupCache {
-  final loaded = <_Cell, ({DateTime expiresAt, List<LocationDto> locations})>{};
+  final loaded =
+      <
+        _Cell,
+        ({DateTime expiresAt, List<LocationDto> locations, int refreshRevision})
+      >{};
+  final expired = <_Cell>{};
   final pending = <_Cell, _PendingBatch>{};
 }
 

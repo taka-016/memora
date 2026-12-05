@@ -45,7 +45,10 @@ class MapSession {
   _fetchSummaries;
   final cameras = <String, MapCamera>{};
   final _summaries =
-      <String, Map<String, ({TripEntryDto? trip, DateTime expiresAt})>>{};
+      <
+        String,
+        Map<String, ({TripEntryDto? trip, DateTime expiresAt, int revision})>
+      >{};
   final _changes = StreamController<MapTripChange>.broadcast(sync: true);
   var _summaryGeneration = 0;
 
@@ -53,16 +56,20 @@ class MapSession {
 
   Future<List<TripEntryDto>> loadSummaries(
     String groupId,
-    Set<String> tripIds,
-  ) async {
+    Set<String> tripIds, {
+    required int minimumRevision,
+  }) async {
     if (tripIds.isEmpty) return const [];
     final cached = _summaries.putIfAbsent(groupId, () => {});
     final now = _now();
     final generation = _summaryGeneration;
+    final revision = locations.refreshRevision;
     final found = <String, TripEntryDto?>{};
     for (final id in tripIds) {
       final entry = cached[id];
-      if (entry != null && now.isBefore(entry.expiresAt)) {
+      if (entry != null &&
+          entry.revision >= minimumRevision &&
+          now.isBefore(entry.expiresAt)) {
         found[id] = entry.trip;
       }
     }
@@ -76,8 +83,9 @@ class MapSession {
       for (final id in missing) {
         final trip = trips[id];
         found[id] = trip;
-        if (generation == _summaryGeneration) {
-          cached[id] = (trip: trip, expiresAt: expiry);
+        if (generation == _summaryGeneration &&
+            (cached[id]?.revision ?? 0) <= revision) {
+          cached[id] = (trip: trip, expiresAt: expiry, revision: revision);
         }
       }
     }
