@@ -867,6 +867,62 @@ void main() {
       expect(find.byType(TripEditModal), findsNothing);
     });
 
+    testWidgets('再読み込み後の旅行概要が未取得でも別グループへ切り替えられる', (tester) async {
+      const groups = [
+        testGroup,
+        GroupDto(id: 'group2', ownerId: 'owner', name: '友人', members: []),
+      ];
+      const location = LocationDto(
+        id: 'location1',
+        tripId: 'trip1',
+        groupId: 'group1',
+        latitude: 26.217,
+        longitude: 127.719,
+        name: '首里城',
+      );
+      const trip = TripEntryDto(
+        id: 'trip1',
+        groupId: 'group1',
+        year: 2024,
+        name: '沖縄旅行2024',
+      );
+      when(mockGetGroupsWithMembersUsecase.execute(testMember))
+          .thenAnswer((_) async => groups);
+      when(mockGetLocationsInBoundsUsecase.execute('group1', any))
+          .thenAnswer((_) async => [location]);
+      when(mockGetTripSummariesUsecase.execute('group1', any))
+          .thenAnswer((_) async => [trip]);
+
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('家族'));
+      await tester.pumpAndSettle();
+      await showViewport(tester);
+      tester
+          .widget<GoogleMap>(find.byType(GoogleMap))
+          .markers
+          .single
+          .onTap
+          ?.call();
+      await tester.pumpAndSettle();
+      expect(find.text('沖縄旅行2024'), findsOneWidget);
+
+      final pending = Completer<List<TripEntryDto>>();
+      when(mockGetTripSummariesUsecase.execute('group1', any))
+          .thenAnswer((_) => pending.future);
+      await tester.tap(find.byKey(const Key('map_reload_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('map_group_selector')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('友人').last);
+      await tester.pumpAndSettle();
+
+      pending.complete([trip]);
+      await tester.pumpAndSettle();
+      expect(find.text('友人'), findsOneWidget);
+      expect(find.byType(MapPinBottomSheet), findsNothing);
+    });
+
     testWidgets('地図で旅行を更新すると年表の旅行データを再取得対象にする', (tester) async {
       const location = LocationDto(
         id: 'location1',

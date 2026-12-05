@@ -186,6 +186,20 @@ void main() {
     verify(locations.execute('g', eastCell)).called(2);
   });
 
+  test('表示範囲の取得に失敗した後の再読み込みでも区画を強制再取得する', () async {
+    when(locations.execute('g', eastCell))
+        .thenAnswer((_) async => [eastLocation]);
+    await notifier.showViewport('g', eastCamera, east);
+    notifier.visibleRegionFailed('g');
+    when(locations.execute('g', eastCell)).thenAnswer((_) async => []);
+
+    await notifier.retryGroupData();
+    await notifier.showViewport('g', eastCamera, east);
+
+    expect(container.read(provider).locations, isEmpty);
+    verify(locations.execute('g', eastCell)).called(2);
+  });
+
   test('旅行概要の取得失敗後は同じピンで再試行できる', () async {
     when(locations.execute('g', eastCell))
         .thenAnswer((_) async => [eastLocation]);
