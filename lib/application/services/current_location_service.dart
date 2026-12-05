@@ -1,5 +1,5 @@
 import 'package:memora/core/models/coordinate.dart';
 
 abstract class CurrentLocationService {
-  Future<Coordinate?> getCurrentLocation();
+  Future<Coordinate?> getCurrentLocation({bool interactive = true});
 }

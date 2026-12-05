@@ -6,7 +6,7 @@ class GetCurrentLocationUsecase {
 
   final CurrentLocationService _currentLocationService;
 
-  Future<Coordinate?> execute() {
-    return _currentLocationService.getCurrentLocation();
+  Future<Coordinate?> execute({bool interactive = true}) {
+    return _currentLocationService.getCurrentLocation(interactive: interactive);
   }
 }

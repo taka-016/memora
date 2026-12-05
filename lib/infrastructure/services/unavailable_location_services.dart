@@ -20,7 +20,7 @@ class UnavailableLocationSearchService implements LocationSearchService {
 class UnavailableCurrentLocationService implements CurrentLocationService {
   const UnavailableCurrentLocationService();
   @override
-  Future<Coordinate?> getCurrentLocation() async {
+  Future<Coordinate?> getCurrentLocation({bool interactive = true}) async {
     throw const FeatureUnavailableException(
       AppFeature.currentLocation,
       'この機能はオンラインモードで利用できます。',

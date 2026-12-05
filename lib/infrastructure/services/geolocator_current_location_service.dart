@@ -4,21 +4,19 @@ import 'package:memora/core/models/coordinate.dart';
 
 class GeolocatorCurrentLocationService implements CurrentLocationService {
   @override
-  Future<Coordinate?> getCurrentLocation() async {
+  Future<Coordinate?> getCurrentLocation({bool interactive = true}) async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      await Geolocator.openLocationSettings();
+      if (interactive) await Geolocator.openLocationSettings();
       return null;
     }
 
     LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
+    if (interactive && permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        return null;
-      }
     }
-    if (permission == LocationPermission.deniedForever) {
+    if (permission != LocationPermission.always &&
+        permission != LocationPermission.whileInUse) {
       return null;
     }
 
