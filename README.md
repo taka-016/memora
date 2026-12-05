@@ -74,10 +74,14 @@ cd /workspaces/memora
 2. Pi の画面で `/login` を入力し、プロバイダーを選んで認証します。ブラウザー認証のコールバックがコンテナに届かない場合は、Pi の案内に従ってリダイレクト先の URL または認証コードを貼り付けます。
 3. Pi の設定は `/settings` または `~/.pi/agent/settings.json` で変更できます。
 
+Pi の設定先が空の開発コンテナでは、初回起動時に `reviewer`（独立レビュー）と `scout`（調査）を自動設定します。設定先に既存ファイルがある場合は変更しません。
+
 Pi のログイン情報・設定・セッションが入る `~/.pi` は、Codex CLI の `~/.codex`、OpenCode の `~/.config/opencode` と `~/.local/share/opencode` とは別の名前付きボリュームに保存されます。コンテナを再作成しても引き継がれます。`docker compose down -v` はこれらのボリュームも削除するため、データを残す場合は `just dev-stop` で停止してください。
 
 - [Pi のログイン手順](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md#authenticate-interactively)
 - [OpenCode のログイン手順](https://opencode.ai/docs/cli/providers/)（`/connect` で認証、`/models` でモデル選択）
+
+リポジトリ共通のスキルは [`.agents/skills/`](./.agents/skills/) だけで管理します。リポジトリ内で起動すると、[Codex CLI](https://developers.openai.com/codex/skills)・[OpenCode](https://opencode.ai/docs/skills/)・[Pi](https://docs.pi.dev/latest/skills) が追加設定なしで検出します。プロジェクトの信頼を求められた場合は、内容を確認してから許可してください。
 
 ### アプリの初期設定
 
