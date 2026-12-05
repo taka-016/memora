@@ -174,8 +174,13 @@ RUN curl -fsSL https://github.com/anomalyco/opencode/releases/download/v2.4.4/op
 # Pi CLIのインストール
 ARG PI_VERSION=1.8.0
 RUN npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}" && \
-  pi --version
+  pi --version && \
+  pi_examples="$(npm root -g)/@earendil-works/pi-coding-agent/examples/extensions/subagent" && \
+  install -D -m 644 "$pi_examples/index.ts" /usr/local/share/memora/pi/extensions/subagent/index.ts && \
+  install -D -m 644 "$pi_examples/agents.ts" /usr/local/share/memora/pi/extensions/subagent/agents.ts
 
+COPY pi_agents/ /usr/local/share/memora/pi/agents/
+COPY setup_pi_subagents.sh /usr/local/bin/setup-pi-subagents
 COPY start.sh /usr/local/bin/start-dev
 COPY --chmod=755 codex_alt.sh /usr/local/bin/codex-alt
 WORKDIR /workspaces/memora
