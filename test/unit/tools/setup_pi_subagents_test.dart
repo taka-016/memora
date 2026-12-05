@@ -17,7 +17,7 @@ void main() {
   File file(Directory directory, String path) =>
       File('${directory.path}/$path');
 
-  Future<void> runSetup({String? destination}) async {
+  Future<void> runSetup({String? destination, int expectedExitCode = 0}) async {
     final result = await Process.run(
       'bash',
       [
@@ -28,7 +28,7 @@ void main() {
       workingDirectory: workspace.path,
       environment: {'HOME': workspace.path},
     );
-    expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(result.exitCode, expectedExitCode, reason: '${result.stderr}');
   }
 
   setUp(() {
@@ -57,6 +57,30 @@ void main() {
     expect(file(agent, 'agents/reviewer.md').readAsStringSync(), '独立レビュー');
     expect(Directory('${workspace.path}/~').existsSync(), isFalse);
   });
+
+  test('起動ディレクトリに依存する設定先には配置しない', () async {
+    await runSetup(destination: 'agent', expectedExitCode: 1);
+
+    expect(agent.existsSync(), isFalse);
+  });
+
+  for (final path in [
+    'extensions/subagent/index.js',
+    'extensions/subagent.ts',
+    'extensions/subagent.js',
+  ]) {
+    test('既存の拡張（$path）と競合する初期拡張を配置しない', () async {
+      final entry = file(agent, path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync('個人の拡張');
+
+      await runSetup();
+
+      expect(entry.readAsStringSync(), '個人の拡張');
+      expect(file(agent, 'extensions/subagent/index.ts').existsSync(), isFalse);
+      expect(file(agent, 'agents/reviewer.md').existsSync(), isTrue);
+    });
+  }
 
   test('リンクされたエージェント定義のディレクトリにも配置する', () async {
     final definitions = Directory('${workspace.path}/definitions')
