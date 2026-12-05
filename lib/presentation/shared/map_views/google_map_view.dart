@@ -15,7 +15,7 @@ import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/presentation/shared/map_views/map_view_builder.dart';
 
-class GoogleMapView extends HookWidget {
+class GoogleMapView extends StatelessWidget {
   final List<LocationDto> locations;
   final ValueChanged<Coordinate>? onMapLongTapped;
   final ValueChanged<LocationCandidateDto>? onSearchedLocationSelected;
@@ -48,10 +48,15 @@ class GoogleMapView extends HookWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => HookBuilder(
+      builder: (context) => _buildViewport(context, constraints.biggest),
+    ),
+  );
+
+  Widget _buildViewport(BuildContext context, Size mapSize) {
     const fallbackPosition = LatLng(35.681236, 139.767125); // 東京駅
 
-    final mapKey = useMemoized(GlobalKey.new);
     final mapController = useState<GoogleMapController?>(null);
     final cameraPosition = useRef<CameraPosition?>(null);
     final settledCameraPosition = useState<CameraPosition?>(null);
@@ -120,24 +125,21 @@ class GoogleMapView extends HookWidget {
         distinctLocations.isNotEmpty &&
         !cameraMoving.value &&
         controller != null;
+    // Android の投影座標は物理ピクセルで返る。
+    final screenSize =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? mapSize * MediaQuery.devicePixelRatioOf(context)
+        : mapSize;
     final projectedLocations = useFuture(
-      useMemoized(() async {
-        if (!projectLocations) return const <LocationDto>[];
-        await WidgetsBinding.instance.endOfFrame;
-        if (!context.mounted) return const <LocationDto>[];
-        final mapBox = mapKey.currentContext?.findRenderObject();
-        if (mapBox is! RenderBox || !mapBox.hasSize) {
-          return const <LocationDto>[];
-        }
-        final scale = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-            ? View.of(context).devicePixelRatio
-            : 1.0;
-        return _locationsOnScreen(
-          controller,
-          mapBox.size * scale,
-          distinctLocations,
-        );
-      }, [projectLocations, controller, distinctLocations, settled]),
+      useMemoized(
+        () async {
+          if (!projectLocations) return const <LocationDto>[];
+          await WidgetsBinding.instance.endOfFrame;
+          if (!context.mounted) return const <LocationDto>[];
+          return _locationsOnScreen(controller, screenSize, distinctLocations);
+        },
+        [projectLocations, controller, distinctLocations, settled, screenSize],
+      ),
       preserveState: false,
     );
     final visibleLocations = needsProjection && distinctLocations.isNotEmpty
@@ -188,16 +190,25 @@ class GoogleMapView extends HookWidget {
     }
 
     final boundsRetry = viewport?.boundsRetry ?? 0;
+    final lastMapSize = useRef(mapSize);
     useEffect(() {
-      if (boundsRetry > 0) {
+      final resized = lastMapSize.value != mapSize;
+      lastMapSize.value = mapSize;
+      if (viewport != null && (resized || boundsRetry > 0)) {
+        final request = ++visibleRegionRequest.value;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!context.mounted) return;
+          if (!context.mounted ||
+              cameraMoving.value ||
+              request != visibleRegionRequest.value)
+            return;
           final controller = mapController.value;
-          if (controller != null) unawaited(reportVisibleRegion(controller));
+          if (controller == null) return;
+          if (resized) viewport!.onCameraMoveStarted();
+          unawaited(reportVisibleRegion(controller));
         });
       }
       return null;
-    }, [boundsRetry]);
+    }, [mapSize, boundsRetry]);
 
     Future<void> moveToCurrentLocation() async {
       final coordinate = await getCurrentLocation();
@@ -336,7 +347,6 @@ class GoogleMapView extends HookWidget {
 
     Widget buildGoogleMap() {
       return GoogleMap(
-        key: mapKey,
         style: Theme.of(context).brightness == Brightness.dark
             ? _darkMapStyle
             : null,
