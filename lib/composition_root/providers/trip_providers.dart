@@ -73,8 +73,7 @@ final getMapTripSummariesUsecaseProvider =
         ),
       );
       return GetMapTripSummariesUsecase(
-        ref.watch(mapTripSummaryQueryServiceProvider),
-        ref.watch(appClockProvider),
+        () => ref.read(mapTripSummaryQueryServiceProvider),
       );
     });
 

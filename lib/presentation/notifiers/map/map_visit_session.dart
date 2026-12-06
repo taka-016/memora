@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/usecases/trip/get_map_trip_summaries_usecase.dart';
 import 'package:memora/application/usecases/trip/map_visit_locations.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:memora/core/models/geographic_bounds.dart';
 import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
@@ -30,7 +29,6 @@ final _mapCameraPositionsProvider = Provider<Map<String, MapCameraPosition>>((
 final mapVisitSessionProvider = Provider.autoDispose<MapVisitSession>((ref) {
   final session = MapVisitSession(
     MapVisitLocations(
-      now: ref.watch(appClockProvider).now,
       fetch: (groupId, area) =>
           ref.read(getLocationsInAreaUsecaseProvider).execute(groupId, area),
     ),

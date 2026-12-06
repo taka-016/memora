@@ -5,7 +5,7 @@ import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/core/models/geographic_bounds.dart';
 
 class MapVisitLocations {
-  MapVisitLocations({required DateTime Function() now, required this._fetch});
+  MapVisitLocations({required this._fetch});
 
   final Future<MapVisitLocationsResult> Function(String, GeographicBounds)
   _fetch;
@@ -20,7 +20,7 @@ class MapVisitLocations {
   }) async {
     final group = _groups.putIfAbsent(groupId, _GroupLocations.new);
     final cells = _visibleCells(viewport).toSet();
-    if (refresh) group.expire(cells);
+    if (refresh) group.markIncomplete(cells);
 
     while (!_disposed) {
       final requests = <_AreaRequest>{};
@@ -221,7 +221,7 @@ class _GroupLocations {
   final cached = <_Cell, ({List<LocationDto> locations, bool isComplete})>{};
   final pending = <_Cell, _AreaRequest>{};
 
-  void expire(Iterable<_Cell> cells) {
+  void markIncomplete(Iterable<_Cell> cells) {
     for (final cell in cells) {
       final previous = cached[cell];
       if (previous != null) {

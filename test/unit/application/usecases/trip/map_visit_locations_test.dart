@@ -29,7 +29,6 @@ void main() {
   test('広域の未取得区画をまとめ、日付変更線の両側と空の区画を再利用する', () async {
     final queries = <GeographicBounds>[];
     final visits = MapVisitLocations(
-      now: () => DateTime.utc(2026),
       fetch: (_, bounds) async {
         queries.add(bounds);
         return (locations: const <LocationDto>[], isComplete: true);
@@ -53,9 +52,7 @@ void main() {
 
   test('通信断の結果は再試行し、取得済み区画を実際の表示範囲で絞り込む', () async {
     var calls = 0;
-    final now = DateTime.utc(2026);
     final visits = MapVisitLocations(
-      now: () => now,
       fetch: (_, _) async =>
           (locations: const [_tokyo], isComplete: ++calls > 1),
     );
@@ -68,28 +65,9 @@ void main() {
     expect(calls, 2);
   });
 
-  test('地図を開いている間は15分を過ぎても取得済みの区画を再利用する', () async {
-    var now = DateTime.utc(2026);
-    var calls = 0;
-    final visits = MapVisitLocations(
-      now: () => now,
-      fetch: (_, _) async {
-        calls++;
-        return (locations: const [_tokyo], isComplete: true);
-      },
-    );
-
-    await visits.load('group', _nearTokyo);
-    now = now.add(const Duration(hours: 1));
-
-    expect((await visits.load('group', _nearTokyo)).locations, [_tokyo]);
-    expect(calls, 1);
-  });
-
   test('再読み込み時に通信が途切れても訪問場所を残し、次の取得で反映する', () async {
     var calls = 0;
     final visits = MapVisitLocations(
-      now: () => DateTime.utc(2026),
       fetch: (_, _) async => (
         locations: ++calls == 1 ? const [_tokyo] : const <LocationDto>[],
         isComplete: calls != 2,
@@ -111,7 +89,6 @@ void main() {
         Completer<({List<LocationDto> locations, bool isComplete})>();
     var calls = 0;
     final visits = MapVisitLocations(
-      now: () => DateTime.utc(2026),
       fetch: (_, _) async {
         if (++calls == 1) return pending.future;
         return (locations: const <LocationDto>[], isComplete: true);
@@ -132,7 +109,6 @@ void main() {
     var calls = 0;
     var isVisible = true;
     final visits = MapVisitLocations(
-      now: () => DateTime.utc(2026),
       fetch: (_, _) async {
         if (++calls == 1) return pending.future;
         return (locations: const <LocationDto>[], isComplete: true);
@@ -153,7 +129,6 @@ void main() {
   test('旅行保存後は変更前後の区画だけを再取得する', () async {
     final queries = <GeographicBounds>[];
     final visits = MapVisitLocations(
-      now: () => DateTime.utc(2026),
       fetch: (_, area) async {
         queries.add(area);
         return (

@@ -1,11 +1,10 @@
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/queries/trip/map_trip_summary_query_service.dart';
-import 'package:memora/core/time/app_clock.dart';
 
 class GetMapTripSummariesUsecase {
-  GetMapTripSummariesUsecase(this._query, AppClock clock);
+  GetMapTripSummariesUsecase(this._query);
 
-  final MapTripSummaryQueryService _query;
+  final MapTripSummaryQueryService Function() _query;
   final _summaries = <(String, String), _TripSummaryRequest>{};
 
   Future<List<TripEntryDto>> execute(
@@ -47,7 +46,7 @@ class GetMapTripSummariesUsecase {
     _TripSummaryRequest request,
   ) async {
     try {
-      final result = await _query.getTripSummary(key.$1, key.$2);
+      final result = await _query().getTripSummary(key.$1, key.$2);
       if (!result.isComplete && _summaries[key] == request) {
         _summaries.remove(key);
       }
