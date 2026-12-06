@@ -454,6 +454,29 @@ void main() {
       expect(find.byKey(const Key('map_data_retry_button')), findsNothing);
     });
 
+    testWidgets('表示範囲を取得できなかったら再読み込みで地図から取り直せる', (tester) async {
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      final controller = MockGoogleMapController();
+      when(controller.getVisibleRegion()).thenThrow(TestException('地図の準備中'));
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.onMapCreated!(controller);
+      await tester.pumpAndSettle();
+      expect(find.text('訪問場所の取得に失敗しました'), findsOneWidget);
+
+      when(controller.getVisibleRegion()).thenAnswer(
+        (_) async => LatLngBounds(
+          southwest: const LatLng(35.0, 139.0),
+          northeast: const LatLng(35.5, 139.5),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('map_reload_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('この表示範囲には訪問場所がありません'), findsOneWidget);
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+    });
+
     testWidgets('訪問場所取得失敗時は画面上にエラーを表示する', (tester) async {
       when(mockGetLocationsInAreaUsecase.execute('group1', any))
           .thenThrow(TestException('取得失敗'));
