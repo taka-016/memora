@@ -140,6 +140,20 @@ void main() {
     expect(locations.requests, [firstGroup.id, secondGroup.id]);
   });
 
+  test('表示範囲の取得に失敗して再読み込みすると取得済みの訪問場所も取り直す', () async {
+    final notifier = await start();
+    await notifier.showViewport(firstGroup.id, viewport, position);
+    notifier.cameraMoveStarted(firstGroup.id);
+    notifier.viewportReadFailed(firstGroup.id);
+    locations.fetch = (_) async => (locations: [location], isComplete: true);
+
+    await notifier.reloadLocations();
+    await notifier.showViewport(firstGroup.id, viewport, position);
+
+    expect(container.read(provider).locations, [location]);
+    expect(locations.requests, [firstGroup.id, firstGroup.id]);
+  });
+
   test('移動開始前の応答は次の表示範囲の訪問場所を上書きしない', () async {
     final pending = Completer<MapVisitLocationsResult>();
     locations.fetch = (_) => pending.future;
