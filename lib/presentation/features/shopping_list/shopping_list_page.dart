@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:memora/application/dtos/shopping_list_item_dto.dart';
 import 'package:memora/presentation/notifiers/shopping_list/shopping_list_notifier.dart';
+
+const _quantityLabel = '数量';
 
 class ShoppingListPage extends HookConsumerWidget {
   const ShoppingListPage({
@@ -73,21 +77,21 @@ class ShoppingListPage extends HookConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  flex: 4,
-                  child: TextField(
-                    controller: name,
-                    decoration: const InputDecoration(labelText: '品物名'),
-                    textInputAction: TextInputAction.next,
-                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: quantity,
-                    decoration: const InputDecoration(labelText: '数量'),
-                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                    onSubmitted: (_) => add(),
+                  child: _ShoppingListFields(
+                    name: TextField(
+                      controller: name,
+                      decoration: const InputDecoration(labelText: '品物名'),
+                      textInputAction: TextInputAction.next,
+                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                    ),
+                    quantity: TextField(
+                      controller: quantity,
+                      decoration: const InputDecoration(
+                        labelText: _quantityLabel,
+                      ),
+                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                      onSubmitted: (_) => add(),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -266,9 +270,12 @@ class _ShoppingItemRowState extends State<_ShoppingItemRow> {
               value: false,
               onChanged: canAct ? (_) => widget.onCheck() : null,
             ),
-            Expanded(flex: 4, child: _field(_name, '品物名')),
-            const SizedBox(width: 8),
-            Expanded(child: _field(_quantity, '数量')),
+            Expanded(
+              child: _ShoppingListFields(
+                name: _field(_name, '品物名'),
+                quantity: _field(_quantity, _quantityLabel),
+              ),
+            ),
             if (_changed && !_focus.hasFocus && !_saving)
               IconButton(
                 tooltip: '編集を再試行',
@@ -368,6 +375,50 @@ Future<bool> _confirmDelete(BuildContext context, String name) async =>
       ),
     ) ??
     false;
+
+class _ShoppingListFields extends StatelessWidget {
+  const _ShoppingListFields({required this.name, required this.quantity});
+
+  final Widget name;
+  final Widget quantity;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = TextPainter(
+      text: TextSpan(
+        text: _quantityLabel,
+        style: theme.useMaterial3
+            ? theme.textTheme.bodyLarge
+            : theme.textTheme.titleMedium,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final labelWidth = label.width.ceilToDouble();
+    label.dispose();
+
+    const spacing = 8.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fieldsWidth = constraints.maxWidth - spacing;
+        return Row(
+          children: [
+            Expanded(child: name),
+            const SizedBox(width: spacing),
+            SizedBox(
+              width: math.max(
+                fieldsWidth / 5,
+                math.min(labelWidth, fieldsWidth),
+              ),
+              child: quantity,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
 
 Future<bool> _editExistingQuantity(
   BuildContext context,
