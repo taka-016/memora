@@ -136,8 +136,16 @@ class MapNotifier extends _$MapNotifier {
   Future<void> reloadLocations() async {
     final groupId = state.selectedGroup?.id;
     final bounds = _viewport;
-    if (groupId == null || bounds == null || state.isLoading) return;
-    ref.read(getMapTripSummariesUsecaseProvider).invalidateGroup(groupId);
+    if (groupId == null || state.isLoading) return;
+    if (bounds == null) {
+      state = state.copyWith(
+        viewportReadRequest: state.viewportReadRequest + 1,
+      );
+      return;
+    }
+    if (ref.read(getMapTripSummariesUsecaseProvider.exists)) {
+      ref.read(getMapTripSummariesUsecaseProvider).invalidateGroup(groupId);
+    }
     await _loadLocations(groupId, bounds, refresh: true);
   }
 

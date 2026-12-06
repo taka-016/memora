@@ -28,13 +28,18 @@ final tripEntryMutationCoordinatorProvider =
         refreshWidget: () =>
             ref.read(refreshSelectedCalendarWidgetCacheProvider)(force: false),
         captureMapVisitSession: () {
-          if (!ref.exists(currentMemberNotifierProvider)) return () => null;
-          final memberId = ref.read(currentMemberNotifierProvider).member?.id;
+          if (!ref.read(currentMemberNotifierProvider.exists)) {
+            return () => null;
+          }
+          final member = ref.read(currentMemberNotifierProvider).member;
+          if (member == null) return () => null;
           return () {
-            if (!ref.mounted ||
-                !ref.exists(mapVisitSessionProvider) ||
-                ref.read(currentMemberNotifierProvider).member?.id !=
-                    memberId) {
+            if (!ref.mounted || !ref.read(mapVisitSessionProvider.exists)) {
+              return null;
+            }
+            final current = ref.read(currentMemberNotifierProvider).member;
+            if (current?.id != member.id ||
+                current?.accountId != member.accountId) {
               return null;
             }
             return ref.read(mapVisitSessionProvider);
@@ -61,12 +66,16 @@ class TripEntryMutationCoordinator {
     MapVisitSession? mapVisitSession,
   }) async {
     final affectedGroup = groupId ?? trip?.groupId;
-    if (affectedGroup != null) {
-      mapVisitSession?.invalidateTrip(
-        affectedGroup,
-        tripId,
-        trip?.locations ?? const [],
-      );
+    try {
+      if (affectedGroup != null) {
+        mapVisitSession?.invalidateTrip(
+          affectedGroup,
+          tripId,
+          trip?.locations ?? const [],
+        );
+      }
+    } catch (error, stack) {
+      logger.w('地図のキャッシュ更新に失敗しました', error: error, stackTrace: stack);
     }
     try {
       await applyTripChange(tripId, trip, groupId: groupId ?? trip?.groupId);

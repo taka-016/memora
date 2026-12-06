@@ -161,6 +161,16 @@ class GoogleMapView extends HookWidget {
       }
     }
 
+    final readRequest = viewport?.readRequest ?? 0;
+    useEffect(() {
+      if (readRequest > 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(reportVisibleRegion());
+        });
+      }
+      return null;
+    }, [readRequest]);
+
     void handleMapCreated(GoogleMapController controller) {
       mapController.value = controller;
       if (viewport != null) {
@@ -406,10 +416,7 @@ class GoogleMapView extends HookWidget {
 
       final navigationLocations = _uniqueLocationsByCoordinate(locations);
       if (viewport != null &&
-          !navigationLocations.any(
-            (location) =>
-                _hasSameCoordinate(location, selectedLocationState.value!),
-          )) {
+          viewport!.selectedPin != selectedLocationState.value!.coordinate) {
         return const SizedBox.shrink();
       }
       final hasMultipleNavigationTargets = navigationLocations.length >= 2;

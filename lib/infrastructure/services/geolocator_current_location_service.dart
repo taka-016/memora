@@ -20,8 +20,10 @@ class GeolocatorCurrentLocationService implements CurrentLocationService {
         return null;
       }
     }
-    if (permission != LocationPermission.whileInUse &&
-        permission != LocationPermission.always) {
+    if (permission == LocationPermission.deniedForever ||
+        (!requestPermission &&
+            permission != LocationPermission.whileInUse &&
+            permission != LocationPermission.always)) {
       return null;
     }
 

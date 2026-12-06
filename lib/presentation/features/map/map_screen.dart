@@ -153,6 +153,8 @@ class MapScreen extends HookConsumerWidget {
         locations: state.locations,
         viewport: MapViewport(
           initialPosition: state.initialPosition,
+          readRequest: state.viewportReadRequest,
+          selectedPin: state.pin,
           onChanged: (bounds, position) => unawaited(
             notifier.showViewport(selectedGroup.id, bounds, position),
           ),

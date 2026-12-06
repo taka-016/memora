@@ -13,6 +13,7 @@ class MapState extends Equatable {
     this.selectedGroup,
     this.initialPosition,
     this.isPreparingCamera = false,
+    this.viewportReadRequest = 0,
     this.locations = const [],
     this.groupsStatus = MapLoadStatus.initial,
     this.locationsStatus = MapLoadStatus.initial,
@@ -25,6 +26,7 @@ class MapState extends Equatable {
   final GroupDto? selectedGroup;
   final MapCameraPosition? initialPosition;
   final bool isPreparingCamera;
+  final int viewportReadRequest;
   final List<LocationDto> locations;
   final MapLoadStatus groupsStatus;
   final MapLoadStatus locationsStatus;
@@ -40,6 +42,7 @@ class MapState extends Equatable {
     GroupDto? selectedGroup,
     MapCameraPosition? initialPosition,
     bool? isPreparingCamera,
+    int? viewportReadRequest,
     List<LocationDto>? locations,
     MapLoadStatus? groupsStatus,
     MapLoadStatus? locationsStatus,
@@ -52,6 +55,7 @@ class MapState extends Equatable {
     selectedGroup: selectedGroup ?? this.selectedGroup,
     initialPosition: initialPosition ?? this.initialPosition,
     isPreparingCamera: isPreparingCamera ?? this.isPreparingCamera,
+    viewportReadRequest: viewportReadRequest ?? this.viewportReadRequest,
     locations: locations ?? this.locations,
     groupsStatus: groupsStatus ?? this.groupsStatus,
     locationsStatus: locationsStatus ?? this.locationsStatus,
@@ -66,6 +70,7 @@ class MapState extends Equatable {
     selectedGroup,
     initialPosition,
     isPreparingCamera,
+    viewportReadRequest,
     locations,
     groupsStatus,
     locationsStatus,

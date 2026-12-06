@@ -5,15 +5,7 @@ import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/core/models/geographic_bounds.dart';
 
 class MapVisitLocations {
-  MapVisitLocations({
-    required DateTime Function() now,
-    required Future<MapVisitLocationsResult> Function(
-      String groupId,
-      GeographicBounds area,
-    )
-    fetch,
-  }) : _now = now,
-       _fetch = fetch;
+  MapVisitLocations({required this._now, required this._fetch});
 
   static const cacheLifetime = Duration(minutes: 15);
   final DateTime Function() _now;
@@ -182,8 +174,9 @@ Iterable<_Cell> _visibleCells(GeographicBounds bounds) sync* {
 
   bool containsRow(int latitude) {
     for (var longitude = west; longitude < east; longitude++) {
-      if (!missing.contains((latitude: latitude, longitude: longitude)))
+      if (!missing.contains((latitude: latitude, longitude: longitude))) {
         return false;
+      }
     }
     return true;
   }

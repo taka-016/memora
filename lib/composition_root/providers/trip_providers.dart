@@ -59,7 +59,9 @@ final getMapTripSummariesUsecaseProvider = Provider<GetMapTripSummariesUsecase>(
   (ref) {
     ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
     ref.watch(
-      currentMemberNotifierProvider.select((state) => state.member?.id),
+      currentMemberNotifierProvider.select(
+        (state) => (state.member?.id, state.member?.accountId),
+      ),
     );
     return GetMapTripSummariesUsecase(
       ref.watch(mapTripSummaryQueryServiceProvider),

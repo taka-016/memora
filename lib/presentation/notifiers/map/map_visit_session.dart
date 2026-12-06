@@ -17,14 +17,20 @@ typedef MapTripChange = ({
 });
 
 final mapVisitSessionProvider = Provider<MapVisitSession>((ref) {
-  ref.watch(currentMemberNotifierProvider.select((state) => state.member?.id));
+  ref.watch(
+    currentMemberNotifierProvider.select(
+      (state) => (state.member?.id, state.member?.accountId),
+    ),
+  );
   final session = MapVisitSession(
     MapVisitLocations(
       now: ref.watch(appClockProvider).now,
       fetch: (groupId, area) =>
           ref.read(getLocationsInAreaUsecaseProvider).execute(groupId, area),
     ),
-    () => ref.read(getMapTripSummariesUsecaseProvider),
+    () => ref.read(getMapTripSummariesUsecaseProvider.exists)
+        ? ref.read(getMapTripSummariesUsecaseProvider)
+        : null,
   );
   ref.onDispose(session.dispose);
   return session;
@@ -34,7 +40,7 @@ class MapVisitSession {
   MapVisitSession(this.locations, this._getSummaries);
 
   final MapVisitLocations locations;
-  final GetMapTripSummariesUsecase Function() _getSummaries;
+  final GetMapTripSummariesUsecase? Function() _getSummaries;
   final cameraPositions = <String, MapCameraPosition>{};
   final _changes = StreamController<MapTripChange>.broadcast();
   Stream<MapTripChange> get changes => _changes.stream;
@@ -45,7 +51,7 @@ class MapVisitSession {
     Iterable<LocationDto> updatedLocations,
   ) {
     if (_changes.isClosed) return;
-    _getSummaries().invalidateTrip(groupId, tripId);
+    _getSummaries()?.invalidateTrip(groupId, tripId);
     final affects = locations.invalidateTrip(
       groupId,
       tripId,
