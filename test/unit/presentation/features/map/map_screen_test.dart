@@ -1,3 +1,9 @@
+import 'package:memora/application/queries/trip/map_trip_summary_query_service.dart';
+import 'package:memora/composition_root/factories/query_service_factory.dart';
+import 'package:memora/composition_root/providers/app_providers.dart';
+import 'package:memora/core/models/geographic_bounds.dart';
+import 'package:memora/core/time/app_clock.dart';
+import 'package:memora/presentation/notifiers/map/map_visit_session.dart';
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/presentation/shared/map_views/google_map_view_builder.dart';
 import 'package:memora/presentation/shared/map_views/placeholder_map_view_builder.dart';
@@ -140,6 +146,55 @@ void main() {
       map.onMapCreated!(controller);
       await tester.pumpAndSettle();
     }
+
+    test('地図を開き直すと訪問場所と旅行概要を再取得する', () async {
+      final clock = _MapClock();
+      final summaries = _MapTripSummaryQuery();
+      final container = ProviderContainer.test(
+        overrides: [
+          appClockProvider.overrideWithValue(clock),
+          currentMemberNotifierProvider.overrideWith(
+            () => FakeCurrentMemberNotifier.loaded(testMember),
+          ),
+          getLocationsInAreaUsecaseProvider.overrideWithValue(
+            mockGetLocationsInAreaUsecase,
+          ),
+          mapTripSummaryQueryServiceProvider.overrideWithValue(summaries),
+        ],
+      );
+      const bounds = GeographicBounds(
+        south: 35,
+        north: 35.1,
+        west: 139,
+        east: 139.1,
+      );
+
+      Future<void> load() async {
+        await container
+            .read(mapVisitSessionProvider)
+            .locations
+            .load('group1', bounds);
+        await container.read(getMapTripSummariesUsecaseProvider).execute(
+          'group1',
+          {'trip1'},
+        );
+      }
+
+      final first = container.listen(mapVisitSessionProvider, (_, _) {});
+      await load();
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await load();
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+      expect(summaries.calls, 1);
+      first.close();
+      await container.pump();
+
+      container.listen(mapVisitSessionProvider, (_, _) {});
+      await load();
+
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+      expect(summaries.calls, 2);
+    });
 
     testWidgets('所属グループが1件の場合は選択を省略して地図とグループ名を表示する', (tester) async {
       await tester.pumpWidget(buildTestWidget());
@@ -961,4 +1016,27 @@ void main() {
       expect(find.text('指定された旅行が見つかりませんでした'), findsNothing);
     });
   });
+}
+
+class _MapClock implements AppClock {
+  DateTime time = DateTime.utc(2026);
+
+  @override
+  DateTime now() => time;
+
+  @override
+  Future<void> sync() async {}
+}
+
+class _MapTripSummaryQuery implements MapTripSummaryQueryService {
+  int calls = 0;
+
+  @override
+  Future<({TripEntryDto? trip, bool isComplete})> getTripSummary(
+    String groupId,
+    String tripId,
+  ) async {
+    calls++;
+    return (trip: null, isComplete: true);
+  }
 }
