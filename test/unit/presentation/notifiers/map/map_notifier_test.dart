@@ -83,10 +83,10 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    container.listen(provider, (_, _) {});
   });
 
   Future<MapNotifier> start() async {
+    container.listen(provider, (_, _) {});
     final notifier = container.read(provider.notifier);
     await notifier.loadGroups();
     return notifier;
@@ -159,6 +159,7 @@ class _LocationQuery implements LocationQueryService {
   final latestRequests = <String>[];
   LocationDto? latest;
 
+  @override
   Future<LocationDto?> getLatestItineraryLocation(String groupId) async {
     latestRequests.add(groupId);
     return latest;
