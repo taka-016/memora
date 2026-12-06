@@ -18,7 +18,7 @@ import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
-import 'package:memora/application/usecases/trip/get_latest_itinerary_location_usecase.dart';
+import 'package:memora/application/usecases/trip/get_latest_trip_location_usecase.dart';
 import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
 import 'package:memora/application/usecases/trip/get_map_trip_summaries_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.dart';
@@ -41,7 +41,7 @@ import 'map_screen_test.mocks.dart';
 @GenerateMocks([
   GetGroupsWithMembersUsecase,
   GetCurrentLocationUsecase,
-  GetLatestItineraryLocationUsecase,
+  GetLatestTripLocationUsecase,
   GetLocationsInAreaUsecase,
   GetMapTripSummariesUsecase,
   GetTripEntryByIdUsecase,
@@ -81,7 +81,7 @@ void main() {
     });
 
     Widget buildTestWidget({bool isTestEnvironment = true}) {
-      final latestLocation = MockGetLatestItineraryLocationUsecase();
+      final latestLocation = MockGetLatestTripLocationUsecase();
       when(latestLocation.execute(any)).thenAnswer((_) async => null);
       final currentLocation = MockGetCurrentLocationUsecase();
       when(
@@ -89,7 +89,7 @@ void main() {
       ).thenAnswer((_) async => const Coordinate(latitude: 35, longitude: 139));
       return ProviderScope(
         overrides: [
-          getLatestItineraryLocationUsecaseProvider.overrideWithValue(
+          getLatestTripLocationUsecaseProvider.overrideWithValue(
             latestLocation,
           ),
           getCurrentLocationUsecaseProvider.overrideWithValue(currentLocation),

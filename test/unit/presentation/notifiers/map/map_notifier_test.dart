@@ -101,7 +101,7 @@ void main() {
     expect(locations.requests, [firstGroup.id]);
   });
 
-  test('選択したグループの最新の訪問場所を初期位置に使う', () async {
+  test('選択したグループの最新の旅行の訪問場所を初期位置に使う', () async {
     locations.latest = location;
     when(
       currentLocation.executeIfPermitted(),
@@ -160,7 +160,7 @@ class _LocationQuery implements LocationQueryService {
   LocationDto? latest;
 
   @override
-  Future<LocationDto?> getLatestItineraryLocation(String groupId) async {
+  Future<LocationDto?> getLatestTripLocation(String groupId) async {
     latestRequests.add(groupId);
     return latest;
   }

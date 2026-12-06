@@ -19,7 +19,7 @@ class _RecordingLocationQueryService implements LocationQueryService {
   (String, GeographicBounds)? request;
 
   @override
-  Future<LocationDto?> getLatestItineraryLocation(String groupId) async => null;
+  Future<LocationDto?> getLatestTripLocation(String groupId) async => null;
 
   @override
   Future<MapVisitLocationsResult> getLocationsInArea(

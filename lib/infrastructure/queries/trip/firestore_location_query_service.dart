@@ -11,7 +11,7 @@ class FirestoreLocationQueryService implements LocationQueryService {
   final FirebaseFirestore _firestore;
 
   @override
-  Future<LocationDto?> getLatestItineraryLocation(String groupId) async {
+  Future<LocationDto?> getLatestTripLocation(String groupId) async {
     final trips = await _firestore
         .collection('trip_entries')
         .where('groupId', isEqualTo: groupId)

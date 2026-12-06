@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/usecases/trip/create_trip_entry_usecase.dart';
 import 'package:memora/application/usecases/trip/delete_trip_entry_usecase.dart';
 import 'package:memora/application/usecases/trip/get_itinerary_items_by_trip_id_usecase.dart';
-import 'package:memora/application/usecases/trip/get_latest_itinerary_location_usecase.dart';
+import 'package:memora/application/usecases/trip/get_latest_trip_location_usecase.dart';
 import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
 import 'package:memora/application/usecases/trip/get_map_trip_summaries_usecase.dart';
 import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
@@ -39,10 +39,10 @@ final getItineraryItemsByTripIdUsecaseProvider =
       );
     });
 
-final getLatestItineraryLocationUsecaseProvider =
-    Provider<GetLatestItineraryLocationUsecase>((ref) {
+final getLatestTripLocationUsecaseProvider =
+    Provider<GetLatestTripLocationUsecase>((ref) {
       ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
-      return GetLatestItineraryLocationUsecase(
+      return GetLatestTripLocationUsecase(
         ref.watch(locationQueryServiceProvider),
       );
     });

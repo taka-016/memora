@@ -41,7 +41,7 @@ void main() {
     });
 
     final result = await FirestoreLocationQueryService(firestore: db)
-        .getLatestItineraryLocation('g');
+        .getLatestTripLocation('g');
 
     expect(result?.id, 'location-1');
     verify(tripQuery.limit(1)).called(1);

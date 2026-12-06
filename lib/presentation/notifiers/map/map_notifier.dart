@@ -83,7 +83,7 @@ class MapNotifier extends _$MapNotifier {
     Coordinate? coordinate;
     try {
       final location = await ref
-          .read(getLatestItineraryLocationUsecaseProvider)
+          .read(getLatestTripLocationUsecaseProvider)
           .execute(group.id);
       coordinate = location?.coordinate;
     } catch (error, stack) {
