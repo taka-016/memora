@@ -7,7 +7,9 @@ class GetCurrentLocationUsecase {
   final CurrentLocationService _currentLocationService;
 
   Future<Coordinate?> executeIfPermitted() {
-    return _currentLocationService.getCurrentLocation(requestPermission: false);
+    return _currentLocationService
+        .getCurrentLocation(requestPermission: false)
+        .timeout(const Duration(seconds: 3), onTimeout: () => null);
   }
 
   Future<Coordinate?> execute() {
