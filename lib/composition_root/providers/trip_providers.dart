@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/usecases/trip/create_trip_entry_usecase.dart';
 import 'package:memora/application/usecases/trip/delete_trip_entry_usecase.dart';
 import 'package:memora/application/usecases/trip/get_itinerary_items_by_trip_id_usecase.dart';
-import 'package:memora/application/usecases/trip/get_locations_by_group_id_usecase.dart';
+import 'package:memora/application/usecases/trip/get_latest_trip_location_usecase.dart';
+import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
+import 'package:memora/application/usecases/trip/get_map_trip_summaries_usecase.dart';
+import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
 import 'package:memora/application/usecases/trip/get_tasks_by_trip_id_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_entries_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.dart';
@@ -36,13 +39,20 @@ final getItineraryItemsByTripIdUsecaseProvider =
       );
     });
 
-final getLocationsByGroupIdUsecaseProvider =
-    Provider<GetLocationsByGroupIdUsecase>((ref) {
+final getLatestTripLocationUsecaseProvider =
+    Provider<GetLatestTripLocationUsecase>((ref) {
       ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
-      return GetLocationsByGroupIdUsecase(
+      return GetLatestTripLocationUsecase(
         ref.watch(locationQueryServiceProvider),
       );
     });
+
+final getLocationsInAreaUsecaseProvider = Provider<GetLocationsInAreaUsecase>((
+  ref,
+) {
+  ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
+  return GetLocationsInAreaUsecase(ref.watch(locationQueryServiceProvider));
+});
 
 final getTasksByTripIdUsecaseProvider = Provider<GetTasksByTripIdUsecase>((
   ref,
@@ -54,10 +64,18 @@ final getTripEntriesUsecaseProvider = Provider<GetTripEntriesUsecase>((ref) {
   return GetTripEntriesUsecase(ref.watch(tripEntryQueryServiceProvider));
 });
 
-final getMapTripEntriesUsecaseProvider = Provider<GetTripEntriesUsecase>((ref) {
-  ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
-  return GetTripEntriesUsecase(ref.watch(mapTripEntryQueryServiceProvider));
-});
+final getMapTripSummariesUsecaseProvider =
+    Provider.autoDispose<GetMapTripSummariesUsecase>((ref) {
+      ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
+      ref.watch(
+        currentMemberNotifierProvider.select(
+          (state) => (state.member?.id, state.member?.accountId),
+        ),
+      );
+      return GetMapTripSummariesUsecase(
+        () => ref.read(mapTripSummaryQueryServiceProvider),
+      );
+    });
 
 final getTripEntryByIdUsecaseProvider = Provider<GetTripEntryByIdUsecase>((
   ref,

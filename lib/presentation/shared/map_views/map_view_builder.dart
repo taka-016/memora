@@ -1,3 +1,4 @@
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
@@ -13,6 +14,7 @@ typedef LocationDetailBuilder = Widget Function(
 abstract class MapViewBuilder {
   Widget createMapView({
     required List<LocationDto> locations,
+    MapViewport? viewport,
     ValueChanged<Coordinate>? onMapLongTapped,
     ValueChanged<LocationCandidateDto>? onSearchedLocationSelected,
     ValueChanged<LocationDto>? onLocationTapped,
