@@ -82,11 +82,23 @@ class MapNotifier extends _$MapNotifier {
     if (previous != null) return;
     Coordinate? coordinate;
     try {
-      coordinate = await ref
-          .read(getCurrentLocationUsecaseProvider)
-          .executeIfPermitted();
-    } catch (_) {
-      // 現在地を取得できない場合の初期位置は地図が決める。
+      final location = await ref
+          .read(getLatestItineraryLocationUsecaseProvider)
+          .execute(group.id);
+      coordinate = location?.coordinate;
+    } catch (error, stack) {
+      if (!ref.mounted || request != _groupRequest) return;
+      logger.w('地図の初期位置取得に失敗しました', error: error, stackTrace: stack);
+    }
+    if (!ref.mounted || request != _groupRequest) return;
+    if (coordinate == null) {
+      try {
+        coordinate = await ref
+            .read(getCurrentLocationUsecaseProvider)
+            .executeIfPermitted();
+      } catch (_) {
+        // 現在地を取得できない場合の初期位置は地図が決める。
+      }
     }
     if (!ref.mounted || request != _groupRequest) return;
     state = state.copyWith(

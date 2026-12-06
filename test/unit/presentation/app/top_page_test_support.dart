@@ -223,6 +223,8 @@ class TopPageTestContext {
     mockMemberInvitationRepository = MockMemberInvitationRepository();
     mockMemberInvitationQueryService = MockMemberInvitationQueryService();
     mockLocationQueryService = MockLocationQueryService();
+    when(mockLocationQueryService.getLatestItineraryLocation(any))
+        .thenAnswer((_) async => null);
 
     when(
       mockGroupEventQueryService.getGroupEventsByGroupId(

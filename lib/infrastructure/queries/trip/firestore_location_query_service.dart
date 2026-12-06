@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/queries/trip/location_query_service.dart';
 import 'package:memora/core/models/geographic_bounds.dart';
 import 'package:memora/infrastructure/mappers/trip/firestore_location_mapper.dart';
@@ -8,6 +9,27 @@ class FirestoreLocationQueryService implements LocationQueryService {
     : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
+
+  @override
+  Future<LocationDto?> getLatestItineraryLocation(String groupId) async {
+    final itinerary = await _firestore
+        .collection('itinerary_items')
+        .where('groupId', isEqualTo: groupId)
+        .where('locationId', isGreaterThan: '')
+        .orderBy('startDateTime', descending: true)
+        .orderBy('locationId')
+        .limit(1)
+        .get();
+    final locationId = itinerary.docs.firstOrNull?.data()['locationId'];
+    if (locationId is! String) return null;
+    final location = await _firestore
+        .collection('locations')
+        .doc(locationId)
+        .get();
+    return location.exists
+        ? FirestoreLocationMapper.fromFirestore(location)
+        : null;
+  }
 
   @override
   Future<MapVisitLocationsResult> getLocationsInArea(
