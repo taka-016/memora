@@ -12,23 +12,25 @@ class FirestoreLocationQueryService implements LocationQueryService {
 
   @override
   Future<LocationDto?> getLatestItineraryLocation(String groupId) async {
-    final itinerary = await _firestore
-        .collection('itinerary_items')
+    final trips = await _firestore
+        .collection('trip_entries')
         .where('groupId', isEqualTo: groupId)
-        .where('locationId', isGreaterThan: '')
-        .orderBy('startDateTime', descending: true)
-        .orderBy('locationId')
+        .orderBy('startDate', descending: true)
         .limit(1)
         .get();
-    final locationId = itinerary.docs.firstOrNull?.data()['locationId'];
-    if (locationId is! String) return null;
-    final location = await _firestore
+    final trip = trips.docs.firstOrNull;
+    if (trip == null) return null;
+
+    final locations = await _firestore
         .collection('locations')
-        .doc(locationId)
+        .where('groupId', isEqualTo: groupId)
+        .where('tripId', isEqualTo: trip.id)
+        .limit(1)
         .get();
-    return location.exists
-        ? FirestoreLocationMapper.fromFirestore(location)
-        : null;
+    final location = locations.docs.firstOrNull;
+    return location == null
+        ? null
+        : FirestoreLocationMapper.fromFirestore(location);
   }
 
   @override
