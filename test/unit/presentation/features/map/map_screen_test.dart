@@ -1,3 +1,9 @@
+import 'package:memora/application/queries/trip/map_trip_summary_query_service.dart';
+import 'package:memora/composition_root/factories/query_service_factory.dart';
+import 'package:memora/composition_root/providers/app_providers.dart';
+import 'package:memora/core/models/geographic_bounds.dart';
+import 'package:memora/core/time/app_clock.dart';
+import 'package:memora/presentation/notifiers/map/map_visit_session.dart';
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/presentation/shared/map_views/google_map_view_builder.dart';
 import 'package:memora/presentation/shared/map_views/placeholder_map_view_builder.dart';
@@ -11,12 +17,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
+import 'package:memora/composition_root/providers/location_providers.dart';
+import 'package:memora/application/usecases/location/get_current_location_usecase.dart';
+import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
-import 'package:memora/application/usecases/trip/get_locations_by_group_id_usecase.dart';
-import 'package:memora/application/usecases/trip/get_trip_entries_usecase.dart';
+import 'package:memora/application/usecases/trip/get_latest_trip_location_usecase.dart';
+import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
+import 'package:memora/application/usecases/trip/get_map_trip_summaries_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.dart';
 import 'package:memora/application/usecases/trip/update_trip_entry_usecase.dart';
 import 'package:memora/presentation/features/map/map_pin_bottom_sheet.dart';
@@ -30,12 +40,16 @@ import 'package:mockito/mockito.dart';
 
 import '../../../../helpers/fake_current_member_notifier.dart';
 import '../../../../helpers/test_exception.dart';
+import '../../shared/map_views/location_map_view_test.mocks.dart'
+    show MockGoogleMapController;
 import 'map_screen_test.mocks.dart';
 
 @GenerateMocks([
   GetGroupsWithMembersUsecase,
-  GetLocationsByGroupIdUsecase,
-  GetTripEntriesUsecase,
+  GetCurrentLocationUsecase,
+  GetLatestTripLocationUsecase,
+  GetLocationsInAreaUsecase,
+  GetMapTripSummariesUsecase,
   GetTripEntryByIdUsecase,
   UpdateTripEntryUsecase,
 ])
@@ -50,41 +64,52 @@ void main() {
 
   group('MapScreen', () {
     late MockGetGroupsWithMembersUsecase mockGetGroupsWithMembersUsecase;
-    late MockGetLocationsByGroupIdUsecase mockGetLocationsByGroupIdUsecase;
-    late MockGetTripEntriesUsecase mockGetTripEntriesUsecase;
+    late MockGetLocationsInAreaUsecase mockGetLocationsInAreaUsecase;
+    late MockGetMapTripSummariesUsecase mockGetMapTripSummariesUsecase;
     late MockGetTripEntryByIdUsecase mockGetTripEntryByIdUsecase;
     late MockUpdateTripEntryUsecase mockUpdateTripEntryUsecase;
 
     setUp(() {
       mockGetGroupsWithMembersUsecase = MockGetGroupsWithMembersUsecase();
-      mockGetLocationsByGroupIdUsecase = MockGetLocationsByGroupIdUsecase();
-      mockGetTripEntriesUsecase = MockGetTripEntriesUsecase();
+      mockGetLocationsInAreaUsecase = MockGetLocationsInAreaUsecase();
+      mockGetMapTripSummariesUsecase = MockGetMapTripSummariesUsecase();
       mockGetTripEntryByIdUsecase = MockGetTripEntryByIdUsecase();
       mockUpdateTripEntryUsecase = MockUpdateTripEntryUsecase();
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => const [testGroup]);
-      when(mockGetLocationsByGroupIdUsecase.execute(any))
-          .thenAnswer((_) async => const []);
-      when(mockGetTripEntriesUsecase.executeByGroupId(any))
+      when(mockGetLocationsInAreaUsecase.execute(any, any)).thenAnswer(
+        (_) async => (locations: const <LocationDto>[], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute(any, any))
           .thenAnswer((_) async => const []);
       when(mockGetTripEntryByIdUsecase.execute(any))
           .thenAnswer((_) async => null);
     });
 
     Widget buildTestWidget({bool isTestEnvironment = true}) {
+      final latestLocation = MockGetLatestTripLocationUsecase();
+      when(latestLocation.execute(any)).thenAnswer((_) async => null);
+      final currentLocation = MockGetCurrentLocationUsecase();
+      when(
+        currentLocation.executeIfPermitted(),
+      ).thenAnswer((_) async => const Coordinate(latitude: 35, longitude: 139));
       return ProviderScope(
         overrides: [
+          getLatestTripLocationUsecaseProvider.overrideWithValue(
+            latestLocation,
+          ),
+          getCurrentLocationUsecaseProvider.overrideWithValue(currentLocation),
           captureCalendarTripChangeProvider.overrideWithValue(
             () => (_, _, {groupId}) async {},
           ),
           getGroupsWithMembersUsecaseProvider.overrideWithValue(
             mockGetGroupsWithMembersUsecase,
           ),
-          getLocationsByGroupIdUsecaseProvider.overrideWithValue(
-            mockGetLocationsByGroupIdUsecase,
+          getLocationsInAreaUsecaseProvider.overrideWithValue(
+            mockGetLocationsInAreaUsecase,
           ),
-          getMapTripEntriesUsecaseProvider.overrideWithValue(
-            mockGetTripEntriesUsecase,
+          getMapTripSummariesUsecaseProvider.overrideWithValue(
+            mockGetMapTripSummariesUsecase,
           ),
           getTripEntryByIdUsecaseProvider.overrideWithValue(
             mockGetTripEntryByIdUsecase,
@@ -107,6 +132,69 @@ void main() {
         ),
       );
     }
+
+    Future<void> showViewport(WidgetTester tester) async {
+      final controller = MockGoogleMapController();
+      when(controller.getVisibleRegion()).thenAnswer(
+        (_) async => LatLngBounds(
+          southwest: const LatLng(24, 125),
+          northeast: const LatLng(37, 141),
+        ),
+      );
+      when(controller.animateCamera(any)).thenAnswer((_) async {});
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.onMapCreated!(controller);
+      await tester.pumpAndSettle();
+    }
+
+    test('地図を開き直すと訪問場所と旅行概要を再取得する', () async {
+      final clock = _MapClock();
+      final summaries = _MapTripSummaryQuery();
+      final container = ProviderContainer.test(
+        overrides: [
+          appClockProvider.overrideWithValue(clock),
+          currentMemberNotifierProvider.overrideWith(
+            () => FakeCurrentMemberNotifier.loaded(testMember),
+          ),
+          getLocationsInAreaUsecaseProvider.overrideWithValue(
+            mockGetLocationsInAreaUsecase,
+          ),
+          mapTripSummaryQueryServiceProvider.overrideWithValue(summaries),
+        ],
+      );
+      const bounds = GeographicBounds(
+        south: 35,
+        north: 35.1,
+        west: 139,
+        east: 139.1,
+      );
+
+      Future<void> load() async {
+        await container
+            .read(mapVisitSessionProvider)
+            .locations
+            .load('group1', bounds);
+        await container.read(getMapTripSummariesUsecaseProvider).execute(
+          'group1',
+          {'trip1'},
+        );
+      }
+
+      final first = container.listen(mapVisitSessionProvider, (_, _) {});
+      await load();
+      clock.time = clock.time.add(const Duration(hours: 1));
+      await load();
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+      expect(summaries.calls, 1);
+      first.close();
+      await container.pump();
+
+      container.listen(mapVisitSessionProvider, (_, _) {});
+      await load();
+
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+      expect(summaries.calls, 2);
+    });
 
     testWidgets('所属グループが1件の場合は選択を省略して地図とグループ名を表示する', (tester) async {
       await tester.pumpWidget(buildTestWidget());
@@ -171,10 +259,10 @@ void main() {
 
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => groups);
-      when(mockGetLocationsByGroupIdUsecase.execute('group2'))
-          .thenAnswer((_) async => locations);
+      when(mockGetLocationsInAreaUsecase.execute('group2', any))
+          .thenAnswer((_) async => (locations: locations, isComplete: true));
 
-      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('map_group_list')), findsOneWidget);
@@ -182,20 +270,19 @@ void main() {
 
       await tester.tap(find.text('友人'));
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
       expect(find.byKey(const Key('map_view')), findsOneWidget);
       expect(find.byKey(const Key('map_group_list')), findsNothing);
       expect(find.text('友人'), findsOneWidget);
       verify(mockGetGroupsWithMembersUsecase.execute(testMember)).called(1);
-      verify(mockGetLocationsByGroupIdUsecase.execute('group2')).called(1);
-      verify(mockGetTripEntriesUsecase.executeByGroupId('group2')).called(1);
-      verifyNever(mockGetLocationsByGroupIdUsecase.execute('group1'));
-      verifyNever(mockGetTripEntriesUsecase.executeByGroupId('group1'));
+      verify(mockGetLocationsInAreaUsecase.execute('group2', any)).called(1);
+      verifyNever(mockGetMapTripSummariesUsecase.execute('group2', any));
+      verifyNever(mockGetLocationsInAreaUsecase.execute('group1', any));
+      verifyNever(mockGetMapTripSummariesUsecase.execute('group1', any));
     });
 
-    testWidgets('locations取得後の初回のみ1件目のlocationへカメラ移動しボトムシートは表示しない', (
-      tester,
-    ) async {
+    testWidgets('訪問場所取得後も初期カメラ位置と閉じた詳細を維持する', (tester) async {
       const groups = [
         GroupDto(id: 'group1', ownerId: 'owner', name: '家族', members: []),
       ];
@@ -220,17 +307,18 @@ void main() {
 
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => groups);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => locations);
+      when(mockGetLocationsInAreaUsecase.execute('group1', any))
+          .thenAnswer((_) async => (locations: locations, isComplete: true));
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       final initialPosition = googleMap.initialCameraPosition;
 
-      expect(initialPosition.target.latitude, 34.6937);
-      expect(initialPosition.target.longitude, 135.5023);
+      expect(initialPosition.target.latitude, 35);
+      expect(initialPosition.target.longitude, 139);
       expect(find.byType(LocationDetailBottomSheet), findsNothing);
       expect(find.text('大阪駅'), findsNothing);
       expect(find.text('首里城'), findsNothing);
@@ -269,11 +357,12 @@ void main() {
 
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => groups);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => locations);
+      when(mockGetLocationsInAreaUsecase.execute('group1', any))
+          .thenAnswer((_) async => (locations: locations, isComplete: true));
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
 
@@ -360,14 +449,23 @@ void main() {
       ];
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => const [group]);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => locations);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
-          .thenAnswer((_) async => trips);
+      when(mockGetLocationsInAreaUsecase.execute('group1', any))
+          .thenAnswer((_) async => (locations: locations, isComplete: true));
+      when(mockGetMapTripSummariesUsecase.execute('group1', any)).thenAnswer(
+        (call) async => trips
+            .where(
+              (trip) => (call.positionalArguments[1] as Set<String>).contains(
+                trip.id,
+              ),
+            )
+            .toList(),
+      );
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
+      verifyNever(mockGetMapTripSummariesUsecase.execute(any, any));
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers
           .singleWhere((marker) => marker.markerId.value == 'location1')
@@ -378,6 +476,9 @@ void main() {
       expect(find.text('沖縄旅行2023'), findsOneWidget);
       expect(find.text('沖縄旅行2024'), findsOneWidget);
       expect(find.text('東京旅行'), findsNothing);
+      verify(
+        mockGetMapTripSummariesUsecase.execute('group1', {'trip1', 'trip2'}),
+      ).called(1);
     });
 
     testWidgets('旅行取得失敗時は画面上にエラーを表示する', (tester) async {
@@ -397,35 +498,57 @@ void main() {
       );
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => const [group]);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenThrow(TestException('取得失敗'));
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
-      final errorMessage = find.byKey(const Key('map_data_load_error'));
-      expect(errorMessage, findsOneWidget);
-      expect(
-        find.descendant(
-          of: errorMessage,
-          matching: find.text('旅行情報の取得に失敗しました'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('旅行情報の取得に失敗しました'), findsNothing);
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.markers.single.onTap!.call();
+      await tester.pumpAndSettle();
+      expect(find.text('旅行情報の取得に失敗しました'), findsOneWidget);
       expect(find.byKey(const Key('map_data_retry_button')), findsNothing);
     });
 
-    testWidgets('訪問場所取得失敗時は画面上にエラーを表示する', (tester) async {
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenThrow(TestException('取得失敗'));
+    testWidgets('表示範囲を取得できなかったら再読み込みで地図から取り直せる', (tester) async {
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      final controller = MockGoogleMapController();
+      when(controller.getVisibleRegion()).thenThrow(TestException('地図の準備中'));
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.onMapCreated!(controller);
+      await tester.pumpAndSettle();
+      expect(find.text('訪問場所の取得に失敗しました'), findsOneWidget);
 
-      await tester.pumpWidget(buildTestWidget());
+      when(controller.getVisibleRegion()).thenAnswer(
+        (_) async => LatLngBounds(
+          southwest: const LatLng(35.0, 139.0),
+          northeast: const LatLng(35.5, 139.5),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('map_reload_button')));
       await tester.pumpAndSettle();
 
+      expect(find.text('この表示範囲には訪問場所がありません'), findsOneWidget);
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+    });
+
+    testWidgets('訪問場所取得失敗時は画面上にエラーを表示する', (tester) async {
+      when(mockGetLocationsInAreaUsecase.execute('group1', any))
+          .thenThrow(TestException('取得失敗'));
+
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      await showViewport(tester);
+
       expect(find.text('訪問場所の取得に失敗しました'), findsOneWidget);
-      expect(find.text('このグループには訪問場所がありません'), findsNothing);
+      expect(find.text('この表示範囲には訪問場所がありません'), findsNothing);
       expect(find.byKey(const Key('map_data_retry_button')), findsNothing);
     });
 
@@ -450,13 +573,15 @@ void main() {
       );
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => groups);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [group1Location]);
-      when(mockGetLocationsByGroupIdUsecase.execute('group2'))
-          .thenAnswer((_) async => const []);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [group1Location], isComplete: true),
+      );
+      when(mockGetLocationsInAreaUsecase.execute('group2', any)).thenAnswer(
+        (_) async => (locations: const <LocationDto>[], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) async => const [trip]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group2'))
+      when(mockGetMapTripSummariesUsecase.execute('group2', any))
           .thenAnswer((_) async => const []);
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
@@ -465,6 +590,7 @@ void main() {
 
       await tester.tap(find.text('家族'));
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       expect(googleMap.markers.map((marker) => marker.markerId.value), [
@@ -482,17 +608,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('友人').last);
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
       final switchedGoogleMap = tester.widget<GoogleMap>(
         find.byType(GoogleMap),
       );
       expect(switchedGoogleMap.markers, isEmpty);
       expect(find.text('沖縄旅行2024'), findsNothing);
-      expect(find.text('このグループには訪問場所がありません'), findsOneWidget);
-      verify(mockGetLocationsByGroupIdUsecase.execute('group1')).called(1);
-      verify(mockGetLocationsByGroupIdUsecase.execute('group2')).called(1);
-      verify(mockGetTripEntriesUsecase.executeByGroupId('group1')).called(1);
-      verify(mockGetTripEntriesUsecase.executeByGroupId('group2')).called(1);
+      expect(find.text('この表示範囲には訪問場所がありません'), findsOneWidget);
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+      verify(mockGetLocationsInAreaUsecase.execute('group2', any)).called(1);
+      verify(mockGetMapTripSummariesUsecase.execute('group1', any)).called(1);
+      verifyNever(mockGetMapTripSummariesUsecase.execute('group2', any));
     });
 
     testWidgets('旅行名タップで地図上に旅行編集を開き閉じると選択中の地図へ戻る', (tester) async {
@@ -518,15 +645,17 @@ void main() {
       );
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => const [group]);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) async => const [trip]);
       when(mockGetTripEntryByIdUsecase.execute('trip1'))
           .thenAnswer((_) async => trip);
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers.single.onTap?.call();
       await tester.pumpAndSettle();
@@ -559,15 +688,17 @@ void main() {
         name: '沖縄旅行2024',
       );
       final tripDetailCompleter = Completer<TripEntryDto?>();
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) async => const [trip]);
       when(mockGetTripEntryByIdUsecase.execute('trip1'))
           .thenAnswer((_) => tripDetailCompleter.future);
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers.single.onTap?.call();
       await tester.pumpAndSettle();
@@ -581,8 +712,8 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(mockGetTripEntryByIdUsecase.execute('trip1')).called(1);
-      verify(mockGetLocationsByGroupIdUsecase.execute('group1')).called(1);
-      verify(mockGetTripEntriesUsecase.executeByGroupId('group1')).called(1);
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
+      verify(mockGetMapTripSummariesUsecase.execute('group1', any)).called(1);
       expect(find.byType(TripEditModal), findsOneWidget);
     });
 
@@ -608,13 +739,15 @@ void main() {
       final tripDetailCompleter = Completer<TripEntryDto?>();
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => groups);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetLocationsByGroupIdUsecase.execute('group2'))
-          .thenAnswer((_) async => const []);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetLocationsInAreaUsecase.execute('group2', any)).thenAnswer(
+        (_) async => (locations: const <LocationDto>[], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) async => const [trip]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group2'))
+      when(mockGetMapTripSummariesUsecase.execute('group2', any))
           .thenAnswer((_) async => const []);
       when(mockGetTripEntryByIdUsecase.execute('trip1'))
           .thenAnswer((_) => tripDetailCompleter.future);
@@ -623,6 +756,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('家族'));
       await tester.pumpAndSettle();
+      await showViewport(tester);
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers.single.onTap?.call();
       await tester.pumpAndSettle();
@@ -635,8 +769,8 @@ void main() {
       tripDetailCompleter.complete(trip);
       await tester.pumpAndSettle();
 
-      verifyNever(mockGetLocationsByGroupIdUsecase.execute('group2'));
-      verifyNever(mockGetTripEntriesUsecase.executeByGroupId('group2'));
+      verifyNever(mockGetLocationsInAreaUsecase.execute('group2', any));
+      verifyNever(mockGetMapTripSummariesUsecase.execute('group2', any));
       expect(find.byType(TripEditModal), findsOneWidget);
     });
 
@@ -659,14 +793,18 @@ void main() {
       final tripsCompleter = Completer<List<TripEntryDto>>();
       var locationsLoadCount = 0;
       var tripsLoadCount = 0;
-      when(mockGetLocationsByGroupIdUsecase.execute('group1')).thenAnswer((_) {
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer((
+        _,
+      ) {
         locationsLoadCount++;
         if (locationsLoadCount == 1) {
-          return Future.value(const [location]);
+          return Future.value((locations: const [location], isComplete: true));
         }
-        return locationsCompleter.future;
+        return locationsCompleter.future.then(
+          (locations) => (locations: locations, isComplete: true),
+        );
       });
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) {
             tripsLoadCount++;
             if (tripsLoadCount == 1) {
@@ -679,6 +817,7 @@ void main() {
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers.single.onTap?.call();
       await tester.pumpAndSettle();
@@ -714,9 +853,10 @@ void main() {
         year: 2024,
         name: '沖縄旅行2024',
       );
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) async => const [trip]);
       when(mockGetTripEntryByIdUsecase.execute('trip1'))
           .thenAnswer((_) async => trip);
@@ -724,6 +864,7 @@ void main() {
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
 
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers.single.onTap?.call();
@@ -749,21 +890,53 @@ void main() {
         longitude: 127.719,
         name: '首里城',
       );
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetLocationsInAreaUsecase.execute('group1', any))
           .thenThrow(TestException('取得失敗'));
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
-          .thenAnswer((_) async => const []);
+      await showViewport(tester);
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
 
       await tester.tap(find.byKey(const Key('map_reload_button')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('map_data_load_error')), findsNothing);
-      verify(mockGetTripEntriesUsecase.executeByGroupId('group1')).called(2);
+      verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(2);
+    });
+
+    testWidgets('同じ座標の訪問場所の名前を再取得すると開いているピンの見出しも変わる', (tester) async {
+      const location = LocationDto(
+        id: 'location1',
+        tripId: 'trip1',
+        groupId: 'group1',
+        latitude: 26.217,
+        longitude: 127.719,
+        name: '変更前の名前',
+      );
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      await showViewport(tester);
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.markers.single.onTap!.call();
+      await tester.pumpAndSettle();
+      expect(find.text('変更前の名前'), findsOneWidget);
+
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async =>
+            (locations: [location.copyWith(name: '変更後の名前')], isComplete: true),
+      );
+      await tester.tap(find.byKey(const Key('map_reload_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('変更後の名前'), findsOneWidget);
     });
 
     testWidgets('旅行名タップ時に旅行が存在しない場合はエラーを表示する', (tester) async {
@@ -789,13 +962,15 @@ void main() {
       );
       when(mockGetGroupsWithMembersUsecase.execute(testMember))
           .thenAnswer((_) async => const [group]);
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) async => const [trip]);
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers.single.onTap?.call();
       await tester.pumpAndSettle();
@@ -820,15 +995,17 @@ void main() {
         year: 2024,
         name: '沖縄旅行2024',
       );
-      when(mockGetLocationsByGroupIdUsecase.execute('group1'))
-          .thenAnswer((_) async => const [location]);
-      when(mockGetTripEntriesUsecase.executeByGroupId('group1'))
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      when(mockGetMapTripSummariesUsecase.execute('group1', any))
           .thenAnswer((_) async => const [trip]);
       when(mockGetTripEntryByIdUsecase.execute('trip1'))
           .thenThrow(TestException('旅行詳細取得失敗'));
 
       await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
       await tester.pumpAndSettle();
+      await showViewport(tester);
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       googleMap.markers.single.onTap?.call();
       await tester.pumpAndSettle();
@@ -839,4 +1016,27 @@ void main() {
       expect(find.text('指定された旅行が見つかりませんでした'), findsNothing);
     });
   });
+}
+
+class _MapClock implements AppClock {
+  DateTime time = DateTime.utc(2026);
+
+  @override
+  DateTime now() => time;
+
+  @override
+  Future<void> sync() async {}
+}
+
+class _MapTripSummaryQuery implements MapTripSummaryQueryService {
+  int calls = 0;
+
+  @override
+  Future<({TripEntryDto? trip, bool isComplete})> getTripSummary(
+    String groupId,
+    String tripId,
+  ) async {
+    calls++;
+    return (trip: null, isComplete: true);
+  }
 }

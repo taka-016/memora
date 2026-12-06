@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memora/application/queries/trip/trip_entry_query_service.dart';
 import 'package:memora/application/queries/trip/itinerary_item_query_service.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/infrastructure/queries/trip/firestore_itinerary_item_query_service.dart';
@@ -44,7 +43,7 @@ void main() {
       );
     });
 
-    test('地図用のTripEntryQueryServiceは取得失敗時に例外を再送出する', () async {
+    test('ピンに表示する旅行概要の取得失敗を伝える', () async {
       final firestore = MockFirebaseFirestore();
       when(firestore.collection(any)).thenThrow(TestException('取得失敗'));
       final container = ProviderContainer(
@@ -52,12 +51,10 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final TripEntryQueryService service = container.read(
-        mapTripEntryQueryServiceProvider,
-      );
+      final service = container.read(mapTripSummaryQueryServiceProvider);
 
       expect(
-        () => service.getTripEntriesByGroupId('group1'),
+        () => service.getTripSummary('group1', 'trip1'),
         throwsA(isA<TestException>()),
       );
     });

@@ -2,6 +2,8 @@ import 'package:equatable/equatable.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/core/models/coordinate.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 
 enum MapLoadStatus { initial, loading, success, error }
 
@@ -9,56 +11,71 @@ class MapState extends Equatable {
   const MapState({
     this.groups = const [],
     this.selectedGroup,
+    this.initialPosition,
+    this.isPreparingCamera = false,
+    this.viewportReadRequest = 0,
     this.locations = const [],
-    this.trips = const [],
     this.groupsStatus = MapLoadStatus.initial,
     this.locationsStatus = MapLoadStatus.initial,
+    this.pin,
+    this.trips = const [],
     this.tripsStatus = MapLoadStatus.initial,
   });
 
   final List<GroupDto> groups;
   final GroupDto? selectedGroup;
+  final MapCameraPosition? initialPosition;
+  final bool isPreparingCamera;
+  final int viewportReadRequest;
   final List<LocationDto> locations;
-  final List<TripEntryDto> trips;
   final MapLoadStatus groupsStatus;
   final MapLoadStatus locationsStatus;
+  final Coordinate? pin;
+  final List<TripEntryDto> trips;
   final MapLoadStatus tripsStatus;
 
-  bool get isGroupDataLoading =>
-      locationsStatus == MapLoadStatus.loading ||
-      tripsStatus == MapLoadStatus.loading;
+  bool get isLoading =>
+      isPreparingCamera || locationsStatus == MapLoadStatus.loading;
 
   MapState copyWith({
     List<GroupDto>? groups,
     GroupDto? selectedGroup,
-    bool clearSelectedGroup = false,
+    MapCameraPosition? initialPosition,
+    bool? isPreparingCamera,
+    int? viewportReadRequest,
     List<LocationDto>? locations,
-    List<TripEntryDto>? trips,
     MapLoadStatus? groupsStatus,
     MapLoadStatus? locationsStatus,
+    Coordinate? pin,
+    bool clearPin = false,
+    List<TripEntryDto>? trips,
     MapLoadStatus? tripsStatus,
-  }) {
-    return MapState(
-      groups: groups ?? this.groups,
-      selectedGroup: clearSelectedGroup
-          ? null
-          : selectedGroup ?? this.selectedGroup,
-      locations: locations ?? this.locations,
-      trips: trips ?? this.trips,
-      groupsStatus: groupsStatus ?? this.groupsStatus,
-      locationsStatus: locationsStatus ?? this.locationsStatus,
-      tripsStatus: tripsStatus ?? this.tripsStatus,
-    );
-  }
+  }) => MapState(
+    groups: groups ?? this.groups,
+    selectedGroup: selectedGroup ?? this.selectedGroup,
+    initialPosition: initialPosition ?? this.initialPosition,
+    isPreparingCamera: isPreparingCamera ?? this.isPreparingCamera,
+    viewportReadRequest: viewportReadRequest ?? this.viewportReadRequest,
+    locations: locations ?? this.locations,
+    groupsStatus: groupsStatus ?? this.groupsStatus,
+    locationsStatus: locationsStatus ?? this.locationsStatus,
+    pin: clearPin ? null : pin ?? this.pin,
+    trips: trips ?? this.trips,
+    tripsStatus: tripsStatus ?? this.tripsStatus,
+  );
 
   @override
   List<Object?> get props => [
     groups,
     selectedGroup,
+    initialPosition,
+    isPreparingCamera,
+    viewportReadRequest,
     locations,
-    trips,
     groupsStatus,
     locationsStatus,
+    pin,
+    trips,
     tripsStatus,
   ];
 }

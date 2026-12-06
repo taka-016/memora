@@ -40,6 +40,7 @@ import 'package:memora/application/queries/member/member_invitation_query_servic
 import 'package:memora/application/queries/member/member_query_service.dart';
 import 'package:memora/application/queries/trip/itinerary_item_query_service.dart';
 import 'package:memora/application/queries/trip/location_query_service.dart';
+import 'package:memora/application/queries/trip/map_trip_summary_query_service.dart';
 import 'package:memora/application/queries/trip/task_query_service.dart';
 import 'package:memora/application/queries/trip/trip_entry_query_service.dart';
 import 'package:memora/infrastructure/queries/dvc/firestore_dvc_limited_point_query_service.dart';
@@ -71,9 +72,11 @@ final tripEntryQueryServiceProvider = Provider<TripEntryQueryService>((ref) {
   return QueryServiceFactory.create<TripEntryQueryService>(ref: ref);
 });
 
-final mapTripEntryQueryServiceProvider = Provider<TripEntryQueryService>((ref) {
-  return QueryServiceFactory.createTripEntryQueryService(ref: ref);
-});
+final mapTripSummaryQueryServiceProvider = Provider<MapTripSummaryQueryService>(
+  (ref) {
+    return QueryServiceFactory.create<MapTripSummaryQueryService>(ref: ref);
+  },
+);
 
 final taskQueryServiceProvider = Provider<TaskQueryService>((ref) {
   return QueryServiceFactory.create<TaskQueryService>(ref: ref);
@@ -254,6 +257,12 @@ class QueryServiceFactory {
     }
     if (T == GroupEventQueryService) {
       return FirestoreGroupEventQueryService() as T;
+    }
+    if (T == MapTripSummaryQueryService) {
+      return FirestoreTripEntryQueryService(
+        firestore: ref.watch(firebaseFirestoreProvider),
+        clock: ref.watch(appClockProvider),
+      ) as T;
     }
     if (T == TripEntryQueryService) {
       return createTripEntryQueryService(ref: ref) as T;

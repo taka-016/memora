@@ -19,6 +19,8 @@ import 'package:memora/application/dtos/group/group_member_dto.dart';
 import 'package:memora/application/dtos/account/user_dto.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/services/auth_service.dart';
+import 'package:memora/application/services/current_location_service.dart';
+import 'package:memora/application/usecases/location/get_current_location_usecase.dart';
 import 'package:memora/application/queries/dvc/dvc_limited_point_query_service.dart';
 import 'package:memora/application/queries/dvc/dvc_point_contract_query_service.dart';
 import 'package:memora/application/queries/dvc/dvc_point_usage_query_service.dart';
@@ -155,6 +157,7 @@ class _FakeAndroidWidgetCacheStorage implements AndroidWidgetCacheStorage {
   MemberEventQueryService,
   MemberQueryService,
   AuthService,
+  CurrentLocationService,
   AuthNotifier,
   DvcPointContractQueryService,
   DvcLimitedPointQueryService,
@@ -220,6 +223,8 @@ class TopPageTestContext {
     mockMemberInvitationRepository = MockMemberInvitationRepository();
     mockMemberInvitationQueryService = MockMemberInvitationQueryService();
     mockLocationQueryService = MockLocationQueryService();
+    when(mockLocationQueryService.getLatestTripLocation(any))
+        .thenAnswer((_) async => null);
 
     when(
       mockGroupEventQueryService.getGroupEventsByGroupId(
@@ -273,8 +278,6 @@ class TopPageTestContext {
     ).thenAnswer((_) async => []);
     when(mockMemberInvitationQueryService.getByInvitationCode(any))
         .thenAnswer((_) async => null);
-    when(mockLocationQueryService.getLocationsByGroupId(any))
-        .thenAnswer((_) async => []);
     when(mockMemberInvitationQueryService.getByInviteeId(any))
         .thenAnswer((_) async => null);
     when(mockDvcPointContractRepository.deleteDvcPointContract(any))
@@ -456,6 +459,12 @@ class TopPageTestContext {
       mapViewBuilderProvider.overrideWithValue(
         const PlaceholderMapViewBuilder(),
       ),
+      getCurrentLocationUsecaseProvider.overrideWith((ref) {
+        final location = MockCurrentLocationService();
+        when(location.getCurrentLocation(requestPermission: false))
+            .thenAnswer((_) async => null);
+        return GetCurrentLocationUsecase(location);
+      }),
       currentMemberNotifierProvider.overrideWith(
         () => resolvedCurrentMemberNotifier,
       ),
@@ -500,9 +509,6 @@ class TopPageTestContext {
         mockDvcPointUsageRepository,
       ),
       tripEntryQueryServiceProvider.overrideWithValue(
-        mockTripEntryQueryService,
-      ),
-      mapTripEntryQueryServiceProvider.overrideWithValue(
         mockTripEntryQueryService,
       ),
       locationQueryServiceProvider.overrideWithValue(mockLocationQueryService),

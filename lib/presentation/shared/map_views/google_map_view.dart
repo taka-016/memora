@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
+
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -9,10 +13,12 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/core/models/coordinate.dart';
+import 'package:memora/core/models/geographic_bounds.dart';
 import 'package:memora/presentation/shared/map_views/map_view_builder.dart';
 
 class GoogleMapView extends HookWidget {
   final List<LocationDto> locations;
+  final MapViewport? viewport;
   final ValueChanged<Coordinate>? onMapLongTapped;
   final ValueChanged<LocationCandidateDto>? onSearchedLocationSelected;
   final ValueChanged<LocationDto>? onLocationTapped;
@@ -28,6 +34,7 @@ class GoogleMapView extends HookWidget {
   const GoogleMapView({
     super.key,
     required this.locations,
+    this.viewport,
     this.onMapLongTapped,
     this.onSearchedLocationSelected,
     this.onLocationTapped,
@@ -47,6 +54,7 @@ class GoogleMapView extends HookWidget {
 
     final mapController = useState<GoogleMapController?>(null);
     final cameraPosition = useRef<CameraPosition?>(null);
+    final boundsRequest = useRef(0);
     final compassBearing = useValueNotifier(0.0);
     final isBottomSheetVisible = useState(false);
     final selectedLocationState = useState<LocationDto?>(null);
@@ -98,8 +106,77 @@ class GoogleMapView extends HookWidget {
       onSearchedLocationSelected?.call(candidate);
     }
 
+    CameraPosition initialCameraPosition() {
+      final saved = viewport?.initialPosition;
+      if (saved != null) {
+        return CameraPosition(
+          target: LatLng(saved.target.latitude, saved.target.longitude),
+          zoom: saved.zoom,
+          bearing: saved.bearing,
+          tilt: saved.tilt,
+        );
+      }
+      return CameraPosition(
+        target: viewport == null
+            ? getCurrentOrFallbackPosition()
+            : fallbackPosition,
+        zoom: 15,
+      );
+    }
+
+    Future<void> reportVisibleRegion() async {
+      final viewport = this.viewport;
+      final controller = mapController.value;
+      if (viewport == null || controller == null || !context.mounted) return;
+      final request = ++boundsRequest.value;
+      try {
+        final region = await controller.getVisibleRegion();
+        if (!context.mounted || request != boundsRequest.value) return;
+        final position = cameraPosition.value ?? initialCameraPosition();
+        final bounds = GeographicBounds(
+          south: region.southwest.latitude,
+          north: region.northeast.latitude,
+          west: region.southwest.longitude,
+          east: region.northeast.longitude,
+        );
+        final selected = selectedLocationState.value;
+        if (selected != null && !bounds.contains(selected.coordinate)) {
+          isBottomSheetVisible.value = false;
+          selectedLocationState.value = null;
+          viewport.onLocationClosed();
+        }
+        viewport.onChanged(bounds, (
+          target: Coordinate(
+            latitude: position.target.latitude,
+            longitude: position.target.longitude,
+          ),
+          zoom: position.zoom,
+          bearing: position.bearing,
+          tilt: position.tilt,
+        ));
+      } catch (_) {
+        if (context.mounted && request == boundsRequest.value) {
+          viewport.onReadFailed();
+        }
+      }
+    }
+
+    final readRequest = viewport?.readRequest ?? 0;
+    useEffect(() {
+      if (readRequest > 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(reportVisibleRegion());
+        });
+      }
+      return null;
+    }, [readRequest]);
+
     void handleMapCreated(GoogleMapController controller) {
       mapController.value = controller;
+      if (viewport != null) {
+        unawaited(reportVisibleRegion());
+        return;
+      }
       final initialSelectedLocation =
           selectedLocationState.value ?? selectedLocation ?? focusedLocation;
       if (initialSelectedLocation != null) {
@@ -121,6 +198,7 @@ class GoogleMapView extends HookWidget {
     void hideLocationDetailBottomSheet() {
       isBottomSheetVisible.value = false;
       selectedLocationState.value = null;
+      viewport?.onLocationClosed();
     }
 
     void handleLocationTapped(LocationDto location) {
@@ -149,7 +227,11 @@ class GoogleMapView extends HookWidget {
               ? nextIndex + navigationLocations.length
               : nextIndex];
       handleLocationTapped(nextLocation);
-      animateToPosition(LatLng(nextLocation.latitude, nextLocation.longitude));
+      if (viewport == null) {
+        animateToPosition(
+          LatLng(nextLocation.latitude, nextLocation.longitude),
+        );
+      }
     }
 
     void moveToPreviousLocation() => moveSelectedLocationBy(-1);
@@ -203,10 +285,16 @@ class GoogleMapView extends HookWidget {
             ? _darkMapStyle
             : null,
         onMapCreated: handleMapCreated,
-        initialCameraPosition: CameraPosition(
-          target: getCurrentOrFallbackPosition(),
-          zoom: 15,
-        ),
+        initialCameraPosition: initialCameraPosition(),
+        onCameraMoveStarted: viewport == null
+            ? null
+            : () {
+                boundsRequest.value++;
+                viewport!.onMoveStarted();
+              },
+        onCameraIdle: viewport == null
+            ? null
+            : () => unawaited(reportVisibleRegion()),
         markers: buildLocations(),
         onLongPress: handleMapLongPress,
         myLocationEnabled: true,
@@ -322,14 +410,24 @@ class GoogleMapView extends HookWidget {
     }
 
     Widget buildBottomSheet() {
-      if (!isBottomSheetVisible.value || selectedLocationState.value == null) {
+      final selected = selectedLocationState.value;
+      if (!isBottomSheetVisible.value || selected == null) {
         return const SizedBox.shrink();
       }
 
       final navigationLocations = _uniqueLocationsByCoordinate(locations);
+      final viewport = this.viewport;
+      final detailLocation = viewport == null
+          ? selected
+          : navigationLocations
+                .where(
+                  (location) => location.coordinate == viewport.selectedPin,
+                )
+                .firstOrNull;
+      if (detailLocation == null) return const SizedBox.shrink();
       final hasMultipleNavigationTargets = navigationLocations.length >= 2;
       return locationDetailBuilder(
-        selectedLocationState.value!,
+        detailLocation,
         hideLocationDetailBottomSheet,
         onPreviousLocation: hasMultipleNavigationTargets
             ? moveToPreviousLocation
