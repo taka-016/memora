@@ -73,7 +73,7 @@ class ShoppingListPage extends HookConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  flex: 3,
+                  flex: 4,
                   child: TextField(
                     controller: name,
                     decoration: const InputDecoration(labelText: '品物名'),
@@ -83,7 +83,6 @@ class ShoppingListPage extends HookConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  flex: 2,
                   child: TextField(
                     controller: quantity,
                     decoration: const InputDecoration(labelText: '数量'),
@@ -267,9 +266,9 @@ class _ShoppingItemRowState extends State<_ShoppingItemRow> {
               value: false,
               onChanged: canAct ? (_) => widget.onCheck() : null,
             ),
-            Expanded(flex: 3, child: _field(_name, '品物名')),
+            Expanded(flex: 4, child: _field(_name, '品物名')),
             const SizedBox(width: 8),
-            Expanded(flex: 2, child: _field(_quantity, '数量')),
+            Expanded(child: _field(_quantity, '数量')),
             if (_changed && !_focus.hasFocus && !_saving)
               IconButton(
                 tooltip: '編集を再試行',

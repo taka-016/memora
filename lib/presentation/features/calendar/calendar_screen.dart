@@ -236,6 +236,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Future<void> _showDayEvents(DateTime date) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => CalendarDayEventsSheet(
