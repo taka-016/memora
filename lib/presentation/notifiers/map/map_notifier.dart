@@ -25,11 +25,13 @@ class MapNotifier extends _$MapNotifier {
   int _locationRequest = 0;
   int _pinRequest = 0;
   GeographicBounds? _viewport;
+  bool _refreshOnNextViewport = false;
 
   @override
   MapState build(MemberDto currentMember) {
     final session = ref.watch(mapVisitSessionProvider);
     _viewport = null;
+    _refreshOnNextViewport = false;
     final request = ++_groupRequest;
     _locationRequest++;
     _pinRequest++;
@@ -69,6 +71,7 @@ class MapNotifier extends _$MapNotifier {
     _locationRequest++;
     _pinRequest++;
     _viewport = null;
+    _refreshOnNextViewport = false;
     final previous = ref
         .read(mapVisitSessionProvider)
         .cameraPositions[group.id];
@@ -142,7 +145,9 @@ class MapNotifier extends _$MapNotifier {
           .where((location) => bounds.contains(location.coordinate))
           .toList(),
     );
-    await _loadLocations(groupId, bounds);
+    final refresh = _refreshOnNextViewport;
+    _refreshOnNextViewport = false;
+    await _loadLocations(groupId, bounds, refresh: refresh);
   }
 
   Future<void> reloadLocations() async {
@@ -150,12 +155,12 @@ class MapNotifier extends _$MapNotifier {
     final bounds = _viewport;
     if (groupId == null || state.isLoading) return;
     if (bounds == null) {
+      _refreshOnNextViewport = true;
       state = state.copyWith(
         viewportReadRequest: state.viewportReadRequest + 1,
       );
       return;
     }
-    ref.read(mapVisitSessionProvider).summaries.invalidateGroup(groupId);
     await _loadLocations(groupId, bounds, refresh: true);
   }
 
@@ -205,15 +210,14 @@ class MapNotifier extends _$MapNotifier {
   }) async {
     final request = ++_locationRequest;
     state = state.copyWith(locationsStatus: MapLoadStatus.loading);
-    final result = await ref
-        .read(mapVisitSessionProvider)
-        .locations
-        .load(
-          groupId,
-          bounds,
-          refresh: refresh,
-          canRetry: () => ref.mounted && _locationRequest == request,
-        );
+    final session = ref.read(mapVisitSessionProvider);
+    if (refresh) session.summaries.invalidateGroup(groupId);
+    final result = await session.locations.load(
+      groupId,
+      bounds,
+      refresh: refresh,
+      canRetry: () => ref.mounted && _locationRequest == request,
+    );
     if (!ref.mounted || _locationRequest != request) return;
     state = state.copyWith(
       locations: result.locations,
