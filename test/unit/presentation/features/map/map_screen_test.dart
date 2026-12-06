@@ -848,6 +848,35 @@ void main() {
       verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(2);
     });
 
+    testWidgets('同じ座標の訪問場所の名前を再取得すると開いているピンの見出しも変わる', (tester) async {
+      const location = LocationDto(
+        id: 'location1',
+        tripId: 'trip1',
+        groupId: 'group1',
+        latitude: 26.217,
+        longitude: 127.719,
+        name: '変更前の名前',
+      );
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async => (locations: const [location], isComplete: true),
+      );
+      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
+      await tester.pumpAndSettle();
+      await showViewport(tester);
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.markers.single.onTap!.call();
+      await tester.pumpAndSettle();
+      expect(find.text('変更前の名前'), findsOneWidget);
+
+      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
+        (_) async =>
+            (locations: [location.copyWith(name: '変更後の名前')], isComplete: true),
+      );
+      await tester.tap(find.byKey(const Key('map_reload_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('変更後の名前'), findsOneWidget);
+    });
+
     testWidgets('旅行名タップ時に旅行が存在しない場合はエラーを表示する', (tester) async {
       const group = GroupDto(
         id: 'group1',

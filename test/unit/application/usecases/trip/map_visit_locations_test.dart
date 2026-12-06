@@ -71,6 +71,26 @@ void main() {
     expect(calls, 3);
   });
 
+  test('再読み込み時に通信が途切れても訪問場所を残し、次の取得で反映する', () async {
+    var calls = 0;
+    final visits = MapVisitLocations(
+      now: () => DateTime.utc(2026),
+      fetch: (_, _) async => (
+        locations: ++calls == 1 ? const [_tokyo] : const <LocationDto>[],
+        isComplete: calls != 2,
+      ),
+    );
+
+    await visits.load('group', _nearTokyo);
+    final unavailable = await visits.load('group', _nearTokyo, refresh: true);
+    expect(unavailable.locations, [_tokyo]);
+    expect(unavailable.isComplete, isFalse);
+
+    final refreshed = await visits.load('group', _nearTokyo);
+    expect(refreshed.locations, isEmpty);
+    expect(refreshed.isComplete, isTrue);
+  });
+
   test('削除前に始めた問い合わせの訪問場所を再利用しない', () async {
     final pending =
         Completer<({List<LocationDto> locations, bool isComplete})>();
