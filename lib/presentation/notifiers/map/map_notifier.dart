@@ -198,7 +198,12 @@ class MapNotifier extends _$MapNotifier {
     final result = await ref
         .read(mapVisitSessionProvider)
         .locations
-        .load(groupId, bounds, refresh: refresh);
+        .load(
+          groupId,
+          bounds,
+          refresh: refresh,
+          canRetry: () => ref.mounted && _locationRequest == request,
+        );
     if (!ref.mounted || _locationRequest != request) return;
     state = state.copyWith(
       locations: result.locations,

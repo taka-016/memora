@@ -18,6 +18,7 @@ class MapVisitLocations {
     String groupId,
     GeographicBounds viewport, {
     bool refresh = false,
+    bool Function()? canRetry,
   }) async {
     final group = _groups.putIfAbsent(groupId, _GroupLocations.new);
     final cells = _visibleCells(viewport).toSet();
@@ -49,6 +50,7 @@ class MapVisitLocations {
       await Future.wait(requests.map((request) => request.completed));
       if (_disposed) break;
       if (requests.any((request) => request.invalidated.any(cells.contains))) {
+        if (canRetry?.call() == false) break;
         continue;
       }
 
