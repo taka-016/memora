@@ -33,6 +33,7 @@ void main() {
     }
     expect(find.text('数量'), findsNWidgets(2));
     await tester.enterText(fields.last, '2本');
+    await tester.pump();
     await tester.tap(find.text('家族'));
     await tester.pumpAndSettle();
     expect(store.item?.quantity, '2本');
