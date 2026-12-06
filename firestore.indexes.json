@@ -372,29 +372,6 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "startDateTime",
-          "order": "DESCENDING"
-        },
-        {
-          "fieldPath": "locationId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
-        }
-      ],
-      "density": "SPARSE_ALL"
-    },
-    {
-      "collectionGroup": "itinerary_items",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "groupId",
-          "order": "ASCENDING"
-        },
-        {
           "fieldPath": "tripId",
           "order": "ASCENDING"
         },
