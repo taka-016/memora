@@ -5,10 +5,8 @@ import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/core/models/geographic_bounds.dart';
 
 class MapVisitLocations {
-  MapVisitLocations({required this._now, required this._fetch});
+  MapVisitLocations({required DateTime Function() now, required this._fetch});
 
-  static const cacheLifetime = Duration(minutes: 15);
-  final DateTime Function() _now;
   final Future<MapVisitLocationsResult> Function(String, GeographicBounds)
   _fetch;
   final _groups = <String, _GroupLocations>{};
@@ -25,11 +23,10 @@ class MapVisitLocations {
     if (refresh) group.expire(cells);
 
     while (!_disposed) {
-      final now = _now();
       final requests = <_AreaRequest>{};
       final missing = <_Cell>{};
       for (final cell in cells) {
-        if (group.cached[cell]?.expiresAt?.isAfter(now) == true) continue;
+        if (group.cached[cell]?.isComplete == true) continue;
         final pending = group.pending[cell];
         if (pending == null) {
           missing.add(cell);
@@ -58,7 +55,7 @@ class MapVisitLocations {
       var complete = true;
       for (final cell in cells) {
         final cached = group.cached[cell];
-        complete &= cached?.expiresAt != null;
+        complete &= cached?.isComplete == true;
         for (final location in cached?.locations ?? const <LocationDto>[]) {
           if (viewport.contains(location.coordinate)) locations.add(location);
         }
@@ -107,7 +104,6 @@ class MapVisitLocations {
     try {
       final result = await _fetch(groupId, area);
       if (_disposed) return;
-      final expiresAt = result.isComplete ? _now().add(cacheLifetime) : null;
       final byCell = <_Cell, List<LocationDto>>{};
       for (final location in result.locations) {
         final cell = _cellFor(location.coordinate);
@@ -130,10 +126,13 @@ class MapVisitLocations {
           };
           group.cached[cell] = (
             locations: partial.values.toList(),
-            expiresAt: null,
+            isComplete: false,
           );
         } else {
-          group.cached[cell] = (locations: locations, expiresAt: expiresAt);
+          group.cached[cell] = (
+            locations: locations,
+            isComplete: result.isComplete,
+          );
         }
       }
     } catch (error, stack) {
@@ -142,7 +141,7 @@ class MapVisitLocations {
         if (group.pending[cell] != request) continue;
         final cached = group.cached[cell];
         if (cached != null) {
-          group.cached[cell] = (locations: cached.locations, expiresAt: null);
+          group.cached[cell] = (locations: cached.locations, isComplete: false);
         }
       }
     } finally {
@@ -219,15 +218,14 @@ Iterable<_Cell> _visibleCells(GeographicBounds bounds) sync* {
 }
 
 class _GroupLocations {
-  final cached =
-      <_Cell, ({List<LocationDto> locations, DateTime? expiresAt})>{};
+  final cached = <_Cell, ({List<LocationDto> locations, bool isComplete})>{};
   final pending = <_Cell, _AreaRequest>{};
 
   void expire(Iterable<_Cell> cells) {
     for (final cell in cells) {
       final previous = cached[cell];
       if (previous != null) {
-        cached[cell] = (locations: previous.locations, expiresAt: null);
+        cached[cell] = (locations: previous.locations, isComplete: false);
       }
     }
   }

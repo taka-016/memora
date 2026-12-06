@@ -3,11 +3,9 @@ import 'package:memora/application/queries/trip/map_trip_summary_query_service.d
 import 'package:memora/core/time/app_clock.dart';
 
 class GetMapTripSummariesUsecase {
-  GetMapTripSummariesUsecase(this._query, this._clock);
+  GetMapTripSummariesUsecase(this._query, AppClock clock);
 
-  static const _cacheLifetime = Duration(minutes: 15);
   final MapTripSummaryQueryService _query;
-  final AppClock _clock;
   final _summaries = <(String, String), _TripSummaryRequest>{};
 
   Future<List<TripEntryDto>> execute(
@@ -37,10 +35,7 @@ class GetMapTripSummariesUsecase {
 
   Future<TripEntryDto?> _getSummary((String, String) key) {
     final cached = _summaries[key];
-    final expiry = cached?.expiresAt;
-    if (cached != null && (expiry == null || expiry.isAfter(_clock.now()))) {
-      return cached.future;
-    }
+    if (cached != null) return cached.future;
     final request = _TripSummaryRequest();
     _summaries[key] = request;
     request.future = _load(key, request);
@@ -53,12 +48,8 @@ class GetMapTripSummariesUsecase {
   ) async {
     try {
       final result = await _query.getTripSummary(key.$1, key.$2);
-      if (_summaries[key] == request) {
-        if (result.isComplete) {
-          request.expiresAt = _clock.now().add(_cacheLifetime);
-        } else {
-          _summaries.remove(key);
-        }
+      if (!result.isComplete && _summaries[key] == request) {
+        _summaries.remove(key);
       }
       return result.trip;
     } catch (_) {
@@ -70,5 +61,4 @@ class GetMapTripSummariesUsecase {
 
 class _TripSummaryRequest {
   late final Future<TripEntryDto?> future;
-  DateTime? expiresAt;
 }

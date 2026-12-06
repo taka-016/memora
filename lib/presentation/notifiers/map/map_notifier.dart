@@ -155,9 +155,7 @@ class MapNotifier extends _$MapNotifier {
       );
       return;
     }
-    if (ref.read(getMapTripSummariesUsecaseProvider.exists)) {
-      ref.read(getMapTripSummariesUsecaseProvider).invalidateGroup(groupId);
-    }
+    ref.read(mapVisitSessionProvider).summaries.invalidateGroup(groupId);
     await _loadLocations(groupId, bounds, refresh: true);
   }
 
@@ -240,7 +238,8 @@ class MapNotifier extends _$MapNotifier {
     state = state.copyWith(tripsStatus: MapLoadStatus.loading);
     try {
       final trips = await ref
-          .read(getMapTripSummariesUsecaseProvider)
+          .read(mapVisitSessionProvider)
+          .summaries
           .execute(groupId, tripIds);
       if (!ref.mounted || _pinRequest != request) return;
       state = state.copyWith(trips: trips, tripsStatus: MapLoadStatus.success);

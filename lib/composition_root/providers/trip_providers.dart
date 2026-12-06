@@ -64,20 +64,19 @@ final getTripEntriesUsecaseProvider = Provider<GetTripEntriesUsecase>((ref) {
   return GetTripEntriesUsecase(ref.watch(tripEntryQueryServiceProvider));
 });
 
-final getMapTripSummariesUsecaseProvider = Provider<GetMapTripSummariesUsecase>(
-  (ref) {
-    ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
-    ref.watch(
-      currentMemberNotifierProvider.select(
-        (state) => (state.member?.id, state.member?.accountId),
-      ),
-    );
-    return GetMapTripSummariesUsecase(
-      ref.watch(mapTripSummaryQueryServiceProvider),
-      ref.watch(appClockProvider),
-    );
-  },
-);
+final getMapTripSummariesUsecaseProvider =
+    Provider.autoDispose<GetMapTripSummariesUsecase>((ref) {
+      ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
+      ref.watch(
+        currentMemberNotifierProvider.select(
+          (state) => (state.member?.id, state.member?.accountId),
+        ),
+      );
+      return GetMapTripSummariesUsecase(
+        ref.watch(mapTripSummaryQueryServiceProvider),
+        ref.watch(appClockProvider),
+      );
+    });
 
 final getTripEntryByIdUsecaseProvider = Provider<GetTripEntryByIdUsecase>((
   ref,
