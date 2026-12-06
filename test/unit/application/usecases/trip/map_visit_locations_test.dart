@@ -91,6 +91,30 @@ void main() {
     expect(calls, 2);
   });
 
+  test('旅行の削除後、移動前の表示範囲を再取得しない', () async {
+    final pending =
+        Completer<({List<LocationDto> locations, bool isComplete})>();
+    var calls = 0;
+    var isVisible = true;
+    final visits = MapVisitLocations(
+      now: () => DateTime.utc(2026),
+      fetch: (_, _) async {
+        if (++calls == 1) return pending.future;
+        return (locations: const <LocationDto>[], isComplete: true);
+      },
+    );
+
+    final loading = visits.load('group', _nearTokyo, canRetry: () => isVisible);
+    isVisible = false;
+    visits.invalidateTrip('group', 'trip', const []);
+    pending.complete((locations: [_tokyo], isComplete: true));
+    await loading;
+
+    expect(calls, 1);
+    expect((await visits.load('group', _nearTokyo)).locations, isEmpty);
+    expect(calls, 2);
+  });
+
   test('旅行保存後は変更前後の区画だけを再取得する', () async {
     final queries = <GeographicBounds>[];
     final visits = MapVisitLocations(
