@@ -16,6 +16,28 @@ import 'package:memora/presentation/features/shopping_list/shopping_list_page.da
 import '../../../../helpers/test_exception.dart';
 
 void main() {
+  testWidgets('狭い画面でも品物名に幅を確保して数量を入力できる', (tester) async {
+    final store = _ShoppingListStore()..item = _milk();
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _openShoppingList(tester, store);
+
+    final fields = find.byType(TextField);
+    for (final nameIndex in [0, 2]) {
+      final name = fields.at(nameIndex);
+      final quantity = fields.at(nameIndex + 1);
+      expect(
+        tester.getSize(quantity).width,
+        lessThan(tester.getSize(name).width / 3),
+      );
+    }
+    expect(find.text('数量'), findsNWidgets(2));
+    await tester.enterText(fields.last, '2本');
+    await tester.tap(find.text('家族'));
+    await tester.pumpAndSettle();
+    expect(store.item?.quantity, '2本');
+  });
+
   testWidgets('数量の行内編集を保存し、購入の失敗後に再試行して取り消せる', (tester) async {
     final store = _ShoppingListStore();
     await tester.binding.setSurfaceSize(const Size(320, 640));
