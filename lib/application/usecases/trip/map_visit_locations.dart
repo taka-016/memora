@@ -22,7 +22,7 @@ class MapVisitLocations {
   }) async {
     final group = _groups.putIfAbsent(groupId, _GroupLocations.new);
     final cells = _visibleCells(viewport).toSet();
-    if (refresh) group.invalidate(cells);
+    if (refresh) group.expire(cells);
 
     while (!_disposed) {
       final now = _now();
@@ -122,7 +122,19 @@ class MapVisitLocations {
           request.invalidated.add(cell);
           continue;
         }
-        group.cached[cell] = (locations: locations, expiresAt: expiresAt);
+        final previous = group.cached[cell];
+        if (!result.isComplete && previous != null) {
+          final partial = {
+            for (final location in previous.locations) location.id: location,
+            for (final location in locations) location.id: location,
+          };
+          group.cached[cell] = (
+            locations: partial.values.toList(),
+            expiresAt: null,
+          );
+        } else {
+          group.cached[cell] = (locations: locations, expiresAt: expiresAt);
+        }
       }
     } catch (error, stack) {
       logger.w('地図の訪問場所の取得に失敗しました', error: error, stackTrace: stack);
@@ -210,6 +222,15 @@ class _GroupLocations {
   final cached =
       <_Cell, ({List<LocationDto> locations, DateTime? expiresAt})>{};
   final pending = <_Cell, _AreaRequest>{};
+
+  void expire(Iterable<_Cell> cells) {
+    for (final cell in cells) {
+      final previous = cached[cell];
+      if (previous != null) {
+        cached[cell] = (locations: previous.locations, expiresAt: null);
+      }
+    }
+  }
 
   void invalidate(Iterable<_Cell> cells) {
     for (final cell in cells) {

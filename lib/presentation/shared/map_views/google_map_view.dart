@@ -410,18 +410,24 @@ class GoogleMapView extends HookWidget {
     }
 
     Widget buildBottomSheet() {
-      if (!isBottomSheetVisible.value || selectedLocationState.value == null) {
+      final selected = selectedLocationState.value;
+      if (!isBottomSheetVisible.value || selected == null) {
         return const SizedBox.shrink();
       }
 
       final navigationLocations = _uniqueLocationsByCoordinate(locations);
-      if (viewport != null &&
-          viewport!.selectedPin != selectedLocationState.value!.coordinate) {
-        return const SizedBox.shrink();
-      }
+      final viewport = this.viewport;
+      final detailLocation = viewport == null
+          ? selected
+          : navigationLocations
+                .where(
+                  (location) => location.coordinate == viewport.selectedPin,
+                )
+                .firstOrNull;
+      if (detailLocation == null) return const SizedBox.shrink();
       final hasMultipleNavigationTargets = navigationLocations.length >= 2;
       return locationDetailBuilder(
-        selectedLocationState.value!,
+        detailLocation,
         hideLocationDetailBottomSheet,
         onPreviousLocation: hasMultipleNavigationTargets
             ? moveToPreviousLocation
