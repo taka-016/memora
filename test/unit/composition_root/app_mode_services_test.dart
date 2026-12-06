@@ -126,7 +126,6 @@ void main() {
       groupQueryServiceProvider,
       groupEventQueryServiceProvider,
       tripEntryQueryServiceProvider,
-      mapTripEntryQueryServiceProvider,
       itineraryItemQueryServiceProvider,
       taskQueryServiceProvider,
       memberQueryServiceProvider,

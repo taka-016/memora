@@ -20,15 +20,16 @@ final afterCalendarItinerarySavedProvider =
     Provider<Future<void> Function(TripEntryDto) Function()>(
       (ref) => () {
         final apply = ref.read(captureCalendarTripChangeProvider)();
+        final coordinator = ref.read(tripEntryMutationCoordinatorProvider);
+        final mapVisitSession = coordinator.captureMapVisitSession();
         return (trip) async {
           ref.invalidate(tripManagementNotifierProvider);
-          await ref
-              .read(tripEntryMutationCoordinatorProvider)
-              .refreshAfterMutation(
-                tripId: trip.id,
-                trip: trip,
-                applyTripChange: apply,
-              );
+          await coordinator.refreshAfterMutation(
+            tripId: trip.id,
+            trip: trip,
+            applyTripChange: apply,
+            mapVisitSession: mapVisitSession(),
+          );
         };
       },
     );

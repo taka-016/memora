@@ -1,3 +1,4 @@
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
@@ -12,6 +13,7 @@ import 'package:memora/presentation/shared/sheets/location_detail_bottom_sheet.d
 
 class LocationMapView extends ConsumerWidget {
   final List<LocationDto> locations;
+  final MapViewport? viewport;
   final ValueChanged<Coordinate>? onMapLongTapped;
   final ValueChanged<LocationCandidateDto>? onSearchedLocationSelected;
   final ValueChanged<LocationDto>? onLocationTapped;
@@ -27,6 +29,7 @@ class LocationMapView extends ConsumerWidget {
   const LocationMapView({
     super.key,
     required this.locations,
+    this.viewport,
     this.onMapLongTapped,
     this.onSearchedLocationSelected,
     this.onLocationTapped,
@@ -67,6 +70,7 @@ class LocationMapView extends ConsumerWidget {
 
     return GoogleMapView(
       locations: locations,
+      viewport: viewport,
       onMapLongTapped: onMapLongTapped,
       onSearchedLocationSelected: onSearchedLocationSelected,
       onLocationTapped: onLocationTapped,

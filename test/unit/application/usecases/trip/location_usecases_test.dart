@@ -1,44 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/queries/trip/location_query_service.dart';
-import 'package:memora/application/usecases/trip/get_locations_by_group_id_usecase.dart';
+import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
+import 'package:memora/core/models/geographic_bounds.dart';
 
 void main() {
-  group('LocationUsecases', () {
-    late _FakeLocationQueryService queryService;
+  test('指定されたグループと区画を訪問場所の取得条件に渡す', () async {
+    final query = _RecordingLocationQueryService();
+    const bounds = GeographicBounds(south: 35, north: 36, west: 139, east: 140);
 
-    setUp(() {
-      queryService = _FakeLocationQueryService();
-    });
+    await GetLocationsInAreaUsecase(query).execute('group-1', bounds);
 
-    test('グループIDで場所一覧を取得する', () async {
-      const expected = [
-        LocationDto(
-          id: 'location-1',
-          tripId: 'trip-1',
-          groupId: 'group-1',
-          latitude: 35.0,
-          longitude: 139.0,
-        ),
-      ];
-      queryService.locationsByGroupId['group-1'] = expected;
-
-      final result = await GetLocationsByGroupIdUsecase(queryService)
-          .execute('group-1');
-
-      expect(result, expected);
-      expect(queryService.requestedGroupIds, ['group-1']);
-    });
+    expect(query.request, ('group-1', bounds));
   });
 }
 
-class _FakeLocationQueryService implements LocationQueryService {
-  final locationsByGroupId = <String, List<LocationDto>>{};
-  final requestedGroupIds = <String>[];
+class _RecordingLocationQueryService implements LocationQueryService {
+  (String, GeographicBounds)? request;
 
   @override
-  Future<List<LocationDto>> getLocationsByGroupId(String groupId) async {
-    requestedGroupIds.add(groupId);
-    return locationsByGroupId[groupId] ?? const [];
+  Future<MapVisitLocationsResult> getLocationsInArea(
+    String groupId,
+    GeographicBounds area,
+  ) async {
+    request = (groupId, area);
+    return (locations: const <LocationDto>[], isComplete: true);
   }
 }

@@ -33,7 +33,8 @@ import 'package:mockito/mockito.dart';
 
 import '../../../../helpers/fake_current_member_notifier.dart';
 import '../../../../helpers/test_exception.dart';
-import '../../shared/map_views/location_map_view_test.mocks.dart';
+import '../../shared/map_views/location_map_view_test.mocks.dart'
+    show MockGoogleMapController;
 import 'map_screen_test.mocks.dart';
 
 @GenerateMocks([
@@ -533,7 +534,7 @@ void main() {
       verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
       verify(mockGetLocationsInAreaUsecase.execute('group2', any)).called(1);
       verify(mockGetMapTripSummariesUsecase.execute('group1', any)).called(1);
-      verify(mockGetMapTripSummariesUsecase.execute('group2', any)).called(1);
+      verifyNever(mockGetMapTripSummariesUsecase.execute('group2', any));
     });
 
     testWidgets('旅行名タップで地図上に旅行編集を開き閉じると選択中の地図へ戻る', (tester) async {

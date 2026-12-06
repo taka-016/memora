@@ -21,8 +21,8 @@ void main() {
     for (final (provider, feature) in [
       (acceptInvitationUseCaseProvider, AppFeature.invitations),
       (createOrUpdateMemberInvitationUsecaseProvider, AppFeature.invitations),
-      (getLocationsByGroupIdUsecaseProvider, AppFeature.maps),
-      (getMapTripEntriesUsecaseProvider, AppFeature.maps),
+      (getLocationsInAreaUsecaseProvider, AppFeature.maps),
+      (getMapTripSummariesUsecaseProvider, AppFeature.maps),
     ]) {
       expect(
         () => container.read(provider),

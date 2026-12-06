@@ -5,6 +5,8 @@ import 'package:memora/core/app_logger.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/presentation/notifiers/map/map_visit_session.dart';
+import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
 import 'package:memora/presentation/features/timeline/timeline_trip_entries_provider.dart';
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
 import 'package:memora/presentation/notifiers/calendar/multi_group_calendar_notifier.dart';
@@ -25,6 +27,19 @@ final tripEntryMutationCoordinatorProvider =
         },
         refreshWidget: () =>
             ref.read(refreshSelectedCalendarWidgetCacheProvider)(force: false),
+        captureMapVisitSession: () {
+          if (!ref.exists(currentMemberNotifierProvider)) return () => null;
+          final memberId = ref.read(currentMemberNotifierProvider).member?.id;
+          return () {
+            if (!ref.mounted ||
+                !ref.exists(mapVisitSessionProvider) ||
+                ref.read(currentMemberNotifierProvider).member?.id !=
+                    memberId) {
+              return null;
+            }
+            return ref.read(mapVisitSessionProvider);
+          };
+        },
         captureTripChange: () => ref.read(captureCalendarTripChangeProvider)(),
         onTripEntriesChanged: () {
           ref.invalidate(timelineTripEntriesProvider);
@@ -43,7 +58,16 @@ class TripEntryMutationCoordinator {
     TripEntryDto? trip,
     String? groupId,
     required ApplyCalendarTripChange applyTripChange,
+    MapVisitSession? mapVisitSession,
   }) async {
+    final affectedGroup = groupId ?? trip?.groupId;
+    if (affectedGroup != null) {
+      mapVisitSession?.invalidateTrip(
+        affectedGroup,
+        tripId,
+        trip?.locations ?? const [],
+      );
+    }
     try {
       await applyTripChange(tripId, trip, groupId: groupId ?? trip?.groupId);
     } catch (error, stack) {
@@ -60,6 +84,7 @@ class TripEntryMutationCoordinator {
     required this._onTripEntriesChanged,
     required this._refreshWidget,
     required this._captureTripChange,
+    required this.captureMapVisitSession,
   });
 
   final Future<String> Function(TripEntryDto) _createTripEntry;
@@ -68,6 +93,7 @@ class TripEntryMutationCoordinator {
   final void Function() _onTripEntriesChanged;
   final Future<void> Function() _refreshWidget;
   final ApplyCalendarTripChange Function() _captureTripChange;
+  final MapVisitSession? Function() Function() captureMapVisitSession;
 
   Future<void> _refreshWidgetAfterMutation() async {
     try {
@@ -79,10 +105,12 @@ class TripEntryMutationCoordinator {
 
   Future<String> createTripEntry(TripEntryDto tripEntry) async {
     final apply = _captureTripChange();
+    final mapVisitSession = captureMapVisitSession();
     final id = await _createTripEntry(tripEntry);
     await refreshAfterMutation(
       tripId: id,
       applyTripChange: apply,
+      mapVisitSession: mapVisitSession(),
       trip: tripEntry.copyWith(id: id),
     );
     return id;
@@ -90,11 +118,13 @@ class TripEntryMutationCoordinator {
 
   Future<void> updateTripEntry(TripEntryDto tripEntry) async {
     final apply = _captureTripChange();
+    final mapVisitSession = captureMapVisitSession();
     await _updateTripEntry(tripEntry);
     await refreshAfterMutation(
       tripId: tripEntry.id,
       trip: tripEntry,
       applyTripChange: apply,
+      mapVisitSession: mapVisitSession(),
     );
   }
 
@@ -104,11 +134,13 @@ class TripEntryMutationCoordinator {
     required String groupId,
   }) async {
     final apply = _captureTripChange();
+    final mapVisitSession = captureMapVisitSession();
     await _deleteTripEntry(tripEntryId, expectedVersion: expectedVersion);
     await refreshAfterMutation(
       tripId: tripEntryId,
       groupId: groupId,
       applyTripChange: apply,
+      mapVisitSession: mapVisitSession(),
     );
   }
 }

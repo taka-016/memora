@@ -1,180 +1,252 @@
-import 'package:memora/composition_root/providers/group_providers.dart';
-import 'package:memora/composition_root/providers/trip_providers.dart';
-
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
+import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/composition_root/providers/group_providers.dart';
+import 'package:memora/composition_root/providers/location_providers.dart';
+import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:memora/core/app_logger.dart';
+import 'package:memora/core/models/coordinate.dart';
+import 'package:memora/core/models/geographic_bounds.dart';
 import 'package:memora/presentation/features/trip/trip_entry_mutation_coordinator.dart';
 import 'package:memora/presentation/notifiers/map/map_state.dart';
+import 'package:memora/presentation/notifiers/map/map_visit_session.dart';
+import 'package:memora/presentation/shared/map_views/map_viewport.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'map_state.dart';
+part 'map_notifier.g.dart';
 
-final mapNotifierProvider = NotifierProvider.autoDispose
-    .family<MapNotifier, MapState, MemberDto>(MapNotifier.new);
-
-class MapNotifier extends Notifier<MapState> {
-  MapNotifier(this._currentMember);
-
-  final MemberDto _currentMember;
-  int _groupDataRequestId = 0;
+@riverpod
+class MapNotifier extends _$MapNotifier {
+  int _groupRequest = 0;
+  int _locationRequest = 0;
+  int _pinRequest = 0;
+  GeographicBounds? _viewport;
 
   @override
-  MapState build() {
-    Future.microtask(() => unawaited(loadGroups()));
+  MapState build(MemberDto currentMember) {
+    final session = ref.watch(mapVisitSessionProvider);
+    _viewport = null;
+    final request = ++_groupRequest;
+    _locationRequest++;
+    _pinRequest++;
+    Future.microtask(() {
+      if (ref.mounted && _groupRequest == request) unawaited(loadGroups());
+    });
+
+    final subscription = session.changes.listen(_onTripChanged);
+    ref.onDispose(() => unawaited(subscription.cancel()));
     return const MapState();
   }
 
   Future<void> loadGroups() async {
-    if (state.groupsStatus == MapLoadStatus.loading) {
-      return;
-    }
-
+    if (state.groupsStatus == MapLoadStatus.loading) return;
+    final request = _groupRequest;
     state = state.copyWith(groupsStatus: MapLoadStatus.loading);
     try {
       final groups = await ref
           .read(getGroupsWithMembersUsecaseProvider)
-          .execute(_currentMember);
-      if (!ref.mounted) {
-        return;
-      }
+          .execute(currentMember);
+      if (!ref.mounted || _groupRequest != request) return;
       state = state.copyWith(
         groups: groups,
         groupsStatus: MapLoadStatus.success,
-        clearSelectedGroup: state.selectedGroup != null,
       );
-      if (groups.length == 1) {
-        await selectGroup(groups.single);
-      }
-    } catch (e, stack) {
-      if (!ref.mounted) {
-        return;
-      }
-      logger.e(
-        'MapNotifier.loadGroups: ${e.toString()}',
-        error: e,
-        stackTrace: stack,
-      );
+      if (groups.length == 1) await selectGroup(groups.single);
+    } catch (error, stack) {
+      if (!ref.mounted || _groupRequest != request) return;
+      logger.w('地図のグループ取得に失敗しました', error: error, stackTrace: stack);
       state = state.copyWith(groupsStatus: MapLoadStatus.error);
     }
   }
 
   Future<void> selectGroup(GroupDto group) async {
-    state = state.copyWith(
+    if (state.selectedGroup?.id == group.id) return;
+    final request = ++_groupRequest;
+    _locationRequest++;
+    _pinRequest++;
+    _viewport = null;
+    final previous = ref
+        .read(mapVisitSessionProvider)
+        .cameraPositions[group.id];
+    state = MapState(
+      groups: state.groups,
+      groupsStatus: state.groupsStatus,
       selectedGroup: group,
-      locations: const [],
-      trips: const [],
-      locationsStatus: MapLoadStatus.initial,
-      tripsStatus: MapLoadStatus.initial,
+      initialPosition: previous,
+      isPreparingCamera: previous == null,
     );
-    await _loadSelectedGroupData(preserveData: false);
+    if (previous != null) return;
+    Coordinate? coordinate;
+    try {
+      coordinate = await ref
+          .read(getCurrentLocationUsecaseProvider)
+          .executeIfPermitted();
+    } catch (_) {
+      // 現在地を取得できない場合の初期位置は地図が決める。
+    }
+    if (!ref.mounted || request != _groupRequest) return;
+    state = state.copyWith(
+      isPreparingCamera: false,
+      initialPosition: coordinate == null
+          ? null
+          : (target: coordinate, zoom: 15.0, bearing: 0.0, tilt: 0.0),
+    );
   }
 
-  Future<void> retryGroupData() async {
-    if (state.selectedGroup == null || state.isGroupDataLoading) {
+  void cameraMoveStarted(String groupId) {
+    if (!_showsGroup(groupId)) return;
+    _viewport = null;
+    _locationRequest++;
+    state = state.copyWith(locationsStatus: MapLoadStatus.initial);
+  }
+
+  void viewportReadFailed(String groupId) {
+    if (!_showsGroup(groupId)) return;
+    state = state.copyWith(locationsStatus: MapLoadStatus.error);
+  }
+
+  Future<void> showViewport(
+    String groupId,
+    GeographicBounds bounds,
+    MapCameraPosition position,
+  ) async {
+    if (!_showsGroup(groupId)) return;
+    ref.read(mapVisitSessionProvider).cameraPositions[groupId] = position;
+    final previous = _viewport;
+    _viewport = bounds;
+    if (previous == bounds &&
+        (state.locationsStatus == MapLoadStatus.loading ||
+            state.locationsStatus == MapLoadStatus.success)) {
       return;
     }
-    await _loadSelectedGroupData(preserveData: true);
+    final pin = state.pin;
+    if (pin != null && !bounds.contains(pin)) closeLocation();
+    state = state.copyWith(
+      locations: state.locations
+          .where((location) => bounds.contains(location.coordinate))
+          .toList(),
+    );
+    await _loadLocations(groupId, bounds);
+  }
+
+  Future<void> reloadLocations() async {
+    final groupId = state.selectedGroup?.id;
+    final bounds = _viewport;
+    if (groupId == null || bounds == null || state.isLoading) return;
+    ref.read(getMapTripSummariesUsecaseProvider).invalidateGroup(groupId);
+    await _loadLocations(groupId, bounds, refresh: true);
+  }
+
+  Future<void> openLocation(LocationDto location) async {
+    if (!_showsGroup(location.groupId) ||
+        !state.locations.any(
+          (item) => item.coordinate == location.coordinate,
+        )) {
+      return;
+    }
+    final pin = location.coordinate;
+    if (state.pin != pin) {
+      state = state.copyWith(
+        pin: pin,
+        trips: const [],
+        tripsStatus: MapLoadStatus.initial,
+      );
+    }
+    await _loadPin(location.groupId, pin);
+  }
+
+  void closeLocation() {
+    _pinRequest++;
+    state = state.copyWith(
+      clearPin: true,
+      trips: const [],
+      tripsStatus: MapLoadStatus.initial,
+    );
   }
 
   Future<bool> updateTripEntry(TripEntryDto tripEntry) async {
-    final keepAliveLink = ref.keepAlive();
+    final keepAlive = ref.keepAlive();
     try {
       await ref
           .read(tripEntryMutationCoordinatorProvider)
           .updateTripEntry(tripEntry);
-      if (!ref.mounted) {
-        return false;
-      }
-      await _loadSelectedGroupData(preserveData: true);
       return ref.mounted;
-    } catch (e, stack) {
-      if (ref.mounted) {
-        logger.e(
-          'MapNotifier.updateTripEntry: ${e.toString()}',
-          error: e,
-          stackTrace: stack,
-        );
-      }
-      rethrow;
     } finally {
-      keepAliveLink.close();
+      keepAlive.close();
     }
   }
 
-  Future<void> _loadSelectedGroupData({required bool preserveData}) async {
-    final group = state.selectedGroup;
-    if (group == null) {
-      return;
-    }
-
-    final requestId = ++_groupDataRequestId;
+  Future<void> _loadLocations(
+    String groupId,
+    GeographicBounds bounds, {
+    bool refresh = false,
+  }) async {
+    final request = ++_locationRequest;
+    state = state.copyWith(locationsStatus: MapLoadStatus.loading);
+    final result = await ref
+        .read(mapVisitSessionProvider)
+        .locations
+        .load(groupId, bounds, refresh: refresh);
+    if (!ref.mounted || _locationRequest != request) return;
     state = state.copyWith(
-      locations: preserveData ? state.locations : const [],
-      trips: preserveData ? state.trips : const [],
-      locationsStatus: MapLoadStatus.loading,
-      tripsStatus: MapLoadStatus.loading,
+      locations: result.locations,
+      locationsStatus: result.isComplete
+          ? MapLoadStatus.success
+          : MapLoadStatus.error,
     );
-
-    await Future.wait([
-      _loadLocations(group.id, requestId),
-      _loadTrips(group.id, requestId),
-    ]);
-  }
-
-  Future<void> _loadLocations(String groupId, int requestId) async {
-    try {
-      final locations = await ref
-          .read(getLocationsByGroupIdUsecaseProvider)
-          .execute(groupId);
-      if (!_isCurrentRequest(groupId, requestId)) {
-        return;
+    final pin = state.pin;
+    if (pin != null) {
+      if (result.locations.any((location) => location.coordinate == pin)) {
+        await _loadPin(groupId, pin);
+      } else {
+        closeLocation();
       }
-      state = state.copyWith(
-        locations: locations,
-        locationsStatus: MapLoadStatus.success,
-      );
-    } catch (e, stack) {
-      if (!_isCurrentRequest(groupId, requestId)) {
-        return;
-      }
-      logger.e(
-        'MapNotifier.loadLocations: ${e.toString()}',
-        error: e,
-        stackTrace: stack,
-      );
-      state = state.copyWith(locationsStatus: MapLoadStatus.error);
     }
   }
 
-  Future<void> _loadTrips(String groupId, int requestId) async {
+  Future<void> _loadPin(String groupId, Coordinate pin) async {
+    final request = ++_pinRequest;
+    final tripIds = _tripIdsAt(pin);
+    if (tripIds.isEmpty) return;
+    state = state.copyWith(tripsStatus: MapLoadStatus.loading);
     try {
       final trips = await ref
-          .read(getMapTripEntriesUsecaseProvider)
-          .executeByGroupId(groupId);
-      if (!_isCurrentRequest(groupId, requestId)) {
-        return;
-      }
+          .read(getMapTripSummariesUsecaseProvider)
+          .execute(groupId, tripIds);
+      if (!ref.mounted || _pinRequest != request) return;
       state = state.copyWith(trips: trips, tripsStatus: MapLoadStatus.success);
-    } catch (e, stack) {
-      if (!_isCurrentRequest(groupId, requestId)) {
-        return;
-      }
-      logger.e(
-        'MapNotifier.loadTrips: ${e.toString()}',
-        error: e,
-        stackTrace: stack,
-      );
+    } catch (error, stack) {
+      if (!ref.mounted || _pinRequest != request) return;
+      logger.w('地図の旅行概要取得に失敗しました', error: error, stackTrace: stack);
       state = state.copyWith(tripsStatus: MapLoadStatus.error);
     }
   }
 
-  bool _isCurrentRequest(String groupId, int requestId) {
-    return ref.mounted &&
-        requestId == _groupDataRequestId &&
-        state.selectedGroup?.id == groupId;
+  Set<String> _tripIdsAt(Coordinate pin) => {
+    for (final location in state.locations)
+      if (location.coordinate == pin) location.tripId,
+  };
+
+  bool _showsGroup(String groupId) =>
+      ref.mounted && state.selectedGroup?.id == groupId;
+
+  void _onTripChanged(MapTripChange change) {
+    if (!_showsGroup(change.groupId)) return;
+    final pin = state.pin;
+    if (pin != null && _tripIdsAt(pin).contains(change.tripId)) {
+      _pinRequest++;
+      state = state.copyWith(
+        trips: const [],
+        tripsStatus: MapLoadStatus.loading,
+      );
+    }
+    final viewport = _viewport;
+    if (viewport != null && change.affects(viewport)) {
+      unawaited(_loadLocations(change.groupId, viewport));
+    }
   }
 }

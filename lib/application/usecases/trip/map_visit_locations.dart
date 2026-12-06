@@ -1,12 +1,8 @@
 import 'package:memora/application/dtos/trip/location_dto.dart';
+import 'package:memora/application/queries/trip/location_query_service.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/core/models/geographic_bounds.dart';
-
-typedef MapVisitLocationsResult = ({
-  List<LocationDto> locations,
-  bool isComplete,
-});
 
 class MapVisitLocations {
   MapVisitLocations({
@@ -59,6 +55,7 @@ class MapVisitLocations {
         requests.add(request);
       }
       await Future.wait(requests.map((request) => request.completed));
+      if (_disposed) break;
       if (requests.any((request) => request.invalidated.any(cells.contains))) {
         continue;
       }

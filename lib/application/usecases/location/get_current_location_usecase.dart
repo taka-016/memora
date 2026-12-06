@@ -6,6 +6,10 @@ class GetCurrentLocationUsecase {
 
   final CurrentLocationService _currentLocationService;
 
+  Future<Coordinate?> executeIfPermitted() {
+    return _currentLocationService.getCurrentLocation(requestPermission: false);
+  }
+
   Future<Coordinate?> execute() {
     return _currentLocationService.getCurrentLocation();
   }

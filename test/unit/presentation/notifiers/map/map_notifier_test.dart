@@ -1,7 +1,3 @@
-import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
-import 'package:memora/composition_root/providers/group_providers.dart';
-import 'package:memora/composition_root/providers/trip_providers.dart';
-
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,24 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
-import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/application/queries/trip/location_query_service.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
-import 'package:memora/application/usecases/trip/get_locations_by_group_id_usecase.dart';
-import 'package:memora/application/usecases/trip/get_trip_entries_usecase.dart';
-import 'package:memora/application/usecases/trip/update_trip_entry_usecase.dart';
+import 'package:memora/application/usecases/location/get_current_location_usecase.dart';
+import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
+import 'package:memora/composition_root/providers/group_providers.dart';
+import 'package:memora/composition_root/providers/location_providers.dart';
+import 'package:memora/composition_root/providers/trip_providers.dart';
+import 'package:memora/core/models/coordinate.dart';
+import 'package:memora/core/models/geographic_bounds.dart';
 import 'package:memora/presentation/notifiers/map/map_notifier.dart';
+import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
-import '../../../../helpers/test_exception.dart';
+import '../../../../helpers/fake_current_member_notifier.dart';
 import 'map_notifier_test.mocks.dart';
 
-@GenerateMocks([
-  GetGroupsWithMembersUsecase,
-  GetLocationsByGroupIdUsecase,
-  GetTripEntriesUsecase,
-  UpdateTripEntryUsecase,
-])
+@GenerateMocks([GetGroupsWithMembersUsecase, GetCurrentLocationUsecase])
 void main() {
   const currentMember = MemberDto(id: 'member-1', displayName: '太郎');
   const firstGroup = GroupDto(
@@ -41,222 +37,115 @@ void main() {
     name: '友人',
     members: [],
   );
-  const firstLocation = LocationDto(
+  const location = LocationDto(
     id: 'location-1',
     tripId: 'trip-1',
     groupId: 'group-1',
-    latitude: 35,
-    longitude: 139,
-    name: '東京',
+    latitude: 35.5,
+    longitude: 139.5,
   );
-  const secondLocation = LocationDto(
-    id: 'location-2',
-    tripId: 'trip-2',
-    groupId: 'group-2',
-    latitude: 34,
-    longitude: 135,
-    name: '大阪',
+  const viewport = GeographicBounds(
+    south: 35.1,
+    north: 35.9,
+    west: 139.1,
+    east: 139.9,
   );
-  const firstTrip = TripEntryDto(
-    id: 'trip-1',
-    groupId: 'group-1',
-    year: 2026,
-    name: '東京旅行',
+  const position = (
+    target: Coordinate(latitude: 35.5, longitude: 139.5),
+    zoom: 12.0,
+    bearing: 23.0,
+    tilt: 4.0,
   );
-  const secondTrip = TripEntryDto(
-    id: 'trip-2',
-    groupId: 'group-2',
-    year: 2026,
-    name: '大阪旅行',
-  );
-
-  late MockGetGroupsWithMembersUsecase getGroupsUsecase;
-  late MockGetLocationsByGroupIdUsecase getLocationsUsecase;
-  late MockGetTripEntriesUsecase getTripsUsecase;
-  late MockUpdateTripEntryUsecase updateTripUsecase;
+  final provider = mapNotifierProvider(currentMember);
   late ProviderContainer container;
+  late MockGetGroupsWithMembersUsecase groups;
+  late MockGetCurrentLocationUsecase currentLocation;
+  late _LocationQuery locations;
 
   setUp(() {
-    getGroupsUsecase = MockGetGroupsWithMembersUsecase();
-    getLocationsUsecase = MockGetLocationsByGroupIdUsecase();
-    getTripsUsecase = MockGetTripEntriesUsecase();
-    updateTripUsecase = MockUpdateTripEntryUsecase();
+    groups = MockGetGroupsWithMembersUsecase();
+    currentLocation = MockGetCurrentLocationUsecase();
+    locations = _LocationQuery();
+    when(groups.execute(currentMember)).thenAnswer((_) async => [firstGroup]);
+    when(currentLocation.executeIfPermitted()).thenAnswer((_) async => null);
     container = ProviderContainer(
       overrides: [
-        captureCalendarTripChangeProvider.overrideWithValue(
-          () => (_, _, {groupId}) async {},
+        currentMemberNotifierProvider.overrideWith(
+          () => FakeCurrentMemberNotifier.loaded(currentMember),
         ),
-        getGroupsWithMembersUsecaseProvider.overrideWithValue(getGroupsUsecase),
-        getLocationsByGroupIdUsecaseProvider.overrideWithValue(
-          getLocationsUsecase,
+        getGroupsWithMembersUsecaseProvider.overrideWithValue(groups),
+        getCurrentLocationUsecaseProvider.overrideWithValue(currentLocation),
+        getLocationsInAreaUsecaseProvider.overrideWithValue(
+          GetLocationsInAreaUsecase(locations),
         ),
-        getMapTripEntriesUsecaseProvider.overrideWithValue(getTripsUsecase),
-        updateTripEntryUsecaseProvider.overrideWithValue(updateTripUsecase),
       ],
     );
-    when(getLocationsUsecase.execute(any)).thenAnswer((_) async => const []);
-    when(getTripsUsecase.executeByGroupId(any))
-        .thenAnswer((_) async => const []);
+    addTearDown(container.dispose);
+    container.listen(provider, (_, _) {});
   });
 
-  tearDown(() {
-    container.dispose();
-  });
-
-  Future<MapNotifier> startNotifier({
-    List<GroupDto> groups = const [firstGroup],
-  }) async {
-    when(getGroupsUsecase.execute(currentMember))
-        .thenAnswer((_) async => groups);
-    final provider = mapNotifierProvider(currentMember);
-    final subscription = container.listen(provider, (_, _) {});
-    addTearDown(subscription.close);
+  Future<MapNotifier> start() async {
     final notifier = container.read(provider.notifier);
     await notifier.loadGroups();
     return notifier;
   }
 
-  group('MapNotifier', () {
-    test('所属グループが1件なら自動選択して訪問場所と旅行を取得する', () async {
-      when(getGroupsUsecase.execute(currentMember))
-          .thenAnswer((_) async => const [firstGroup]);
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenAnswer((_) async => const [firstLocation]);
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenAnswer((_) async => const [firstTrip]);
-      final provider = mapNotifierProvider(currentMember);
-      final subscription = container.listen(provider, (_, _) {});
-      addTearDown(subscription.close);
-      final notifier = container.read(provider.notifier);
+  test('所属グループが1件なら自動選択し地図の表示範囲が決まってから訪問場所を取得する', () async {
+    final notifier = await start();
+    expect(container.read(provider).selectedGroup, firstGroup);
+    expect(locations.requests, isEmpty);
 
-      await notifier.loadGroups();
-
-      final state = container.read(provider);
-      expect(state.groupsStatus, MapLoadStatus.success);
-      expect(state.selectedGroup, firstGroup);
-      expect(state.locations, const [firstLocation]);
-      expect(state.trips, const [firstTrip]);
-      expect(state.locationsStatus, MapLoadStatus.success);
-      expect(state.tripsStatus, MapLoadStatus.success);
-    });
-
-    test('グループ切り替え後に完了した古い取得結果を破棄する', () async {
-      final firstLocationsCompleter = Completer<List<LocationDto>>();
-      final firstTripsCompleter = Completer<List<TripEntryDto>>();
-      when(getGroupsUsecase.execute(currentMember))
-          .thenAnswer((_) async => const [firstGroup, secondGroup]);
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenAnswer((_) => firstLocationsCompleter.future);
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenAnswer((_) => firstTripsCompleter.future);
-      when(getLocationsUsecase.execute(secondGroup.id))
-          .thenAnswer((_) async => const [secondLocation]);
-      when(getTripsUsecase.executeByGroupId(secondGroup.id))
-          .thenAnswer((_) async => const [secondTrip]);
-      final notifier = await startNotifier(
-        groups: const [firstGroup, secondGroup],
-      );
-
-      final firstSelection = notifier.selectGroup(firstGroup);
-      final secondSelection = notifier.selectGroup(secondGroup);
-      await secondSelection;
-      firstLocationsCompleter.complete(const [firstLocation]);
-      firstTripsCompleter.complete(const [firstTrip]);
-      await firstSelection;
-
-      final state = container.read(mapNotifierProvider(currentMember));
-      expect(state.selectedGroup, secondGroup);
-      expect(state.locations, const [secondLocation]);
-      expect(state.trips, const [secondTrip]);
-    });
-
-    test('訪問場所取得だけが失敗しても旅行取得結果を維持する', () async {
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenThrow(TestException('訪問場所取得失敗'));
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenAnswer((_) async => const [firstTrip]);
-
-      await startNotifier();
-
-      final state = container.read(mapNotifierProvider(currentMember));
-      expect(state.locationsStatus, MapLoadStatus.error);
-      expect(state.locations, isEmpty);
-      expect(state.tripsStatus, MapLoadStatus.success);
-      expect(state.trips, const [firstTrip]);
-    });
-
-    test('旅行取得だけが失敗しても訪問場所取得結果を維持する', () async {
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenAnswer((_) async => const [firstLocation]);
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenThrow(TestException('旅行取得失敗'));
-
-      await startNotifier();
-
-      final state = container.read(mapNotifierProvider(currentMember));
-      expect(state.locationsStatus, MapLoadStatus.success);
-      expect(state.locations, const [firstLocation]);
-      expect(state.tripsStatus, MapLoadStatus.error);
-      expect(state.trips, isEmpty);
-    });
-
-    test('再試行時は失敗していない既存データを維持し両方を再取得する', () async {
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenAnswer((_) async => const [firstLocation]);
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenThrow(TestException('旅行取得失敗'));
-      final notifier = await startNotifier();
-      final retryLocationsCompleter = Completer<List<LocationDto>>();
-      final retryTripsCompleter = Completer<List<TripEntryDto>>();
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenAnswer((_) => retryLocationsCompleter.future);
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenAnswer((_) => retryTripsCompleter.future);
-
-      final retryFuture = notifier.retryGroupData();
-
-      var state = container.read(mapNotifierProvider(currentMember));
-      expect(state.locations, const [firstLocation]);
-      expect(state.locationsStatus, MapLoadStatus.loading);
-      expect(state.tripsStatus, MapLoadStatus.loading);
-      retryLocationsCompleter.complete(const [secondLocation]);
-      retryTripsCompleter.complete(const [secondTrip]);
-      await retryFuture;
-
-      state = container.read(mapNotifierProvider(currentMember));
-      expect(state.locations, const [secondLocation]);
-      expect(state.trips, const [secondTrip]);
-      verify(getLocationsUsecase.execute(firstGroup.id)).called(2);
-      verify(getTripsUsecase.executeByGroupId(firstGroup.id)).called(2);
-    });
-
-    test('旅行更新後に旅行一覧と訪問場所一覧を再取得する', () async {
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenAnswer((_) async => const [firstLocation]);
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenAnswer((_) async => const [firstTrip]);
-      final notifier = await startNotifier();
-      final updatedTrip = firstTrip.copyWith(
-        name: '更新後の東京旅行',
-        locations: const [secondLocation],
-      );
-      when(updateTripUsecase.execute(updatedTrip)).thenAnswer((_) async {});
-      when(getLocationsUsecase.execute(firstGroup.id))
-          .thenAnswer((_) async => const [secondLocation]);
-      when(getTripsUsecase.executeByGroupId(firstGroup.id))
-          .thenAnswer((_) async => [updatedTrip]);
-
-      final result = await notifier.updateTripEntry(updatedTrip);
-
-      final state = container.read(mapNotifierProvider(currentMember));
-      expect(result, isTrue);
-      expect(state.locations, const [secondLocation]);
-      expect(state.trips, [updatedTrip]);
-      verifyInOrder([
-        updateTripUsecase.execute(updatedTrip),
-        getLocationsUsecase.execute(firstGroup.id),
-        getTripsUsecase.executeByGroupId(firstGroup.id),
-      ]);
-    });
+    await notifier.showViewport(firstGroup.id, viewport, position);
+    expect(locations.requests, [firstGroup.id]);
   });
+
+  test('グループ切替で古い応答を破棄し、戻ると前回のカメラ位置を復元する', () async {
+    final pending = Completer<MapVisitLocationsResult>();
+    locations.fetch = (groupId) async {
+      if (groupId == firstGroup.id) return pending.future;
+      return (locations: const <LocationDto>[], isComplete: true);
+    };
+    final notifier = await start();
+    final first = notifier.showViewport(firstGroup.id, viewport, position);
+    await notifier.selectGroup(secondGroup);
+    await notifier.showViewport(secondGroup.id, viewport, position);
+    pending.complete((locations: [location], isComplete: true));
+    await first;
+
+    expect(container.read(provider).selectedGroup, secondGroup);
+    expect(container.read(provider).locations, isEmpty);
+    await notifier.selectGroup(firstGroup);
+    expect(container.read(provider).initialPosition, position);
+    await notifier.showViewport(firstGroup.id, viewport, position);
+    expect(container.read(provider).locations, [location]);
+    expect(locations.requests, [firstGroup.id, secondGroup.id]);
+  });
+
+  test('移動開始前の応答は次の表示範囲の訪問場所を上書きしない', () async {
+    final pending = Completer<MapVisitLocationsResult>();
+    locations.fetch = (_) => pending.future;
+    final notifier = await start();
+    final first = notifier.showViewport(firstGroup.id, viewport, position);
+    notifier.cameraMoveStarted(firstGroup.id);
+    pending.complete((locations: [location], isComplete: true));
+    await first;
+
+    expect(container.read(provider).locations, isEmpty);
+    expect(container.read(provider).locationsStatus, MapLoadStatus.initial);
+  });
+}
+
+class _LocationQuery implements LocationQueryService {
+  final requests = <String>[];
+  Future<MapVisitLocationsResult> Function(String) fetch = (_) async =>
+      (locations: const <LocationDto>[], isComplete: true);
+
+  @override
+  Future<MapVisitLocationsResult> getLocationsInArea(
+    String groupId,
+    GeographicBounds area,
+  ) {
+    requests.add(groupId);
+    return fetch(groupId);
+  }
 }
