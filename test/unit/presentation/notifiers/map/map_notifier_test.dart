@@ -9,6 +9,7 @@ import 'package:memora/application/queries/trip/location_query_service.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
 import 'package:memora/application/usecases/location/get_current_location_usecase.dart';
 import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
+import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/location_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
@@ -75,6 +76,7 @@ void main() {
         ),
         getGroupsWithMembersUsecaseProvider.overrideWithValue(groups),
         getCurrentLocationUsecaseProvider.overrideWithValue(currentLocation),
+        locationQueryServiceProvider.overrideWithValue(locations),
         getLocationsInAreaUsecaseProvider.overrideWithValue(
           GetLocationsInAreaUsecase(locations),
         ),
@@ -97,6 +99,23 @@ void main() {
 
     await notifier.showViewport(firstGroup.id, viewport, position);
     expect(locations.requests, [firstGroup.id]);
+  });
+
+  test('選択したグループの最新の訪問場所を初期位置に使う', () async {
+    locations.latest = location;
+    when(
+      currentLocation.executeIfPermitted(),
+    ).thenAnswer((_) async => const Coordinate(latitude: 35, longitude: 139));
+
+    await start();
+
+    expect(locations.latestRequests, [firstGroup.id]);
+    expect(
+      container.read(provider).initialPosition?.target,
+      location.coordinate,
+    );
+    verifyNever(currentLocation.executeIfPermitted());
+    expect(locations.requests, isEmpty);
   });
 
   test('グループ切替で古い応答を破棄し、戻ると前回のカメラ位置を復元する', () async {
@@ -137,6 +156,14 @@ void main() {
 
 class _LocationQuery implements LocationQueryService {
   final requests = <String>[];
+  final latestRequests = <String>[];
+  LocationDto? latest;
+
+  Future<LocationDto?> getLatestItineraryLocation(String groupId) async {
+    latestRequests.add(groupId);
+    return latest;
+  }
+
   Future<MapVisitLocationsResult> Function(String) fetch = (_) async =>
       (locations: const <LocationDto>[], isComplete: true);
 
