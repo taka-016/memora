@@ -68,7 +68,7 @@ class _CalendarDayEventsSheetState
     final canEdit =
         !state.isSaving &&
         ref.watch(calendarGroupSettingsNotifierProvider).canUseSettings;
-    return PopScope(
+    final sheet = PopScope(
       canPop: !state.isSaving,
       child: FractionallySizedBox(
         heightFactor: 1,
@@ -256,5 +256,6 @@ class _CalendarDayEventsSheetState
         ),
       ),
     );
+    return Scaffold(backgroundColor: Colors.transparent, body: sheet);
   }
 }

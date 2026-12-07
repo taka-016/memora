@@ -5,6 +5,7 @@ import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/presentation/features/calendar/calendar_screen.dart';
+import 'package:memora/presentation/features/calendar/calendar_day_events_sheet.dart';
 import 'package:memora/presentation/features/calendar/calendar_event_input_page.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 
@@ -65,6 +66,40 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, '沖縄旅行'));
     await tester.pumpAndSettle();
     expect(find.byType(TripEditModal), findsOneWidget);
+  });
+
+  testWidgets('予定一覧の旅行が見つからないときに一覧上でエラーを表示する', (tester) async {
+    final trip = MockGetTripEntryByIdUsecase();
+    when(trip.execute('trip')).thenAnswer((_) async => null);
+    final harness = CalendarTestHarness();
+    harness.savedEvents.add(
+      CalendarEventDto(
+        id: 'trip',
+        groupId: 'g1',
+        title: '沖縄旅行',
+        startDateTime: DateTime.utc(2026, 10, 2),
+        endDateTime: DateTime.utc(2026, 10, 4),
+        isAllDay: true,
+        labelType: 'group',
+        source: CalendarEventSource.trip,
+        tripId: 'trip',
+      ),
+    );
+    await harness.pump(tester, trip: trip);
+    await tester.tap(find.byKey(calendarTestDay2));
+    await tester.pump();
+    await tester.tap(find.byKey(calendarTestDay2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '沖縄旅行'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(CalendarDayEventsSheet),
+        matching: find.text('指定された旅行が見つかりませんでした'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('ウィジェットの旅行指定で旅行編集を直接開く', (tester) async {

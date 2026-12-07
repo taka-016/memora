@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,47 @@ import 'package:memora/presentation/features/shopping_list/shopping_list_page.da
 import '../../../../helpers/test_exception.dart';
 
 void main() {
+  testWidgets('狭い画面でも品物名に幅を確保して数量を入力できる', (tester) async {
+    final store = _ShoppingListStore()..item = _milk();
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _openShoppingList(tester, store);
+
+    final fields = find.byType(TextField);
+    for (final nameIndex in [0, 2]) {
+      final name = fields.at(nameIndex);
+      final quantity = fields.at(nameIndex + 1);
+      expect(
+        tester.getSize(quantity).width,
+        lessThan(tester.getSize(name).width / 3),
+      );
+    }
+    expect(find.text('数量'), findsNWidgets(2));
+    await tester.enterText(fields.last, '2本');
+    await tester.pump();
+    await tester.tap(find.text('家族'));
+    await tester.pumpAndSettle();
+    expect(store.item?.quantity, '2本');
+  });
+
+  testWidgets('文字サイズを拡大しても数量の表示が省略されない', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _openShoppingList(
+      tester,
+      _ShoppingListStore()..item = _milk(),
+      textScaler: const TextScaler.linear(2),
+    );
+
+    final quantities = tester.renderObjectList<RenderParagraph>(
+      find.text('数量'),
+    );
+    expect(quantities, hasLength(2));
+    for (final quantity in quantities) {
+      expect(quantity.didExceedMaxLines, isFalse);
+    }
+  });
+
   testWidgets('数量の行内編集を保存し、購入の失敗後に再試行して取り消せる', (tester) async {
     final store = _ShoppingListStore();
     await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -151,8 +194,9 @@ ShoppingListItem _milk() =>
 
 Future<void> _openShoppingList(
   WidgetTester tester,
-  _ShoppingListStore store,
-) async {
+  _ShoppingListStore store, {
+  TextScaler textScaler = TextScaler.noScaling,
+}) async {
   final clock = FixedAppClock(DateTime.utc(2026, 11, 25));
   addTearDown(store.changes.close);
   await tester.pumpWidget(
@@ -181,6 +225,10 @@ Future<void> _openShoppingList(
         ),
       ],
       child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+          child: child!,
+        ),
         home: Scaffold(
           body: ShoppingListPage(
             groupId: 'group',

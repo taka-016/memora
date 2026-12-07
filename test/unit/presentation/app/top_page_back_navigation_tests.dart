@@ -2,6 +2,28 @@ part of 'top_page_test_support.dart';
 
 extension TopPageBackNavigationTests on TopPageTestContext {
   void registerBackNavigationTests() {
+    testWidgets('予定一覧を開いて端末の戻る操作をするとカレンダーに戻る', (tester) async {
+      await tester.pumpWidget(createTestWidget(initialLocation: '/calendar'));
+      await tester.pumpAndSettle();
+
+      final day = find.byKey(const Key('calendar_day_2026_5_15'));
+      await tester.tap(day);
+      await tester.pumpAndSettle();
+      final closeButton = find.byTooltip('予定一覧を閉じる');
+      expect(closeButton, findsOneWidget);
+      final rootNavigator = Navigator.of(
+        tester.element(closeButton),
+        rootNavigator: true,
+      );
+      expect(rootNavigator.canPop(), isTrue);
+
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(closeButton, findsNothing);
+      expect(day, findsOneWidget);
+    });
+
     for (final deleteGroup in [true, false]) {
       testWidgets(
         '${deleteGroup ? 'グループ' : 'メンバー'}を退避して管理画面から戻ると年表に退避済みの情報を表示しない',
