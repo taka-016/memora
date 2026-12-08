@@ -70,6 +70,13 @@ if [ "\${1:-}" = 'build' ] && [ "\${3:-}" = '--release' ]; then
   flavor=''
   previous=''
   for argument in "\$@"; do
+    case "\$argument" in
+      --split-debug-info=*)
+        symbols_dir="\${argument#*=}"
+        mkdir -p "\$symbols_dir"
+        printf '%s' 'Dartシンボル' > "\$symbols_dir/app.android-arm64.symbols"
+        ;;
+    esac
     if [ "\$previous" = '--flavor' ]; then
       flavor="\$argument"
       previous=''
