@@ -82,15 +82,38 @@ void main() {
     for (final operation in ['作成', '更新', '削除']) {
       test('$operation後は一覧の再取得後に共通データを更新する', () async {
         final notifier = await startNotifier();
-        getManagedMembersUsecase.calls = relatedUpdates;
+        final managed = switch (operation) {
+          '作成' => [managedMember, createdMember],
+          '更新' => [updatedManagedMember],
+          _ => <MemberDto>[],
+        };
+        getManagedMembersUsecase
+          ..calls = relatedUpdates
+          ..result = managed;
         getMemberByIdUseCase.calls = relatedUpdates;
+        createMemberUsecase.calls = relatedUpdates;
+        updateMemberUsecase.calls = relatedUpdates;
+        deleteMemberUsecase.calls = relatedUpdates;
         final result = switch (operation) {
           '作成' => notifier.createMember(createdMember),
           '更新' => notifier.updateMember(updatedManagedMember),
           _ => notifier.deleteMember(managedMember.id),
         };
         expect(await result, isTrue);
-        expect(relatedUpdates, ['管理対象メンバー取得', '本人メンバー取得', '共通データ']);
+        expect(relatedUpdates, [
+          'メンバー$operation',
+          '管理対象メンバー取得',
+          '本人メンバー取得',
+          '共通データ',
+        ]);
+        final provider = memberManagementNotifierProvider(currentMember);
+        expect(container.read(provider).requireValue.members, [
+          refreshedCurrentMember,
+          ...managed,
+        ]);
+        if (operation == '作成') {
+          expect(createMemberUsecase.ownerIds, [currentMember.id]);
+        }
       });
     }
 
@@ -175,30 +198,6 @@ void main() {
       ]);
     });
 
-    test('作成成功後に一覧を再取得する', () async {
-      final calls = <String>[];
-      final notifier = await startNotifier();
-      final provider = memberManagementNotifierProvider(currentMember);
-      getManagedMembersUsecase
-        ..calls = calls
-        ..result = const [managedMember, createdMember];
-      getMemberByIdUseCase
-        ..calls = calls
-        ..result = refreshedCurrentMember;
-      createMemberUsecase.calls = calls;
-
-      expect(await notifier.createMember(createdMember), isTrue);
-      await container.read(provider.future);
-
-      expect(container.read(provider).requireValue.members, const [
-        refreshedCurrentMember,
-        managedMember,
-        createdMember,
-      ]);
-      expect(calls, ['メンバー作成', '管理対象メンバー取得', '本人メンバー取得']);
-      expect(createMemberUsecase.ownerIds, [currentMember.id]);
-    });
-
     test('作成失敗時は一覧を再取得せず例外を呼び出し元へ伝播する', () async {
       final notifier = await startNotifier();
       final provider = memberManagementNotifierProvider(currentMember);
@@ -216,28 +215,6 @@ void main() {
       expect(container.read(provider).requireValue, initialState);
       expect(getManagedMembersUsecase.callCount, 0);
       expect(getMemberByIdUseCase.callCount, 0);
-    });
-
-    test('更新成功後に本人を含む一覧を再取得する', () async {
-      final calls = <String>[];
-      final notifier = await startNotifier();
-      final provider = memberManagementNotifierProvider(currentMember);
-      getManagedMembersUsecase
-        ..calls = calls
-        ..result = const [updatedManagedMember];
-      getMemberByIdUseCase
-        ..calls = calls
-        ..result = refreshedCurrentMember;
-      updateMemberUsecase.calls = calls;
-
-      expect(await notifier.updateMember(updatedManagedMember), isTrue);
-      await container.read(provider.future);
-
-      expect(container.read(provider).requireValue.members, const [
-        refreshedCurrentMember,
-        updatedManagedMember,
-      ]);
-      expect(calls, ['メンバー更新', '管理対象メンバー取得', '本人メンバー取得']);
     });
 
     test('削除成功後に一覧を再取得する', () async {

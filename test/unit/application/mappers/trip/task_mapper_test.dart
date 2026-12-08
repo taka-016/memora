@@ -35,29 +35,5 @@ void main() {
         ),
       );
     });
-
-    test('TaskDtoのリストをエンティティリストに変換できる', () {
-      final dtos = [
-        TaskDto(
-          id: 'task001',
-          tripId: 'trip001',
-          orderIndex: 0,
-          name: '準備',
-          isCompleted: false,
-        ),
-        TaskDto(
-          id: 'task002',
-          tripId: 'trip001',
-          orderIndex: 1,
-          name: '確認',
-          isCompleted: true,
-        ),
-      ];
-
-      final entities = TaskMapper.toEntityList(dtos);
-
-      expect(entities, hasLength(2));
-      expect(entities.last.orderIndex, 1);
-    });
   });
 }

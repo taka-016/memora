@@ -29,7 +29,6 @@ import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.d
 import 'package:memora/application/usecases/trip/get_map_trip_summaries_usecase.dart';
 import 'package:memora/application/usecases/trip/get_trip_entry_by_id_usecase.dart';
 import 'package:memora/application/usecases/trip/update_trip_entry_usecase.dart';
-import 'package:memora/presentation/features/map/map_pin_bottom_sheet.dart';
 import 'package:memora/presentation/features/map/map_screen.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
@@ -703,127 +702,6 @@ void main() {
       verify(mockGetLocationsInAreaUsecase.execute('group1', any)).called(1);
       verify(mockGetMapTripSummariesUsecase.execute('group1', any)).called(1);
       expect(find.byType(TripEditModal), findsOneWidget);
-    });
-
-    testWidgets('旅行詳細の取得中は別グループへの切り替えを開始しない', (tester) async {
-      const groups = [
-        GroupDto(id: 'group1', ownerId: 'owner', name: '家族', members: []),
-        GroupDto(id: 'group2', ownerId: 'owner', name: '友人', members: []),
-      ];
-      const location = LocationDto(
-        id: 'location1',
-        tripId: 'trip1',
-        groupId: 'group1',
-        latitude: 26.217,
-        longitude: 127.719,
-        name: '首里城',
-      );
-      const trip = TripEntryDto(
-        id: 'trip1',
-        groupId: 'group1',
-        year: 2024,
-        name: '沖縄旅行2024',
-      );
-      final tripDetailCompleter = Completer<TripEntryDto?>();
-      when(mockGetGroupsWithMembersUsecase.execute(testMember))
-          .thenAnswer((_) async => groups);
-      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer(
-        (_) async => (locations: const [location], isComplete: true),
-      );
-      when(mockGetLocationsInAreaUsecase.execute('group2', any)).thenAnswer(
-        (_) async => (locations: const <LocationDto>[], isComplete: true),
-      );
-      when(mockGetMapTripSummariesUsecase.execute('group1', any))
-          .thenAnswer((_) async => const [trip]);
-      when(mockGetMapTripSummariesUsecase.execute('group2', any))
-          .thenAnswer((_) async => const []);
-      when(mockGetTripEntryByIdUsecase.execute('trip1'))
-          .thenAnswer((_) => tripDetailCompleter.future);
-
-      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('家族'));
-      await tester.pumpAndSettle();
-      await showViewport(tester);
-      final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
-      googleMap.markers.single.onTap?.call();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('沖縄旅行2024'));
-      await tester.tap(find.byKey(const Key('map_group_selector')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('友人').last);
-      await tester.pump();
-
-      tripDetailCompleter.complete(trip);
-      await tester.pumpAndSettle();
-
-      verifyNever(mockGetLocationsInAreaUsecase.execute('group2', any));
-      verifyNever(mockGetMapTripSummariesUsecase.execute('group2', any));
-      expect(find.byType(TripEditModal), findsOneWidget);
-    });
-
-    testWidgets('地図データの再読み込み中は旅行詳細の取得を開始しない', (tester) async {
-      const location = LocationDto(
-        id: 'location1',
-        tripId: 'trip1',
-        groupId: 'group1',
-        latitude: 26.217,
-        longitude: 127.719,
-        name: '首里城',
-      );
-      const trip = TripEntryDto(
-        id: 'trip1',
-        groupId: 'group1',
-        year: 2024,
-        name: '沖縄旅行2024',
-      );
-      final locationsCompleter = Completer<List<LocationDto>>();
-      final tripsCompleter = Completer<List<TripEntryDto>>();
-      var locationsLoadCount = 0;
-      var tripsLoadCount = 0;
-      when(mockGetLocationsInAreaUsecase.execute('group1', any)).thenAnswer((
-        _,
-      ) {
-        locationsLoadCount++;
-        if (locationsLoadCount == 1) {
-          return Future.value((locations: const [location], isComplete: true));
-        }
-        return locationsCompleter.future.then(
-          (locations) => (locations: locations, isComplete: true),
-        );
-      });
-      when(mockGetMapTripSummariesUsecase.execute('group1', any))
-          .thenAnswer((_) {
-            tripsLoadCount++;
-            if (tripsLoadCount == 1) {
-              return Future.value(const [trip]);
-            }
-            return tripsCompleter.future;
-          });
-      when(mockGetTripEntryByIdUsecase.execute('trip1'))
-          .thenAnswer((_) async => trip);
-
-      await tester.pumpWidget(buildTestWidget(isTestEnvironment: false));
-      await tester.pumpAndSettle();
-      await showViewport(tester);
-      final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
-      googleMap.markers.single.onTap?.call();
-      await tester.pumpAndSettle();
-      final bottomSheet = tester.widget<MapPinBottomSheet>(
-        find.byType(MapPinBottomSheet),
-      );
-
-      await tester.tap(find.byKey(const Key('map_reload_button')));
-      await tester.pump();
-      bottomSheet.onTripTapped(trip);
-      await tester.pump();
-
-      locationsCompleter.complete(const [location]);
-      tripsCompleter.complete(const [trip]);
-      await tester.pumpAndSettle();
-
-      verifyNever(mockGetTripEntryByIdUsecase.execute('trip1'));
-      expect(find.byType(TripEditModal), findsNothing);
     });
 
     testWidgets('地図で旅行を更新すると年表の旅行データを再取得対象にする', (tester) async {

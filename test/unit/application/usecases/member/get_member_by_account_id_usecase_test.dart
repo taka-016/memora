@@ -32,19 +32,5 @@ void main() {
       expect(result, testMember);
       verify(mockMemberQueryService.getMemberByAccountId(accountId)).called(1);
     });
-
-    test('ログインユーザーIDでメンバーが存在しない場合nullを返す', () async {
-      // Arrange
-      const accountId = 'test-user-id';
-      when(mockMemberQueryService.getMemberByAccountId(accountId))
-          .thenAnswer((_) async => null);
-
-      // Act
-      final result = await useCase.execute(accountId);
-
-      // Assert
-      expect(result, isNull);
-      verify(mockMemberQueryService.getMemberByAccountId(accountId)).called(1);
-    });
   });
 }

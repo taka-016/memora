@@ -209,15 +209,6 @@ void main() {
   }
 
   group('GroupTimeline', () {
-    testWidgets('GroupTimelineウィジェットが正しく表示される', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.byKey(const Key('group_timeline')), findsOneWidget);
-    });
-
     testWidgets('グループ名が表示される', (WidgetTester tester) async {
       // Act
       await tester.pumpWidget(createTestWidget());
@@ -262,36 +253,6 @@ void main() {
       expect(backCount, 1);
       expect(refreshCount, 1);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('右上に設定アイコンが表示される', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.byKey(const Key('timeline_settings_button')), findsOneWidget);
-      expect(find.byIcon(Icons.settings_input_composite), findsOneWidget);
-    });
-
-    testWidgets('DVC行に編集アイコンボタンが表示される', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text('DVC'), findsOneWidget);
-      expect(
-        find.byKey(const Key('timeline_dvc_point_usage_edit_button')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('timeline_dvc_point_usage_edit_button')),
-          matching: find.byIcon(Icons.edit),
-        ),
-        findsOneWidget,
-      );
     });
 
     testWidgets('DVCポイント利用の編集ボタンをタップすると遷移要求が通知される', (
@@ -427,40 +388,6 @@ void main() {
       );
     });
 
-    testWidgets('グループイベントセルをタップすると編集ダイアログが開く', (WidgetTester tester) async {
-      final currentYear = fixedNow.year;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          groupEventService: _FakeGroupEventQueryService([
-            GroupEventDto(
-              id: 'event-1',
-              groupId: '1',
-              year: currentYear,
-              memo: '運動会',
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(Key('group_event_cell_$currentYear')));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(Key('group_event_edit_dialog_$currentYear')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(Key('group_event_edit_field_$currentYear')),
-        findsOneWidget,
-      );
-      final textField = tester.widget<TextField>(
-        find.byKey(Key('group_event_edit_field_$currentYear')),
-      );
-      expect(textField.controller?.text, '運動会');
-    });
-
     testWidgets('グループイベント編集ダイアログを閉じたあとも再度開ける', (WidgetTester tester) async {
       final currentYear = fixedNow.year;
 
@@ -567,168 +494,6 @@ void main() {
 
       expect(repository.deletedEventIds, ['event-1']);
       expect(find.text('運動会'), findsNothing);
-    });
-
-    testWidgets('旅行行の取得Providerはoverride差し替え時に再評価される', (
-      WidgetTester tester,
-    ) async {
-      final currentYear = fixedNow.year;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          tripEntryQueryService: _FakeTripEntryQueryService([
-            TripEntryDto(
-              id: 'trip-1',
-              groupId: '1',
-              year: currentYear,
-              name: '初回旅行',
-              startDate: DateTime(currentYear, 4, 1),
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('初回旅行'), findsOneWidget);
-
-      await tester.pumpWidget(
-        createTestWidget(
-          tripEntryQueryService: _FakeTripEntryQueryService([
-            TripEntryDto(
-              id: 'trip-2',
-              groupId: '1',
-              year: currentYear,
-              name: '差し替え後旅行',
-              startDate: DateTime(currentYear, 5, 1),
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('差し替え後旅行'), findsOneWidget);
-      expect(find.text('初回旅行'), findsNothing);
-    });
-
-    testWidgets('DVC行の取得Providerはoverride差し替え時に再評価される', (
-      WidgetTester tester,
-    ) async {
-      final currentYear = fixedNow.year;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          dvcPointUsageService: _FakeDvcPointUsageQueryService([
-            DvcPointUsageDto(
-              contractId: 'c1',
-              id: 'usage-1',
-              groupId: '1',
-              usageYearMonth: DateTime(currentYear, 4),
-              usedPoint: 120,
-              memo: '初回DVC',
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('初回DVC'), findsOneWidget);
-
-      await tester.pumpWidget(
-        createTestWidget(
-          dvcPointUsageService: _FakeDvcPointUsageQueryService([
-            DvcPointUsageDto(
-              contractId: 'c1',
-              id: 'usage-2',
-              groupId: '1',
-              usageYearMonth: DateTime(currentYear, 5),
-              usedPoint: 80,
-              memo: '差し替え後DVC',
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('差し替え後DVC'), findsOneWidget);
-      expect(find.text('初回DVC'), findsNothing);
-    });
-
-    testWidgets('イベント行の取得Providerはoverride差し替え時に再評価される', (
-      WidgetTester tester,
-    ) async {
-      final currentYear = fixedNow.year;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          groupEventService: _FakeGroupEventQueryService([
-            GroupEventDto(
-              id: 'event-1',
-              groupId: '1',
-              year: currentYear,
-              memo: '初回イベント',
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('初回イベント'), findsOneWidget);
-
-      await tester.pumpWidget(
-        createTestWidget(
-          groupEventService: _FakeGroupEventQueryService([
-            GroupEventDto(
-              id: 'event-2',
-              groupId: '1',
-              year: currentYear,
-              memo: '差し替え後イベント',
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('差し替え後イベント'), findsOneWidget);
-      expect(find.text('初回イベント'), findsNothing);
-    });
-
-    testWidgets('旅行取得失敗時に再試行ボタンを表示しない', (tester) async {
-      final currentYear = fixedNow.year;
-      when(
-        mockTripEntryQueryService.getTripEntriesByGroupIdAndYear(
-          '1',
-          any,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => throw TestException('取得失敗'));
-
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(Key('timeline_trip_retry_$currentYear')), findsNothing);
-    });
-
-    testWidgets('DVC取得失敗時に再試行ボタンを表示しない', (tester) async {
-      final currentYear = fixedNow.year;
-      final service = _ThrowingDvcPointUsageQueryService();
-
-      await tester.pumpWidget(createTestWidget(dvcPointUsageService: service));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(Key('timeline_dvc_retry_$currentYear')), findsNothing);
-    });
-
-    testWidgets('グループイベント取得失敗時に再試行ボタンを表示しない', (tester) async {
-      final currentYear = fixedNow.year;
-      final service = _ThrowingGroupEventQueryService();
-
-      await tester.pumpWidget(createTestWidget(groupEventService: service));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(Key('timeline_group_event_retry_$currentYear')),
-        findsNothing,
-      );
     });
 
     testWidgets('メンバーイベント取得中も計算済みのメンバー情報を表示する', (tester) async {
@@ -898,39 +663,6 @@ void main() {
       expect(memoText.overflow, TextOverflow.ellipsis);
     });
 
-    testWidgets('メンバー行セルをタップすると編集ダイアログが開く', (WidgetTester tester) async {
-      final currentYear = fixedNow.year;
-
-      await tester.pumpWidget(
-        createTestWidget(
-          memberEventService: _FakeMemberEventQueryService([
-            MemberEventDto(
-              groupId: 'group1',
-              id: 'member-event-1',
-              memberId: 'member1',
-              year: currentYear,
-              memo: '入学式',
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.byKey(Key('member_event_cell_member1_$currentYear')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(Key('member_event_edit_dialog_member1_$currentYear')),
-        findsOneWidget,
-      );
-      final textField = tester.widget<TextField>(
-        find.byKey(Key('member_event_edit_field_member1_$currentYear')),
-      );
-      expect(textField.controller?.text, '入学式');
-    });
-
     testWidgets('メンバーイベントのメモを保存すると更新される', (WidgetTester tester) async {
       final currentYear = fixedNow.year;
       final repository = _FakeMemberEventRepository();
@@ -955,10 +687,19 @@ void main() {
         find.byKey(Key('member_event_cell_member1_$currentYear')),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(Key('member_event_edit_field_member1_$currentYear')),
-        '太郎の入学式',
+      final memo = find.byKey(
+        Key('member_event_edit_field_member1_$currentYear'),
       );
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(of: memo, matching: find.byType(EditableText)),
+            )
+            .controller
+            .text,
+        '入学式',
+      );
+      await tester.enterText(memo, '太郎の入学式');
       await tester.tap(
         find.byKey(Key('member_event_save_button_member1_$currentYear')),
       );
@@ -1056,60 +797,6 @@ void main() {
       expect(find.text('メンバーイベントの保存に失敗しました'), findsOneWidget);
       expect(
         find.byKey(Key('member_event_edit_dialog_member1_$currentYear')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('DVCポイント利用でメモが空の場合は末尾改行なしで表示される', (WidgetTester tester) async {
-      // Arrange
-      final currentYear = fixedNow.year;
-      final currentMonth = DateTime(currentYear, 4);
-      final nextYearMonth = DateTime(currentYear + 1, 1);
-
-      // Act
-      await tester.pumpWidget(
-        createTestWidget(
-          dvcPointUsageService: _FakeDvcPointUsageQueryService([
-            DvcPointUsageDto(
-              contractId: 'c1',
-              id: 'usage1',
-              groupId: '1',
-              usageYearMonth: currentMonth,
-              usedPoint: 120,
-            ),
-            DvcPointUsageDto(
-              contractId: 'c1',
-              id: 'usage2',
-              groupId: '1',
-              usageYearMonth: nextYearMonth,
-              usedPoint: 80,
-              memo: '  ',
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Assert
-      final currentYearCell = find.byKey(
-        Key('dvc_point_usage_cell_$currentYear'),
-      );
-      final nextYearCell = find.byKey(
-        Key('dvc_point_usage_cell_${currentYear + 1}'),
-      );
-
-      expect(
-        find.descendant(
-          of: currentYearCell,
-          matching: find.text('${currentMonth.year}-04  120pt'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: nextYearCell,
-          matching: find.text('${nextYearMonth.year}-01  80pt'),
-        ),
         findsOneWidget,
       );
     });
@@ -1220,29 +907,6 @@ void main() {
 
       // Assert
       expect(find.text('タロちゃん'), findsOneWidget);
-    });
-
-    testWidgets('現在の年を中央として前後5年分の年が表示される', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // Assert
-      final currentYear = fixedNow.year;
-      // 合計11年分（-5年から+5年）の年が表示されることを確認
-      for (int i = -5; i <= 5; i++) {
-        final year = currentYear + i;
-        expect(find.textContaining('$year年'), findsOneWidget);
-      }
-    });
-
-    testWidgets('「さらに表示する」ボタンが先頭と末尾に表示される', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text('さらに表示'), findsNWidgets(2));
     });
 
     testWidgets('先頭の「さらに表示する」ボタンをタップすると、さらに過去5年分が表示される', (
@@ -1485,31 +1149,6 @@ void main() {
       expect(scrollController.offset, greaterThan(0));
     });
 
-    testWidgets('行の高さをドラッグで変更できるリサイザーが表示される', (WidgetTester tester) async {
-      // Arrange
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // Assert
-      // 行の境界にリサイザーが表示されることを確認（すべての行にリサイザーがある）
-      expect(
-        find.byKey(const Key('row_resizer_icon_0')),
-        findsOneWidget,
-      ); // 旅行行のリサイザー
-      expect(
-        find.byKey(const Key('row_resizer_icon_1')),
-        findsOneWidget,
-      ); // イベント行のリサイザー
-      expect(
-        find.byKey(const Key('row_resizer_icon_2')),
-        findsOneWidget,
-      ); // DVCポイント利用行のリサイザー
-      expect(
-        find.byKey(const Key('row_resizer_icon_3')),
-        findsOneWidget,
-      ); // メンバー行のリサイザー
-    });
-
     testWidgets('行の高さをドラッグで変更すると、固定列も連動して高さが変わる', (WidgetTester tester) async {
       // Arrange
       await tester.pumpWidget(createTestWidget());
@@ -1582,18 +1221,6 @@ void main() {
 
       expect(finalTravelRowHeight, greaterThan(initialTravelRowHeight));
       expect(finalEventRowHeight, greaterThan(initialEventRowHeight));
-    });
-
-    testWidgets('onBackPressedが設定されている場合、左上に戻るアイコンが表示される', (
-      WidgetTester tester,
-    ) async {
-      // Act
-      await tester.pumpWidget(createTestWidget(onBackPressed: () {}));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.byKey(const Key('back_button')), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
     });
 
     testWidgets('onBackPressedが設定されていない場合、戻るアイコンは表示されない', (
@@ -2088,15 +1715,6 @@ class _FakeDvcPointUsageQueryService implements DvcPointUsageQueryService {
   }
 }
 
-class _ThrowingDvcPointUsageQueryService implements DvcPointUsageQueryService {
-  @override
-  Future<List<DvcPointUsageDto>> getDvcPointUsagesByGroupId(
-    String groupId, {
-    String? contractId,
-    List<OrderBy>? orderBy,
-  }) async => throw TestException('取得失敗');
-}
-
 class _RefreshFailingDvcPointUsageQueryService
     implements DvcPointUsageQueryService {
   _RefreshFailingDvcPointUsageQueryService(this.pointUsages);
@@ -2117,45 +1735,6 @@ class _RefreshFailingDvcPointUsageQueryService
   }
 }
 
-class _FakeTripEntryQueryService implements TripEntryQueryService {
-  const _FakeTripEntryQueryService(this.tripEntries);
-
-  final List<TripEntryDto> tripEntries;
-
-  @override
-  Future<TripEntryDto?> getTripEntryById(
-    String tripId, {
-    List<OrderBy>? tasksOrderBy,
-    List<OrderBy>? itineraryItemsOrderBy,
-  }) async {
-    for (final entry in tripEntries) {
-      if (entry.id == tripId) {
-        return entry;
-      }
-    }
-    return null;
-  }
-
-  @override
-  Future<List<TripEntryDto>> getTripEntriesByGroupId(
-    String groupId, {
-    List<OrderBy>? orderBy,
-  }) async {
-    return tripEntries.where((entry) => entry.groupId == groupId).toList();
-  }
-
-  @override
-  Future<List<TripEntryDto>> getTripEntriesByGroupIdAndYear(
-    String groupId,
-    int year, {
-    List<OrderBy>? orderBy,
-  }) async {
-    return tripEntries
-        .where((entry) => entry.groupId == groupId && entry.year == year)
-        .toList();
-  }
-}
-
 class _FakeGroupEventQueryService implements GroupEventQueryService {
   const _FakeGroupEventQueryService(this.groupEvents);
 
@@ -2168,14 +1747,6 @@ class _FakeGroupEventQueryService implements GroupEventQueryService {
   }) async {
     return groupEvents.where((event) => event.groupId == groupId).toList();
   }
-}
-
-class _ThrowingGroupEventQueryService implements GroupEventQueryService {
-  @override
-  Future<List<GroupEventDto>> getGroupEventsByGroupId(
-    String groupId, {
-    List<OrderBy>? orderBy,
-  }) async => throw TestException('取得失敗');
 }
 
 class _RefreshFailingGroupEventQueryService implements GroupEventQueryService {

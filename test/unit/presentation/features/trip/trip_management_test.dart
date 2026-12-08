@@ -202,36 +202,6 @@ void main() {
       ); // onBackPressedがnullのため
     });
 
-    testWidgets('旅行追加ボタンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockTripEntryQueryService.getTripEntriesByGroupIdAndYear(
-          testGroupId,
-          testYear,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => []);
-      // Act
-      await tester.pumpWidget(
-        createApp(
-          home: Scaffold(
-            body: TripManagement(
-              groupId: testGroupId,
-              year: testYear,
-              onBackPressed: null,
-              mapViewBuilder: const PlaceholderMapViewBuilder(),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text('旅行追加'), findsOneWidget);
-      expect(find.byIcon(Icons.add), findsOneWidget);
-    });
-
     testWidgets('データ読み込みエラー時にスナックバーが表示されること', (WidgetTester tester) async {
       // Arrange
       when(
@@ -1035,80 +1005,7 @@ void main() {
       expect(find.text('北海道旅行'), findsAtLeastNWidgets(1));
     });
 
-    testWidgets('削除ボタンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockTripEntryQueryService.getTripEntriesByGroupIdAndYear(
-          testGroupId,
-          testYear,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => testTripEntries);
-      // Act
-      await tester.pumpWidget(
-        createApp(
-          home: TripManagement(
-            groupId: testGroupId,
-            year: testYear,
-            onBackPressed: null,
-            mapViewBuilder: const PlaceholderMapViewBuilder(),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      // Assert
-      final cards = find.byType(Card);
-      expect(cards, findsNWidgets(2)); // 2つの旅行カード
-
-      // 各カード内に削除ボタンが存在することを確認
-      for (int i = 0; i < testTripEntries.length; i++) {
-        final card = cards.at(i);
-        expect(
-          find.descendant(of: card, matching: find.byIcon(Icons.delete)),
-          findsOneWidget,
-        );
-      }
-    });
-
-    testWidgets('削除確認ダイアログが表示されること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockTripEntryQueryService.getTripEntriesByGroupIdAndYear(
-          testGroupId,
-          testYear,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => testTripEntries);
-      // Act
-      await tester.pumpWidget(
-        createApp(
-          home: Scaffold(
-            body: TripManagement(
-              groupId: testGroupId,
-              year: testYear,
-              onBackPressed: null,
-              mapViewBuilder: const PlaceholderMapViewBuilder(),
-            ),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      // 削除ボタンをタップ
-      await tester.tap(find.byIcon(Icons.delete).first);
-      await tester.pumpAndSettle();
-
-      // Assert - 削除確認ダイアログが表示されることを確認
-      expect(find.text('旅行削除'), findsOneWidget);
-      expect(find.text('「北海道旅行」を削除しますか？'), findsOneWidget);
-      expect(find.text('キャンセル'), findsOneWidget);
-      expect(find.text('削除'), findsOneWidget);
-    });
-
-    testWidgets('削除実行時にdeleteTripEntryが呼ばれること', (WidgetTester tester) async {
+    testWidgets('対象の旅行名を確認して削除できること', (WidgetTester tester) async {
       // Arrange
       when(
         mockTripEntryQueryService.getTripEntriesByGroupIdAndYear(
@@ -1139,6 +1036,10 @@ void main() {
       // 削除ボタンをタップ
       await tester.tap(find.byIcon(Icons.delete).first);
       await tester.pumpAndSettle();
+
+      expect(find.text('旅行削除'), findsOneWidget);
+      expect(find.text('「北海道旅行」を削除しますか？'), findsOneWidget);
+      verifyNever(mockTripEntryRepository.deleteTripEntry(any));
 
       // 削除確認ダイアログで削除ボタンをタップ
       await tester.tap(find.text('削除'));

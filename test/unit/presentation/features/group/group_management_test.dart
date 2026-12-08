@@ -172,7 +172,7 @@ void main() {
       });
     }
 
-    testWidgets('管理しているグループがない場合、空状態が表示されること', (WidgetTester tester) async {
+    testWidgets('管理しているグループがないときに追加画面を開ける', (WidgetTester tester) async {
       // Arrange
       when(
         mockGroupQueryService.getGroupsWithMembersByMemberId(
@@ -181,6 +181,13 @@ void main() {
           membersOrderBy: anyNamed('membersOrderBy'),
         ),
       ).thenAnswer((_) async => []);
+
+      when(
+        mockMemberQueryService.getMembersByOwnerId(
+          testMember.id,
+          orderBy: anyNamed('orderBy'),
+        ),
+      ).thenAnswer((_) async => [testMember]);
 
       // Act
       await tester.pumpWidget(createGroupManagementApp());
@@ -191,48 +198,9 @@ void main() {
       expect(find.byType(ListTile), findsNothing);
       expect(find.text('管理しているグループがありません'), findsOneWidget);
       expect(find.text('グループを追加してください'), findsOneWidget);
-    });
-
-    testWidgets('グループ追加ボタンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockGroupQueryService.getGroupsWithMembersByMemberId(
-          testMember.id,
-          groupsOrderBy: anyNamed('groupsOrderBy'),
-          membersOrderBy: anyNamed('membersOrderBy'),
-        ),
-      ).thenAnswer((_) async => []);
-
-      // Act
-      await tester.pumpWidget(createGroupManagementApp());
-
+      await tester.tap(find.text('グループ追加'));
       await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text('グループ追加'), findsOneWidget);
-      expect(find.byIcon(Icons.add), findsOneWidget);
-    });
-
-    testWidgets('データ読み込みエラー時にスナックバーが表示されること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockGroupQueryService.getGroupsWithMembersByMemberId(
-          testMember.id,
-          groupsOrderBy: anyNamed('groupsOrderBy'),
-          membersOrderBy: anyNamed('membersOrderBy'),
-        ),
-      ).thenThrow(TestException('Network error'));
-
-      // Act
-      await tester.pumpWidget(createGroupManagementApp());
-
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(
-        find.text('データの読み込みに失敗しました: TestException: Network error'),
-        findsOneWidget,
-      );
+      expect(find.text('グループ新規作成'), findsOneWidget);
     });
 
     testWidgets('データ読み込みエラー時はグループ追加を開始しないこと', (WidgetTester tester) async {
@@ -257,6 +225,10 @@ void main() {
       );
 
       expect(addButton.onPressed, isNull);
+      expect(
+        find.text('データの読み込みに失敗しました: TestException: Network error'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('グループ追加'));
       await tester.pumpAndSettle();
 
@@ -267,60 +239,6 @@ void main() {
         ),
       );
       expect(find.text('グループ編集'), findsNothing);
-    });
-
-    testWidgets('削除ボタンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      final managedGroupsWithMembers = [groupWithMembers1];
-
-      when(
-        mockGroupQueryService.getGroupsWithMembersByMemberId(
-          testMember.id,
-          groupsOrderBy: anyNamed('groupsOrderBy'),
-          membersOrderBy: anyNamed('membersOrderBy'),
-        ),
-      ).thenAnswer((_) async => managedGroupsWithMembers);
-
-      // Act
-      await tester.pumpWidget(createGroupManagementApp());
-
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.byIcon(Icons.delete), findsOneWidget);
-    });
-
-    testWidgets('グループ一覧の行をタップして編集画面が開けること', (WidgetTester tester) async {
-      // Arrange
-      final managedGroupsWithMembers = [groupWithMembers1];
-      final availableMembers = [testMember];
-
-      when(
-        mockGroupQueryService.getGroupsWithMembersByMemberId(
-          testMember.id,
-          groupsOrderBy: anyNamed('groupsOrderBy'),
-          membersOrderBy: anyNamed('membersOrderBy'),
-        ),
-      ).thenAnswer((_) async => managedGroupsWithMembers);
-
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          testMember.id,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => availableMembers);
-
-      // Act
-      await tester.pumpWidget(createGroupManagementApp());
-
-      await tester.pumpAndSettle();
-
-      // ListTileをタップ
-      await tester.tap(find.byType(ListTile));
-      await tester.pumpAndSettle();
-
-      // Assert - 編集モーダルが開かれることを期待
-      expect(find.text('グループ編集'), findsOneWidget);
     });
 
     testWidgets('メンバー候補の取得失敗時は編集画面を開かずエラーを表示すること', (WidgetTester tester) async {

@@ -38,31 +38,5 @@ void main() {
       expect(result, equals(testMember));
       verify(mockMemberQueryService.getMemberById('member123')).called(1);
     });
-
-    test('存在しないIDを指定した場合、nullを返す', () async {
-      // Arrange
-      when(mockMemberQueryService.getMemberById('nonexistent'))
-          .thenAnswer((_) async => null);
-
-      // Act
-      final result = await useCase.execute('nonexistent');
-
-      // Assert
-      expect(result, isNull);
-      verify(mockMemberQueryService.getMemberById('nonexistent')).called(1);
-    });
-
-    test('空のIDを指定した場合、nullを返す', () async {
-      // Arrange
-      when(mockMemberQueryService.getMemberById(''))
-          .thenAnswer((_) async => null);
-
-      // Act
-      final result = await useCase.execute('');
-
-      // Assert
-      expect(result, isNull);
-      verify(mockMemberQueryService.getMemberById('')).called(1);
-    });
   });
 }

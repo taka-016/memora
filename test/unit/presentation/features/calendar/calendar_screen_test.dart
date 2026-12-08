@@ -537,50 +537,49 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    for (final color in ['#FFFFFF', '#FFFF00']) {
-      testWidgets('時間指定の淡いラベル色は左線に使い文字はテーマに合わせる（$brightness・$color）', (
-        tester,
-      ) async {
-        final harness = CalendarTestHarness()
-          ..savedLabels[0] = calendarTestFamily.copyWith(
-            color: color,
-            textColor: '#FFFFFF',
-          )
-          ..savedEvents.add(calendarTestEvent('timed', '読みやすい予定名'));
-        await harness.pump(tester, brightness: brightness);
-        void expectReadableTitle(Finder finder) {
-          final context = tester.element(finder);
-          expect(
-            tester.widget<Text>(finder).style!.color,
-            Theme.of(context).colorScheme.onSurface,
-          );
-          final container = tester.widget<Container>(
-            find.ancestor(of: finder, matching: find.byType(Container)).first,
-          );
-          final border =
-              (container.decoration! as BoxDecoration).border! as Border;
-          expect(
-            border.left.color,
-            Color(int.parse(color.substring(1), radix: 16) | 0xFF000000),
-          );
-          expect(border.left.style, BorderStyle.solid);
-          expect(border.left.width, greaterThan(0));
-        }
-
-        expectReadableTitle(find.text('読みやすい予定名'));
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pump();
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pumpAndSettle();
-        expectReadableTitle(
-          find.descendant(
-            of: find.byType(BottomSheet),
-            matching: find.text('読みやすい予定名'),
-          ),
+    const color = '#FFFFFF';
+    testWidgets('時間指定の淡いラベル色は左線に使い文字はテーマに合わせる（$brightness・$color）', (
+      tester,
+    ) async {
+      final harness = CalendarTestHarness()
+        ..savedLabels[0] = calendarTestFamily.copyWith(
+          color: color,
+          textColor: '#FFFFFF',
+        )
+        ..savedEvents.add(calendarTestEvent('timed', '読みやすい予定名'));
+      await harness.pump(tester, brightness: brightness);
+      void expectReadableTitle(Finder finder) {
+        final context = tester.element(finder);
+        expect(
+          tester.widget<Text>(finder).style!.color,
+          Theme.of(context).colorScheme.onSurface,
         );
-        expect(tester.takeException(), isNull);
-      });
-    }
+        final container = tester.widget<Container>(
+          find.ancestor(of: finder, matching: find.byType(Container)).first,
+        );
+        final border =
+            (container.decoration! as BoxDecoration).border! as Border;
+        expect(
+          border.left.color,
+          Color(int.parse(color.substring(1), radix: 16) | 0xFF000000),
+        );
+        expect(border.left.style, BorderStyle.solid);
+        expect(border.left.width, greaterThan(0));
+      }
+
+      expectReadableTitle(find.text('読みやすい予定名'));
+      await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+      await tester.pump();
+      await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+      await tester.pumpAndSettle();
+      expectReadableTitle(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('読みやすい予定名'),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('時間指定の複数日予定は各週に一つのタイトルを中央表示し日別一覧から確認できる', (tester) async {

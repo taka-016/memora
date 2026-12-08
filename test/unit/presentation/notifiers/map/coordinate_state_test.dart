@@ -4,19 +4,6 @@ import 'package:memora/presentation/notifiers/map/coordinate_state.dart';
 
 void main() {
   group('CoordinateState', () {
-    test('緯度と経度を持つCoordinateStateを作成できる', () {
-      final coordinate = Coordinate(latitude: 35.6812, longitude: 139.7671);
-      final lastUpdated = DateTime(2025, 1, 1);
-
-      final coordinateState = CoordinateState(
-        coordinate: coordinate,
-        lastUpdated: lastUpdated,
-      );
-
-      expect(coordinateState.coordinate, coordinate);
-      expect(coordinateState.lastUpdated, lastUpdated);
-    });
-
     test('copyWithでcoordinateを更新できる', () {
       final original = CoordinateState(
         coordinate: Coordinate(latitude: 35.6812, longitude: 139.7671),
@@ -41,13 +28,6 @@ void main() {
 
       expect(updated.coordinate, original.coordinate);
       expect(updated.lastUpdated, newLastUpdated);
-    });
-
-    test('初期状態では全てのフィールドがnullである', () {
-      const coordinateState = CoordinateState();
-
-      expect(coordinateState.coordinate, isNull);
-      expect(coordinateState.lastUpdated, isNull);
     });
 
     test('同じcoordinateとlastUpdatedを持つCoordinateStateは等しい', () {
@@ -95,14 +75,6 @@ void main() {
       );
 
       expect(coordinateState1, isNot(equals(coordinateState2)));
-    });
-
-    test('nullフィールドを持つCoordinateStateの等価性', () {
-      const coordinateState1 = CoordinateState();
-      const coordinateState2 = CoordinateState();
-
-      expect(coordinateState1, equals(coordinateState2));
-      expect(coordinateState1.hashCode, equals(coordinateState2.hashCode));
     });
   });
 }

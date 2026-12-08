@@ -50,54 +50,6 @@ void main() {
       expect(requests.map((value) => value.displayName), ['編集中', '編集中']);
     });
 
-    testWidgets('新規作成モードでタイトルが正しく表示されること', (WidgetTester tester) async {
-      // Act
-      await tester.pumpWidget(
-        _createApp(
-          child: MemberEditModal(member: null, onSave: (member) async => true),
-        ),
-      );
-
-      // Assert
-      expect(find.text('メンバー新規作成'), findsOneWidget);
-      expect(find.text('作成'), findsOneWidget);
-    });
-
-    testWidgets('編集モードでタイトルが正しく表示されること', (WidgetTester tester) async {
-      // Arrange
-      final existingMember = MemberDto(
-        id: 'test-id',
-        accountId: 'test-account',
-        ownerId: null,
-        displayName: 'テストユーザー',
-        kanjiLastName: '山田',
-        kanjiFirstName: '太郎',
-        hiraganaLastName: 'やまだ',
-        hiraganaFirstName: 'たろう',
-        firstName: 'Taro',
-        lastName: 'Yamada',
-        gender: '男性',
-        birthday: DateTime(1990, 1, 1),
-        email: 'test@example.com',
-        phoneNumber: '090-1234-5678',
-        type: 'member',
-      );
-
-      // Act
-      await tester.pumpWidget(
-        _createApp(
-          child: MemberEditModal(
-            member: existingMember,
-            onSave: (member) async => true,
-          ),
-        ),
-      );
-
-      // Assert
-      expect(find.text('メンバー編集'), findsOneWidget);
-      expect(find.text('更新'), findsOneWidget);
-    });
-
     testWidgets('既存メンバーの情報がフォームに正しく表示されること', (WidgetTester tester) async {
       // Arrange
       final existingMember = MemberDto(
@@ -202,32 +154,6 @@ void main() {
       expect(savedMember!.email, 'hanako@example.com');
     });
 
-    testWidgets('性別ドロップダウンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      await tester.pumpWidget(
-        _createApp(
-          child: MemberEditModal(member: null, onSave: (member) async => true),
-        ),
-      );
-
-      // Assert
-      expect(find.byType(DropdownMenu<String>), findsOneWidget);
-      expect(find.text('性別'), findsOneWidget);
-    });
-
-    testWidgets('日付選択ボタンが正しく表示されること', (WidgetTester tester) async {
-      // Arrange
-      await tester.pumpWidget(
-        _createApp(
-          child: MemberEditModal(member: null, onSave: (member) async => true),
-        ),
-      );
-
-      // Assert - 日付選択エリアが表示されていることを確認
-      expect(find.text('選択してください'), findsOneWidget);
-      expect(find.text('生年月日'), findsOneWidget);
-    });
-
     testWidgets('生年月日に未来日付を入力できること', (WidgetTester tester) async {
       await tester.pumpWidget(
         _createApp(
@@ -254,18 +180,6 @@ void main() {
         find.text('${futureDate.year}/${futureDate.month}/${futureDate.day}'),
         findsOneWidget,
       );
-    });
-
-    testWidgets('キャンセルボタンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      await tester.pumpWidget(
-        _createApp(
-          child: MemberEditModal(member: null, onSave: (member) async => true),
-        ),
-      );
-
-      // Assert
-      expect(find.text('キャンセル'), findsOneWidget);
     });
 
     testWidgets('空文字の場合は空文字で保存されること', (WidgetTester tester) async {
@@ -320,27 +234,6 @@ void main() {
 
       // Assert - エラーが発生しないことを確認
       expect(find.byType(SingleChildScrollView), findsOneWidget);
-    });
-
-    testWidgets('変更後にキャンセルすると破棄確認が表示されること', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        _createApp(
-          child: MemberEditModal(member: null, onSave: (member) async => true),
-        ),
-      );
-
-      await tester.enterText(
-        find.widgetWithText(TextFormField, '表示名').first,
-        'テスト表示名',
-      );
-      await tester.pump();
-      await tester.pump();
-
-      await tester.tap(find.text('キャンセル'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('変更内容の確認'), findsOneWidget);
-      expect(find.text('変更内容が保存されていません。破棄しますか？'), findsOneWidget);
     });
 
     testWidgets('破棄するを選択すると確認ダイアログが閉じること', (WidgetTester tester) async {

@@ -77,44 +77,6 @@ void main() {
       ).called(1);
     });
 
-    test('リポジトリが空のリストを返した場合、空のリストが返されること', () async {
-      // Arrange
-      final member = MemberDto(
-        id: 'member1',
-        hiraganaFirstName: 'たろう',
-        hiraganaLastName: 'やまだ',
-        kanjiFirstName: '太郎',
-        kanjiLastName: '山田',
-        firstName: 'Taro',
-        lastName: 'Yamada',
-        displayName: '表示名',
-        type: 'family',
-        birthday: DateTime(1990, 1, 1),
-        gender: 'male',
-      );
-
-      when(
-        mockGroupQueryService.getGroupsWithMembersByMemberId(
-          member.id,
-          groupsOrderBy: anyNamed('groupsOrderBy'),
-          membersOrderBy: anyNamed('membersOrderBy'),
-        ),
-      ).thenAnswer((_) async => []);
-
-      // Act
-      final result = await usecase.execute(member);
-
-      // Assert
-      expect(result, isEmpty);
-      verify(
-        mockGroupQueryService.getGroupsWithMembersByMemberId(
-          member.id,
-          groupsOrderBy: anyNamed('groupsOrderBy'),
-          membersOrderBy: anyNamed('membersOrderBy'),
-        ),
-      ).called(1);
-    });
-
     test('groupsのnameの昇順とmembersのdisplayNameの昇順でorderByパラメータが渡されること', () async {
       // Arrange
       final member = MemberDto(

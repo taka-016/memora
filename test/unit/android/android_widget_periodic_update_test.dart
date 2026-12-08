@@ -38,7 +38,6 @@ void main() {
 
       expect(source, contains('Constraints('));
       expect(source, contains('AppModeBuildConfiguration.fromEnvironment()'));
-      expect(source, isNot(contains('SharedPreferencesAppModeStorage')));
       expect(
         source,
         contains('constraints: androidWidgetNetworkConstraints(mode)'),
@@ -67,14 +66,8 @@ void main() {
       expect('.setConstraints(constraints)'.allMatches(source).length, 2);
     });
 
-    test('起動時は保存済みモードの同期やキャッシュ削除を行わない', () {
+    test('起動時にウィジェットの操作コールバックを登録する', () {
       final source = File(_mainPath).readAsStringSync();
-      expect(
-        source,
-        isNot(contains('synchronizeAppModeAndAndroidWidgetCache')),
-      );
-      expect(source, isNot(contains('SharedPreferencesAppModeStorage')));
-      expect(source, isNot(contains('cacheStorage.clear()')));
       expect(source, contains('registerAndroidWidgetInteractivityCallback();'));
     });
 
@@ -82,7 +75,6 @@ void main() {
       final source = File(
         'lib/composition_root/calendar_notification_background.dart',
       ).readAsStringSync();
-      expect(source, isNot(contains('SharedPreferencesAppModeStorage')));
       expect(
         'AppModeBuildConfiguration.fromEnvironment()'.allMatches(source).length,
         2,

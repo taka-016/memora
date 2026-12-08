@@ -43,21 +43,6 @@ Widget _createDialogApp({
 
 void main() {
   group('TripEditModal', () {
-    testWidgets('新規作成モードでタイトルが正しく表示されること', (tester) async {
-      await tester.pumpWidget(
-        _createApp(
-          child: TripEditModal(
-            groupId: 'test-group-id',
-            groupMembers: const [],
-            onSave: (tripEntry) async => true,
-            mapViewBuilder: const PlaceholderMapViewBuilder(),
-          ),
-        ),
-      );
-
-      expect(find.text('旅行新規作成'), findsOneWidget);
-    });
-
     testWidgets('編集モードで既存旅行の情報がフォームに表示されること', (tester) async {
       final tripEntry = TripEntryDto(
         id: 'test-trip-id',

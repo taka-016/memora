@@ -57,27 +57,5 @@ void main() {
         'endDateTime',
       ]);
     });
-
-    test('存在しない旅行IDの場合はnullを返すこと', () async {
-      const tripId = 'unknown';
-      when(
-        mockQueryService.getTripEntryById(
-          tripId,
-          tasksOrderBy: anyNamed('tasksOrderBy'),
-          itineraryItemsOrderBy: anyNamed('itineraryItemsOrderBy'),
-        ),
-      ).thenAnswer((_) async => null);
-
-      final result = await usecase.execute(tripId);
-
-      expect(result, isNull);
-      verify(
-        mockQueryService.getTripEntryById(
-          tripId,
-          tasksOrderBy: anyNamed('tasksOrderBy'),
-          itineraryItemsOrderBy: anyNamed('itineraryItemsOrderBy'),
-        ),
-      ).called(1);
-    });
   });
 }

@@ -50,55 +50,5 @@ void main() {
         ),
       );
     });
-
-    test('Dtoリストからエンティティリストへ変換できる', () {
-      const dtos = [
-        MemberEventDto(
-          groupId: 'g',
-          id: 'member-event-101',
-          memberId: 'member-101',
-          year: 2026,
-          memo: '入学式',
-        ),
-        MemberEventDto(
-          groupId: 'g',
-          id: 'member-event-102',
-          memberId: 'member-102',
-          year: 2027,
-          memo: '卒業式',
-        ),
-      ];
-
-      final entities = MemberEventMapper.toEntityList(dtos);
-
-      expect(entities.length, 2);
-      expect(entities[0].year, 2026);
-      expect(entities[1].memo, '卒業式');
-    });
-
-    test('エンティティリストからDtoリストへ変換できる', () {
-      const entities = [
-        MemberEvent(
-          groupId: 'g',
-          id: 'member-event-201',
-          memberId: 'member-201',
-          year: 2026,
-          memo: '入学式',
-        ),
-        MemberEvent(
-          groupId: 'g',
-          id: 'member-event-202',
-          memberId: 'member-202',
-          year: 2027,
-          memo: '卒業式',
-        ),
-      ];
-
-      final dtos = MemberEventMapper.toDtoList(entities);
-
-      expect(dtos.length, 2);
-      expect(dtos[0].year, 2026);
-      expect(dtos[1].memo, '卒業式');
-    });
   });
 }

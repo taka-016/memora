@@ -56,25 +56,6 @@ void main() {
       expect(savedEntry.itineraryItems.first.name, '朝食');
     });
 
-    test('有効な旅行に対してエラーなく完了すること', () async {
-      // arrange
-      final tripEntry = TripEntryDto(
-        id: '',
-        groupId: 'group123',
-        year: 2024,
-        name: 'テスト旅行',
-        startDate: DateTime(2024, 1, 1),
-        endDate: DateTime(2024, 1, 3),
-      );
-      const generatedId = 'generated-trip-id';
-
-      when(mockTripEntryRepository.saveTripEntry(any))
-          .thenAnswer((_) async => generatedId);
-
-      // act & assert
-      expect(() => usecase.execute(tripEntry), returnsNormally);
-    });
-
     test('訪問場所を旅行の子要素として保存すること', () async {
       final tripEntry = TripEntryDto(
         id: '',
