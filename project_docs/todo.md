@@ -1,9 +1,5 @@
 # ToDo List
 
-## リソース削減を有効にしたAndroidリリースAPKを実機で確認する
-
-- オンライン版・オフライン版で利用できる機能ごとに、予定通知・通知からの起動、全Androidウィジェットの表示・操作・バックグラウンド更新が動作することを確認する。
-
 ## 外部プラグインのbuilt-in Kotlin対応版への更新
 
 - KGP未対応の外部プラグイン（home_widget、workmanager_android）がbuilt-in Kotlin対応版に更新されたら対応する
