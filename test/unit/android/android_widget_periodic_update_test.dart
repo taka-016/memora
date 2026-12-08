@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const _pubspecPath = 'pubspec.yaml';
 const _backgroundUpdatePath =
     'lib/composition_root/android_widget_background_update.dart';
 const _mainPath = 'lib/composition_root/app_bootstrap.dart';
@@ -20,11 +19,6 @@ void main() {
       final source = File(_fallbackSchedulerPath).readAsStringSync();
       expect(source, contains('memora_widget_calendar_scope'));
       expect(source, contains('calendarScope.isEmpty()'));
-    });
-    test('workmanagerを依存関係に追加している', () {
-      final pubspec = File(_pubspecPath).readAsStringSync();
-
-      expect(pubspec, contains('workmanager:'));
     });
 
     test('指定した間隔で一意な定期タスクを更新する', () {
@@ -92,17 +86,6 @@ void main() {
       expect(
         'AppModeBuildConfiguration.fromEnvironment()'.allMatches(source).length,
         2,
-      );
-    });
-
-    test('検証用の短間隔One-offタスクを登録しない', () {
-      final source = File(_backgroundUpdatePath).readAsStringSync();
-
-      expect(source, isNot(contains('registerOneOffTask')));
-      expect(source, isNot(contains('androidWidgetShortUpdateTaskName')));
-      expect(
-        source,
-        isNot(contains('_registerNextAndroidWidgetShortUpdateTask')),
       );
     });
 

@@ -27,7 +27,7 @@ void main() {
   });
 
   group('CreateOrUpdateMemberInvitationUsecase', () {
-    test('既存の招待がない場合、新規作成される', () async {
+    test('既存の招待がない場合、UUID v7の招待コードで新規作成する', () async {
       // Arrange
       const inviteeId = 'invitee123';
       const inviterId = 'inviter456';
@@ -42,8 +42,7 @@ void main() {
       );
 
       // Assert
-      expect(invitationCode, isNotNull);
-      expect(invitationCode, isNotEmpty);
+      expect(invitationCode, matches(_uuidV7Pattern));
 
       // 新規作成処理が呼ばれることを確認
       verify(mockMemberInvitationRepository.saveMemberInvitation(any))
@@ -78,24 +77,6 @@ void main() {
       // 更新処理が呼ばれることを確認
       verify(mockMemberInvitationRepository.updateMemberInvitation(any))
           .called(1);
-    });
-
-    test('招待コードはUUID v7形式で生成される', () async {
-      // Arrange
-      const inviteeId = 'invitee123';
-      const inviterId = 'inviter456';
-
-      when(mockMemberInvitationQueryService.getByInviteeId(inviteeId))
-          .thenAnswer((_) async => null);
-
-      // Act
-      final invitationCode = await usecase.execute(
-        inviteeId: inviteeId,
-        inviterId: inviterId,
-      );
-
-      // Assert
-      expect(_uuidV7Pattern.hasMatch(invitationCode), isTrue);
     });
 
     test('招待情報の取得に失敗した場合は例外を呼び出し元へ伝播する', () async {

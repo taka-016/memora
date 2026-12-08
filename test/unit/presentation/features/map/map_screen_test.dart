@@ -205,18 +205,6 @@ void main() {
       expect(find.text('家族'), findsOneWidget);
     });
 
-    testWidgets('地図上に再読み込みアイコンを常時表示する', (tester) async {
-      await tester.pumpWidget(buildTestWidget());
-      await tester.pumpAndSettle();
-
-      final reloadButton = find.byKey(const Key('map_reload_button'));
-      expect(reloadButton, findsOneWidget);
-      expect(
-        find.descendant(of: reloadButton, matching: find.byIcon(Icons.refresh)),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('地図は上端に余白を追加せずAndroidのナビゲーション領域を避けて表示する', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(800, 600);

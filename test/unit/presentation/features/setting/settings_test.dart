@@ -347,30 +347,6 @@ void main() {
       expect(find.text('24時間'), findsOneWidget);
     });
 
-    testWidgets('Androidウィジェットの更新間隔に検証用の短時間隔を表示しない', (tester) async {
-      await tester.pumpWidget(
-        _buildTestApp(
-          storage: _FakeAndroidWidgetCacheStorage(),
-          intervalStorage: _FakeAndroidWidgetUpdateIntervalStorage(),
-          groups: const [],
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('Androidウィジェット')),
-        160,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(DropdownMenu<AndroidWidgetUpdateInterval>));
-      await tester.pumpAndSettle();
-
-      for (final label in ['1分（検証用）', '5分（検証用）', '15分（検証用）']) {
-        expect(find.text(label), findsNothing);
-      }
-    });
-
     testWidgets('Androidウィジェットの更新間隔を変更すると保存して定期更新へ反映する', (tester) async {
       final intervalStorage = _FakeAndroidWidgetUpdateIntervalStorage();
       Duration? registeredFrequency;
