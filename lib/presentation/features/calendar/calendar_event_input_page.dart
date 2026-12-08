@@ -18,6 +18,7 @@ import 'package:memora/presentation/shared/dialogs/edit_discard_scope.dart';
 import 'package:memora/presentation/features/calendar/calendar_notification_editor.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_notification_preferences_notifier.dart';
 import 'package:memora/presentation/helpers/date_picker_helper.dart';
+import 'package:memora/application/services/calendar/calendar_event_input_period.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_settings.dart';
 import 'package:memora/application/usecases/calendar/change_calendar_recurrence_usecase.dart';
 import 'package:memora/application/exceptions/application_validation_exception.dart';
@@ -108,7 +109,6 @@ class _CalendarEventInputPageState
   late CalendarRecurrenceSettings _recurrence;
   bool _recurrenceEdited = false;
   late final String _zone;
-  bool? _seriesAllDay;
   late final Object _initialValues;
   List<int>? _initialNotifications;
 
@@ -207,7 +207,6 @@ class _CalendarEventInputPageState
           ? DateTime(end.year, end.month, end.day - 1)
           : end.toLocal();
     }
-    _seriesAllDay = widget.series?.isAllDay ?? event?.isAllDay;
     _zone = source?.timeZone ?? 'Asia/Tokyo';
     final expander = ref.read(calendarRecurrenceExpanderProvider);
     if (event != null && !event.isAllDay && event.timeZone != null) {
@@ -292,7 +291,10 @@ class _CalendarEventInputPageState
       if (start) {
         if (!time) {
           if (widget._duplicateSource == null) {
-            _end = _end.add(next.difference(_start));
+            _end = CalendarEventInputPeriod(
+              start: _start,
+              end: _end,
+            ).moveStartTo(next).end;
           }
           if (_recurrence.frequency != null &&
               (widget._duplicateSource == null || _recurrenceEdited) &&
@@ -494,34 +496,22 @@ class _CalendarEventInputPageState
         if (!mounted) return;
       }
       final expander = ref.read(calendarRecurrenceExpanderProvider);
-      final original = widget.event?.originalStartDateTime;
       final series = recurring ? widget.series : null;
-      final recurrenceStart = recurring && !_recurrenceEdited
-          ? _seriesAllDay == true
-                ? DateTime.utc(original!.year, original.month, original.day)
-                : expander.localTime(original!, series?.timeZone ?? _zone)
-          : _start;
-      final rule =
-          scope == CalendarChangeScope.only ||
-              (!_recurrenceEdited && _allDay == _seriesAllDay)
-          ? widget.event?.recurrenceRule
-          : _recurrence.toRule(
-              start: recurrenceStart,
-              allDay: _allDay,
-              zone: _zone,
-              expander: expander,
-            );
+      final rule = _recurrence.toEventInputRule(
+        start: _start,
+        allDay: _allDay,
+        zone: _zone,
+        expander: expander,
+        event: widget.event,
+        series: widget.series,
+        recurrenceEdited: _recurrenceEdited,
+        occurrenceOnly: scope == CalendarChangeScope.only,
+      );
       final inputZone = rule != null ? _zone : widget.event?.timeZone;
-      final start = _allDay
-          ? DateTime.utc(_start.year, _start.month, _start.day)
-          : inputZone != null
-          ? expander.resolveTime(_start, inputZone)
-          : _start;
-      final end = _allDay
-          ? DateTime.utc(_end.year, _end.month, _end.day + 1)
-          : inputZone != null
-          ? expander.resolveTime(_end, inputZone)
-          : _end;
+      final (:start, :end) = CalendarEventInputPeriod(
+        start: _start,
+        end: _end,
+      ).toStorage(allDay: _allDay, timeZone: inputZone, expander: expander);
       if (_allDay ? !end.isAfter(start) : end.isBefore(start)) {
         setState(() => _error = '終了日時は開始日時以降にしてください');
         return;
@@ -563,7 +553,7 @@ class _CalendarEventInputPageState
           .save(
             input,
             expected: widget.event,
-            expectedSeries: recurring ? widget.series : null,
+            expectedSeries: series,
             scope: scope,
           );
       if (mounted) {
