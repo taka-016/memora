@@ -19,12 +19,6 @@
 
 この節は、実装できる粒度に達していない検討事項と調査結果の保管先とする。既存の実装タスクとは区別し、ユーザーが方針を決めるまで実装に着手しない。
 
-### AndroidリリースAPKのリソース削減・Dartデバッグ情報の外出し（採用未決定）
-
-- `android/app/build.gradle.kts`のリソース削減は無効のまま。採用する場合は、コード削減のみの場合と同じ条件でAPKを比較し、追加の削減量と影響を確認する。[Android公式資料](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization)
-- `flutter_local_notifications`は通知アイコンの保持設定を要求している。現在の`ic_stat_calendar`はDartから名前で指定しており、アプリ独自のリソース保持設定はないため、リソース削減時は保持対象とする。online／offlineの利用可能な機能ごとに、通知・通知からの起動・全Androidウィジェットの表示と操作、バックグラウンド更新をリリース版で確認する。[プラグイン公式資料](https://pub.dev/packages/flutter_local_notifications#release-build-configuration)
-- Dart側は`--split-debug-info`によるデバッグ情報の外出しも削減候補になる。採用時はビルドに対応するシンボルを別途保存し、障害時にスタックトレースを復元できる運用を決める。難読化の採用とは分けて判断する。[Flutter公式資料](https://docs.flutter.dev/perf/app-size#reducing-app-size)
-
 ### Firestoreの読み取り削減の追加候補（優先度5以降）
 
 年表・旅行は現在少量だが、全履歴取得と広範囲の再取得を続けると蓄積に比例して読み取りが増える。以下は対応未決定の検討事項とする。

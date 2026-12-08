@@ -60,6 +60,13 @@ mkdir -p build/app/outputs/flutter-apk
 flavor=''
 previous=''
 for argument in "\$@"; do
+  case "\$argument" in
+    --split-debug-info=*)
+      symbols_dir="\${argument#*=}"
+      mkdir -p "\$symbols_dir"
+      cp next_apk.txt "\$symbols_dir/app.android-arm64.symbols"
+      ;;
+  esac
   if [ "\$previous" = '--flavor' ]; then
     flavor="\$argument"
     previous=''
@@ -92,8 +99,9 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
       );
     });
 
-    test('$modeのAPKに対応する難読化対応表を保存し再ビルド前の対応表も残す', () {
+    test('$modeのAPKに対応する難読化対応表とDartシンボルを再ビルド後も残す', () {
       final savedMappings = <File>[];
+      final savedSymbols = <File>[];
       for (final revision in ['初回', '再ビルド']) {
         File('${testProject.path}/next_apk.txt').writeAsStringSync(revision);
         File('${testProject.path}/next_mapping.txt')
@@ -118,9 +126,17 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
         expect(mapping.readAsStringSync(), '$revisionの対応表');
         expect(result.stdout, contains(mapping.path));
         savedMappings.add(mapping);
+        final symbols = File(
+          '${apk.parent.path}/symbols/'
+          'memora-1.2.3-$mode-$digest.android-arm64.symbols',
+        );
+        expect(symbols.readAsStringSync(), revision);
+        savedSymbols.add(symbols);
       }
       expect(savedMappings.first.readAsStringSync(), '初回の対応表');
       expect(savedMappings.last.readAsStringSync(), '再ビルドの対応表');
+      expect(savedSymbols.first.readAsStringSync(), '初回');
+      expect(savedSymbols.last.readAsStringSync(), '再ビルド');
     });
 
     test('$modeの難読化対応表がないか空なら既存APKを置き換えず失敗する', () {
