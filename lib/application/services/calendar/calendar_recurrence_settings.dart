@@ -1,3 +1,4 @@
+import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/exceptions/application_validation_exception.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/domain/entities/calendar/calendar_recurrence_rule.dart';
@@ -22,6 +23,9 @@ class CalendarRecurrenceSettings {
   final DateTime? until;
   static const dayCodes = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
   static const dayNames = ['月', '火', '水', '木', '金', '土', '日'];
+
+  static bool canUseWeekdaysPreset(DateTime start) =>
+      start.weekday <= DateTime.friday;
 
   CalendarRecurrenceSettings alignedTo(DateTime start, {DateTime? previous}) {
     final shift = previous == null ? 0 : start.weekday - previous.weekday;
@@ -113,6 +117,34 @@ class CalendarRecurrenceSettings {
       result += '、${until!.year}/${until!.month}/${until!.day}まで';
     }
     return result;
+  }
+
+  String? toEventInputRule({
+    required DateTime start,
+    required bool allDay,
+    required String zone,
+    required CalendarRecurrenceExpander expander,
+    required CalendarEventDto? event,
+    required CalendarEventDto? series,
+    required bool recurrenceEdited,
+    required bool occurrenceOnly,
+  }) {
+    final original = event?.originalStartDateTime;
+    final seriesAllDay = series?.isAllDay ?? event?.isAllDay;
+    final recurrenceStart = original != null && !recurrenceEdited
+        ? seriesAllDay == true
+              ? DateTime.utc(original.year, original.month, original.day)
+              : expander.localTime(original, series?.timeZone ?? zone)
+        : start;
+    if (occurrenceOnly || (!recurrenceEdited && allDay == seriesAllDay)) {
+      return event?.recurrenceRule;
+    }
+    return toRule(
+      start: recurrenceStart,
+      allDay: allDay,
+      zone: zone,
+      expander: expander,
+    );
   }
 
   String? toRule({

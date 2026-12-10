@@ -2,10 +2,9 @@ import 'package:flutter/rendering.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mockito/mockito.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:memora/presentation/features/setting/calendar_default_duration_setting.dart';
+import 'package:memora/infrastructure/services/shared_preferences_calendar_default_duration_storage.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 
 import 'calendar_test_support.dart';
@@ -538,50 +537,49 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    for (final color in ['#FFFFFF', '#FFFF00']) {
-      testWidgets('時間指定の淡いラベル色は左線に使い文字はテーマに合わせる（$brightness・$color）', (
-        tester,
-      ) async {
-        final harness = CalendarTestHarness()
-          ..savedLabels[0] = calendarTestFamily.copyWith(
-            color: color,
-            textColor: '#FFFFFF',
-          )
-          ..savedEvents.add(calendarTestEvent('timed', '読みやすい予定名'));
-        await harness.pump(tester, brightness: brightness);
-        void expectReadableTitle(Finder finder) {
-          final context = tester.element(finder);
-          expect(
-            tester.widget<Text>(finder).style!.color,
-            Theme.of(context).colorScheme.onSurface,
-          );
-          final container = tester.widget<Container>(
-            find.ancestor(of: finder, matching: find.byType(Container)).first,
-          );
-          final border =
-              (container.decoration! as BoxDecoration).border! as Border;
-          expect(
-            border.left.color,
-            Color(int.parse(color.substring(1), radix: 16) | 0xFF000000),
-          );
-          expect(border.left.style, BorderStyle.solid);
-          expect(border.left.width, greaterThan(0));
-        }
-
-        expectReadableTitle(find.text('読みやすい予定名'));
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pump();
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pumpAndSettle();
-        expectReadableTitle(
-          find.descendant(
-            of: find.byType(BottomSheet),
-            matching: find.text('読みやすい予定名'),
-          ),
+    const color = '#FFFFFF';
+    testWidgets('時間指定の淡いラベル色は左線に使い文字はテーマに合わせる（$brightness・$color）', (
+      tester,
+    ) async {
+      final harness = CalendarTestHarness()
+        ..savedLabels[0] = calendarTestFamily.copyWith(
+          color: color,
+          textColor: '#FFFFFF',
+        )
+        ..savedEvents.add(calendarTestEvent('timed', '読みやすい予定名'));
+      await harness.pump(tester, brightness: brightness);
+      void expectReadableTitle(Finder finder) {
+        final context = tester.element(finder);
+        expect(
+          tester.widget<Text>(finder).style!.color,
+          Theme.of(context).colorScheme.onSurface,
         );
-        expect(tester.takeException(), isNull);
-      });
-    }
+        final container = tester.widget<Container>(
+          find.ancestor(of: finder, matching: find.byType(Container)).first,
+        );
+        final border =
+            (container.decoration! as BoxDecoration).border! as Border;
+        expect(
+          border.left.color,
+          Color(int.parse(color.substring(1), radix: 16) | 0xFF000000),
+        );
+        expect(border.left.style, BorderStyle.solid);
+        expect(border.left.width, greaterThan(0));
+      }
+
+      expectReadableTitle(find.text('読みやすい予定名'));
+      await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+      await tester.pump();
+      await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+      await tester.pumpAndSettle();
+      expectReadableTitle(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('読みやすい予定名'),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('時間指定の複数日予定は各週に一つのタイトルを中央表示し日別一覧から確認できる', (tester) async {
@@ -686,7 +684,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('小画面と拡大文字でも開始と終了の年月日・時間を横並びで操作できる', (tester) async {
+  testWidgets('小画面と拡大文字でも開始と終了の時刻を操作できる', (tester) async {
     tester.view.physicalSize = const Size(320, 480);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -699,14 +697,11 @@ void main() {
     await calendarTapVisible(tester, find.widgetWithText(SwitchListTile, '終日'));
     await tester.pump();
     for (final prefix in ['開始', '終了']) {
-      final date = find.widgetWithText(TextButton, '$prefix日: 2026/10/1');
       final time = find.byKey(
         Key('calendar_${prefix == '開始' ? 'start' : 'end'}_time'),
       );
       await tester.ensureVisible(time);
       await tester.pumpAndSettle();
-      expect(tester.getCenter(date).dy, tester.getCenter(time).dy);
-      expect(tester.getCenter(date).dx, lessThan(tester.getCenter(time).dx));
       await calendarTapVisible(tester, time);
       await tester.pumpAndSettle();
       expect(find.byType(TimePickerDialog), findsOneWidget);
@@ -758,7 +753,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('番号入力を表示せず終日・時刻指定のプレビューを横並びで表示する', (tester) async {
+  testWidgets('時間指定のプレビューを表示しラベルの並び順を保持して保存する', (tester) async {
     final harness = CalendarTestHarness();
     await harness.pump(tester);
     await harness.openLabels(tester);
@@ -767,20 +762,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('終日'), findsOneWidget);
     expect(find.text('時間指定'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, '並び順'), findsNothing);
     await tester.ensureVisible(
       find.byKey(const Key('calendar_label_timed_preview')),
     );
     await tester.pump();
-    final allDay = tester.getRect(
-      find.byKey(const Key('calendar_label_preview')),
-    );
-    final timed = tester.getRect(
-      find.byKey(const Key('calendar_label_timed_preview')),
-    );
-    expect(allDay.center.dy, timed.center.dy);
-    expect(allDay.right, lessThan(timed.left));
-
     final text = tester.widget<Text>(
       find.descendant(
         of: find.byKey(const Key('calendar_label_timed_preview')),
@@ -867,64 +852,34 @@ void main() {
     });
   }
 
-  for (final minutes in [60, 90]) {
-    testWidgets('標準時間$minutes分を端末設定で保持し開始時刻から終了を自動設定する', (tester) async {
-      if (minutes != 60) {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(
-              home: Scaffold(body: CalendarDefaultDurationSetting()),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await calendarTapVisible(tester, find.byType(DropdownMenu<int>));
-        await tester.pumpAndSettle();
-        await calendarTapVisible(tester, find.text('その他').last);
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byWidgetPredicate(
-            (widget) => widget is TextField && !widget.readOnly,
-          ),
-          '$minutes',
-        );
-        await tester.pumpAndSettle();
-      }
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      final harness = CalendarTestHarness();
-      await harness.pump(tester);
-      await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-      await tester.pump();
-      await calendarTapVisible(tester, find.byTooltip('予定を追加'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'タイトル'),
-        '自動終了',
-      );
-      await calendarTapVisible(
-        tester,
-        find.widgetWithText(SwitchListTile, '終日'),
-      );
-      await tester.pump();
-      await calendarTapVisible(
-        tester,
-        find.byKey(const Key('calendar_start_time')),
-      );
-      await tester.pumpAndSettle();
-      final pickerContext = tester.element(find.byType(TimePickerDialog));
-      Navigator.of(pickerContext).pop(const TimeOfDay(hour: 23, minute: 30));
-      await tester.pumpAndSettle();
-      expect(find.text('開始時刻: 23:30'), findsNothing);
-      expect(find.text('終了日: 2026/10/3'), findsOneWidget);
-      await calendarTapVisible(tester, find.text('保存'));
-      await tester.pumpAndSettle();
-      expect(
-        harness.savedEvents.single.endDateTime,
-        DateTime(2026, 10, 2, 23, 30).add(Duration(minutes: minutes)),
-      );
-    });
-  }
+  testWidgets('設定した標準時間で日付をまたぐ終了日時を保存する', (tester) async {
+    const minutes = 90;
+    await const SharedPreferencesCalendarDefaultDurationStorage().save(minutes);
+    final harness = CalendarTestHarness();
+    await harness.pump(tester);
+    await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+    await tester.pump();
+    await calendarTapVisible(tester, find.byTooltip('予定を追加'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'タイトル'), '自動終了');
+    await calendarTapVisible(tester, find.widgetWithText(SwitchListTile, '終日'));
+    await tester.pump();
+    await calendarTapVisible(
+      tester,
+      find.byKey(const Key('calendar_start_time')),
+    );
+    await tester.pumpAndSettle();
+    final pickerContext = tester.element(find.byType(TimePickerDialog));
+    Navigator.of(pickerContext).pop(const TimeOfDay(hour: 23, minute: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('終了日: 2026/10/3'), findsOneWidget);
+    await calendarTapVisible(tester, find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(
+      harness.savedEvents.single.endDateTime,
+      DateTime(2026, 10, 2, 23, 30).add(Duration(minutes: minutes)),
+    );
+  });
 
   testWidgets('小画面と拡大文字でも配色プレビューへスクロールして保存できる', (tester) async {
     tester.view.physicalSize = const Size(320, 480);

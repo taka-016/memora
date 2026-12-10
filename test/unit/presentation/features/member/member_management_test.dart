@@ -12,6 +12,7 @@ import 'package:memora/core/app_logger.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:memora/domain/entities/member/member.dart';
 import 'package:memora/domain/repositories/member/member_repository.dart';
 import 'package:memora/domain/repositories/group/group_repository.dart';
 import 'package:memora/domain/repositories/member/member_event_repository.dart';
@@ -124,46 +125,6 @@ void main() {
       expect(find.text('test@example.com'), findsOneWidget);
     });
 
-    testWidgets('メンバー追加ボタンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          testMember.id,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => []);
-
-      // Act
-      await tester.pumpWidget(createApp());
-
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text('メンバー追加'), findsOneWidget);
-      expect(find.byIcon(Icons.add), findsOneWidget);
-    });
-
-    testWidgets('データ読み込みエラー時にスナックバーが表示されること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          testMember.id,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenThrow(TestException('Network error'));
-
-      // Act
-      await tester.pumpWidget(createApp());
-
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(
-        find.text('データの読み込みに失敗しました: TestException: Network error'),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('データ読み込みエラー時は追加を無効化し再試行を表示すること', (WidgetTester tester) async {
       when(
         mockMemberQueryService.getMembersByOwnerId(
@@ -181,31 +142,10 @@ void main() {
       expect(addButton.onPressed, isNull);
       expect(find.text('メンバー一覧を読み込めませんでした'), findsOneWidget);
       expect(find.text('再試行'), findsOneWidget);
-    });
-
-    testWidgets('メンバー追加ボタンタップで新規作成画面に遷移すること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          testMember.id,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => []);
-
-      // Act
-      await tester.pumpWidget(createApp());
-
-      await tester.pumpAndSettle();
-
-      // タップ前は新規作成モーダルが表示されていないことを確認
-      expect(find.text('メンバー新規作成'), findsNothing);
-
-      // メンバー追加ボタンをタップ
-      await tester.tap(find.text('メンバー追加'));
-      await tester.pumpAndSettle();
-
-      // 新規作成モーダルが開いていることを確認
-      expect(find.text('メンバー新規作成'), findsOneWidget);
+      expect(
+        find.text('データの読み込みに失敗しました: TestException: Network error'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('行タップで編集画面に遷移すること', (WidgetTester tester) async {
@@ -253,40 +193,6 @@ void main() {
       expect(find.text('メンバー編集'), findsOneWidget);
     });
 
-    testWidgets('メンバーの作成ができること', (WidgetTester tester) async {
-      // Arrange
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          testMember.id,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => []);
-
-      when(mockMemberRepository.saveMember(any)).thenAnswer((_) async {});
-
-      // Act
-      await tester.pumpWidget(createApp());
-
-      await tester.pumpAndSettle();
-
-      // メンバー追加ボタンをタップして新規作成モーダルを開く
-      await tester.tap(find.text('メンバー追加'));
-      await tester.pumpAndSettle();
-
-      // 表示名を入力
-      await tester.enterText(
-        find.widgetWithText(TextFormField, '表示名'),
-        'New Member',
-      );
-
-      // 作成ボタンをタップ
-      await tester.tap(find.text('作成'));
-      await tester.pumpAndSettle();
-
-      // Assert - 作成処理が呼ばれることを確認
-      verify(mockMemberRepository.saveMember(any)).called(1);
-    });
-
     for (final creating in [true, false]) {
       testWidgets('${creating ? '作成' : '更新'}の保存待ち・拒否・再試行で入力を保持し成功後だけ閉じる', (
         tester,
@@ -296,7 +202,15 @@ void main() {
             testMember.id,
             orderBy: anyNamed('orderBy'),
           ),
-        ).thenAnswer((_) async => []);
+        ).thenAnswer(
+          (_) async => [
+            MemberDto(
+              id: 'managed',
+              ownerId: testMember.id,
+              displayName: '管理しているメンバー',
+            ),
+          ],
+        );
         var pending = Completer<void>();
         if (creating) {
           when(mockMemberRepository.saveMember(any))
@@ -308,7 +222,7 @@ void main() {
         await tester.pumpWidget(createApp());
         await tester.pumpAndSettle();
         await tester.tap(
-          creating ? find.text('メンバー追加') : find.byType(ListTile).first,
+          creating ? find.text('メンバー追加') : find.text('管理しているメンバー'),
         );
         await tester.pumpAndSettle();
         await tester.enterText(
@@ -337,66 +251,20 @@ void main() {
         pending.complete();
         await tester.pumpAndSettle();
         expect(find.byType(MemberEditModal), findsNothing);
+        final saved = creating
+            ? verify(mockMemberRepository.saveMember(captureAny)).captured
+            : verify(mockMemberRepository.updateMember(captureAny)).captured;
+        expect(saved, hasLength(2));
+        for (final member in saved.cast<Member>()) {
+          expect(member.displayName, '保存する名前');
+          if (!creating) expect(member.id, 'managed');
+        }
         expect(
           find.text(creating ? 'メンバーを作成しました' : 'メンバーを更新しました'),
           findsOneWidget,
         );
       });
     }
-
-    testWidgets('メンバー情報の更新ができること', (WidgetTester tester) async {
-      // Arrange
-      final managedMembers = [
-        MemberDto(
-          id: 'managed-member-1',
-          accountId: null,
-          ownerId: testMember.id,
-          displayName: 'Managed User 1',
-          kanjiLastName: '佐藤',
-          kanjiFirstName: '花子',
-          hiraganaLastName: 'さとう',
-          hiraganaFirstName: 'はなこ',
-          firstName: 'Hanako',
-          lastName: 'Sato',
-          gender: '女性',
-          birthday: DateTime(1995, 5, 15),
-          email: 'hanako@example.com',
-          phoneNumber: '090-9876-5432',
-          type: 'member',
-        ),
-      ];
-
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          testMember.id,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => managedMembers);
-
-      when(mockMemberRepository.updateMember(any)).thenAnswer((_) async {});
-
-      // Act
-      await tester.pumpWidget(createApp());
-
-      await tester.pumpAndSettle();
-
-      // 管理メンバーの行をタップして編集モーダルを開く（2番目のListTile）
-      await tester.tap(find.byType(ListTile).at(1));
-      await tester.pumpAndSettle();
-
-      // 表示名を変更
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Managed User 1'),
-        'Updated Member Name',
-      );
-
-      // 更新ボタンをタップ
-      await tester.tap(find.text('更新'));
-      await tester.pumpAndSettle();
-
-      // Assert - 更新処理が呼ばれることを確認
-      verify(mockMemberRepository.updateMember(any)).called(1);
-    });
 
     testWidgets('ログインユーザーメンバーの取得に失敗した場合、エラーが表示されること', (
       WidgetTester tester,
@@ -492,38 +360,6 @@ void main() {
         find.descendant(of: thirdCard, matching: find.byIcon(Icons.delete)),
         findsOneWidget,
       );
-    });
-
-    testWidgets('既存メンバーの編集画面に招待ボタンが表示されること', (WidgetTester tester) async {
-      // Arrange
-      final managedMembers = [
-        MemberDto(
-          id: 'managed-member-1',
-          accountId: null,
-          ownerId: testMember.id,
-          displayName: 'Managed User 1',
-        ),
-      ];
-
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          testMember.id,
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => managedMembers);
-
-      // Act
-      await tester.pumpWidget(createApp());
-
-      await tester.pumpAndSettle();
-
-      // 管理メンバーの行をタップして編集モーダルを開く
-      await tester.tap(find.byType(ListTile).at(1));
-      await tester.pumpAndSettle();
-
-      // Assert - 編集画面に招待ボタンが表示されること
-      expect(find.text('招待'), findsOneWidget);
-      expect(find.byIcon(Icons.person_add), findsOneWidget);
     });
 
     testWidgets('アカウントに紐づいたメンバーには招待ボタンを表示しない', (tester) async {

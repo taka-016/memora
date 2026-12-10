@@ -13,6 +13,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/presentation/features/map/map_operation_controller.dart';
 import 'package:memora/presentation/features/map/map_pin_bottom_sheet.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
@@ -44,32 +45,18 @@ class MapScreen extends HookConsumerWidget {
     final state = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
     final selectedGroup = state.selectedGroup;
-    final isMapOperationInProgressRef = useRef(false);
-
-    Future<void> runExclusiveMapOperation(
-      Future<void> Function() execute,
-    ) async {
-      if (isMapOperationInProgressRef.value) {
-        return;
-      }
-      isMapOperationInProgressRef.value = true;
-      try {
-        await execute();
-      } finally {
-        isMapOperationInProgressRef.value = false;
-      }
-    }
+    final mapOperations = useMemoized(MapOperationController.new);
 
     void handleGroupSelected(GroupDto group) {
-      unawaited(runExclusiveMapOperation(() => notifier.selectGroup(group)));
+      unawaited(mapOperations.run(() => notifier.selectGroup(group)));
     }
 
     void handleGroupsRetry() {
-      unawaited(runExclusiveMapOperation(notifier.loadGroups));
+      unawaited(mapOperations.run(notifier.loadGroups));
     }
 
     void handleGroupDataRetry() {
-      unawaited(runExclusiveMapOperation(notifier.reloadLocations));
+      unawaited(mapOperations.run(notifier.reloadLocations));
     }
 
     if (selectedGroup == null) {
@@ -87,7 +74,7 @@ class MapScreen extends HookConsumerWidget {
     }
 
     Future<void> handleTripTapped(TripEntryDto trip) {
-      return runExclusiveMapOperation(() async {
+      return mapOperations.run(() async {
         final TripEntryDto? currentTrip;
         try {
           currentTrip = await ref

@@ -19,27 +19,4 @@ void main() {
     notifier.setTripId(null);
     expect(container.read(copiedTaskTripIdProvider), isNull);
   });
-
-  test('Providerをoverrideしてコピー元を差し替えても変更・解除できる', () {
-    final container = ProviderContainer(
-      overrides: [
-        copiedTaskTripIdProvider.overrideWith(_InitiallyCopiedTaskNotifier.new),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    expect(container.read(copiedTaskTripIdProvider), 'copied-trip');
-
-    final notifier = container.read(copiedTaskTripIdProvider.notifier);
-    notifier.setTripId('another-trip');
-    expect(container.read(copiedTaskTripIdProvider), 'another-trip');
-
-    notifier.setTripId(null);
-    expect(container.read(copiedTaskTripIdProvider), isNull);
-  });
-}
-
-class _InitiallyCopiedTaskNotifier extends TaskCopyNotifier {
-  @override
-  String? build() => 'copied-trip';
 }

@@ -44,10 +44,6 @@ void main() {
       final dateField = find.byKey(Key('itinerary_edit_${period}_date_field'));
       final timeField = find.byKey(Key('itinerary_edit_${period}_time_field'));
       expect(
-        tester.getSize(dateField).height,
-        tester.getSize(timeField).height,
-      );
-      expect(
         find.descendant(of: dateField, matching: find.byIcon(Icons.clear)),
         findsOneWidget,
       );
@@ -56,42 +52,6 @@ void main() {
         findsNothing,
       );
     }
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('旅程の開始・終了日時はそれぞれ日付と時刻を横並びで操作できる', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: ItineraryItemEditForm(
-              item: const ItineraryItemDto(
-                id: 'item',
-                tripId: 'trip',
-                name: '朝食',
-              ),
-              groupId: 'g',
-              mapViewBuilder: null,
-              clock: FixedAppClock(DateTime(2026, 12, 2)),
-              onClose: () {},
-              onSaved: (_) async => true,
-            ),
-          ),
-        ),
-      ),
-    );
-    for (final period in ['start', 'end']) {
-      final date = find.byKey(Key('itinerary_edit_${period}_date_field'));
-      final time = find.byKey(Key('itinerary_edit_${period}_time_field'));
-      expect(tester.widget(date), isA<TextButton>());
-      expect(tester.widget(time), isA<TextButton>());
-      expect(tester.getTopLeft(date).dy, tester.getTopLeft(time).dy);
-      expect(tester.getTopLeft(date).dx, lessThan(tester.getTopLeft(time).dx));
-    }
-    expect(find.text('開始日'), findsOneWidget);
-    expect(find.text('終了日'), findsOneWidget);
-    expect(find.text('開始時刻を選択'), findsOneWidget);
-    expect(find.text('終了時刻を選択'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

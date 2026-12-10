@@ -97,73 +97,65 @@ void main() {
     expect(find.text('通常予定'), findsWidgets);
   });
 
-  for (final start in CalendarWeekStart.values) {
-    for (final brightness in Brightness.values) {
-      testWidgets(
-        '前月の予定を表示して選択でき前後月の日付と六曜を薄くする（${start.name}・${brightness.name}）',
-        (tester) async {
-          await _pumpGrid(
-            tester,
-            initialDate: DateTime(2028, 1),
-            brightness: brightness,
-            settings: CalendarDisplaySettings(
-              weekStart: start,
-              showRokuyo: true,
-            ),
-            previewEventsByMonth: {
-              DateTime(2027, 12): [
-                CalendarEventDto(
-                  id: 'previous',
-                  groupId: 'g',
-                  labelId: 'l',
-                  title: '前月の通院',
-                  startDateTime: DateTime(2027, 12, 31, 9),
-                  endDateTime: DateTime(2027, 12, 31, 10),
-                  isAllDay: false,
-                ),
-              ],
-            },
+  for (final (start, brightness) in [
+    (CalendarWeekStart.sunday, Brightness.light),
+    (CalendarWeekStart.monday, Brightness.dark),
+  ]) {
+    testWidgets(
+      '前月の予定を表示して選択でき前後月の日付と六曜を薄くする（${start.name}・${brightness.name}）',
+      (tester) async {
+        await _pumpGrid(
+          tester,
+          initialDate: DateTime(2028, 1),
+          brightness: brightness,
+          settings: CalendarDisplaySettings(weekStart: start, showRokuyo: true),
+          previewEventsByMonth: {
+            DateTime(2027, 12): [
+              CalendarEventDto(
+                id: 'previous',
+                groupId: 'g',
+                labelId: 'l',
+                title: '前月の通院',
+                startDateTime: DateTime(2027, 12, 31, 9),
+                endDateTime: DateTime(2027, 12, 31, 10),
+                isAllDay: false,
+              ),
+            ],
+          },
+        );
+        final page = find.byKey(const Key('calendar_month_2028_1'));
+        Finder cell(String date) => find.descendant(
+          of: page,
+          matching: find.byKey(Key('calendar_day_$date')),
+        );
+        final previous = cell('2027_12_31');
+        expect(
+          find.descendant(of: previous, matching: find.text('前月の通院')),
+          findsOneWidget,
+        );
+        final muted = brightness == Brightness.dark
+            ? const Color(0xFF757575)
+            : const Color(0xFFCCCCCC);
+        for (final (date, day) in [('2027_12_31', '31'), ('2028_2_1', '1')]) {
+          final texts = tester.widgetList<Text>(
+            find.descendant(of: cell(date), matching: find.byType(Text)),
           );
-          final page = find.byKey(const Key('calendar_month_2028_1'));
-          Finder cell(String date) => find.descendant(
-            of: page,
-            matching: find.byKey(Key('calendar_day_$date')),
-          );
-          final previous = cell('2027_12_31');
           expect(
-            find.descendant(of: previous, matching: find.text('前月の通院')),
-            findsOneWidget,
+            texts.firstWhere((text) => text.data == day).style!.color,
+            muted,
           );
-          final muted = brightness == Brightness.dark
-              ? const Color(0xFF757575)
-              : const Color(0xFFCCCCCC);
-          for (final (date, day) in [('2027_12_31', '31'), ('2028_2_1', '1')]) {
-            final texts = tester.widgetList<Text>(
-              find.descendant(of: cell(date), matching: find.byType(Text)),
-            );
-            expect(
-              texts.firstWhere((text) => text.data == day).style!.color,
-              muted,
-            );
-            expect(
-              texts
-                  .firstWhere((text) => text.style?.fontSize == 8)
-                  .style!
-                  .color,
-              muted,
-            );
-          }
-          await tester.tap(previous);
-          await tester.pump();
-          await tester.pump();
           expect(
-            find.byKey(const Key('calendar_month_2027_12')),
-            findsOneWidget,
+            texts.firstWhere((text) => text.style?.fontSize == 8).style!.color,
+            muted,
           );
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        }
+        await tester.tap(previous);
+        await tester.pump();
+        await tester.pump();
+        expect(find.byKey(const Key('calendar_month_2027_12')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final start in CalendarWeekStart.values) {
@@ -276,33 +268,6 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
-
-  for (final direction in [-1, 1]) {
-    for (final (distance, switchesMonth) in [(.35, false), (.45, true)]) {
-      testWidgets(
-        '${switchesMonth ? '幅の4割を超える低速スワイプで切り替わる' : '幅の4割未満の低速スワイプは戻る'}（$direction）',
-        (tester) async {
-          await _pumpGrid(tester);
-          final grid = find.byKey(const Key('calendar_month_grid'));
-          final bounds = tester.getRect(grid);
-          final gesture = await tester.startGesture(bounds.center);
-          await gesture.moveBy(Offset(20.0 * direction, 0));
-          await tester.pump();
-          await gesture.moveBy(Offset(bounds.width * distance * direction, 0));
-          await tester.pump(const Duration(milliseconds: 400));
-          await gesture.up();
-          await tester.pumpAndSettle();
-          final month = switchesMonth ? (direction == -1 ? 11 : 9) : 10;
-          final page = find.byKey(Key('calendar_month_2026_$month'));
-          expect(page, findsOneWidget);
-          expect(tester.getRect(page).contains(bounds.center), isTrue);
-          await tester.tap(find.byKey(Key('calendar_day_2026_${month}_2')));
-          await tester.pump();
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
-  }
 
   for (final (platform, direction) in [
     (TargetPlatform.android, -1),

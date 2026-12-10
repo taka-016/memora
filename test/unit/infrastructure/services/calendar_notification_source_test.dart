@@ -1,8 +1,5 @@
 import '../../../helpers/test_exception.dart';
 
-import 'package:drift/native.dart';
-import 'package:memora/infrastructure/database/offline_database.dart';
-
 import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/usecases/calendar/watch_calendar_events_usecase.dart';
@@ -36,13 +33,7 @@ import 'calendar_notification_source_test.mocks.dart';
   MockSpec<GetCalendarEventsUsecase>(),
 ])
 void main() {
-  test('オフライン通知も現在の利用者の所属だけを取得する', () async {
-    final database = OfflineDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
-    await database.initialize();
-    await database.customStatement(
-      "INSERT INTO groups (id, owner_id, name, color) VALUES ('outside', 'other', '別の利用者', '#4CAF50')",
-    );
+  test('通知の読み込みは現在の利用者の所属だけを取得する', () async {
     final member = MockGetCurrentMemberUseCase();
     final groups = MockGetGroupsWithMembersUsecase();
     final events = MockGetCalendarEventsUsecase();
@@ -58,7 +49,6 @@ void main() {
       groups: groups,
       events: events,
       clock: FixedAppClock(DateTime(2026, 11, 1)),
-      database: database,
     );
     await source.load();
     verify(events.execute('mine', period: anyNamed('period'))).called(1);

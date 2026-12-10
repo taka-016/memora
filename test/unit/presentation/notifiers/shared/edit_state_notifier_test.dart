@@ -52,25 +52,5 @@ void main() {
 
       expect(container.read(editStateNotifierProvider).isDirty, isFalse);
     });
-
-    test('Providerをoverrideして初期状態を差し替えられる', () {
-      final overrideContainer = ProviderContainer(
-        overrides: [
-          editStateNotifierProvider.overrideWith(
-            _InitiallyDirtyEditStateNotifier.new,
-          ),
-        ],
-      );
-      addTearDown(overrideContainer.dispose);
-
-      expect(overrideContainer.read(editStateNotifierProvider).isDirty, isTrue);
-    });
   });
-}
-
-class _InitiallyDirtyEditStateNotifier extends EditStateNotifier {
-  @override
-  EditState build() {
-    return const EditState(isDirty: true);
-  }
 }

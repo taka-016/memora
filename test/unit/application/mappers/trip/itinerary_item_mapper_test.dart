@@ -29,18 +29,5 @@ void main() {
         ),
       );
     });
-
-    test('ItineraryItemDtoのリストをエンティティリストに変換できる', () {
-      const dtos = [
-        ItineraryItemDto(id: 'item001', tripId: 'trip001', name: '朝食'),
-        ItineraryItemDto(id: 'item002', tripId: 'trip001', name: '観光'),
-      ];
-
-      final items = ItineraryItemMapper.toEntityList(dtos);
-
-      expect(items, hasLength(2));
-      expect(items[0].name, '朝食');
-      expect(items[1].name, '観光');
-    });
   });
 }

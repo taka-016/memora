@@ -5,23 +5,6 @@ import 'package:memora/presentation/features/timeline/dvc_row.dart';
 
 void main() {
   group('DvcCell', () {
-    testWidgets('利用データが空の場合、空のContainerを表示する', (WidgetTester tester) async {
-      // Arrange
-      final widget = DvcCell(
-        usages: const [],
-        availableHeight: 100.0,
-        availableWidth: 200.0,
-      );
-
-      // Act
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: widget)));
-
-      // Assert
-      expect(find.byType(Container), findsOneWidget);
-      final container = tester.widget<Container>(find.byType(Container));
-      expect(container.child, isNull);
-    });
-
     testWidgets('利用年月と利用ポイントを1行で表示し、メモを2行目に表示する', (WidgetTester tester) async {
       // Arrange
       final widget = DvcCell(

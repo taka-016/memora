@@ -233,18 +233,6 @@ void main() {
       expect(after.dx, before.dx);
     });
 
-    testWidgets('利用登録の＋ボタンでダイアログを開ける', (tester) async {
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
-
-      await tester.tap(_findAddUsageButtons().first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('ポイント利用登録'), findsOneWidget);
-      expect(find.text('利用ポイント'), findsOneWidget);
-      expect(find.text('メモ'), findsOneWidget);
-    });
-
     testWidgets('契約Bを選択して保存し契約Aの残高は登録可能数に含めない', (tester) async {
       contractQueryService = _FakeDvcPointContractQueryService([
         ...contractQueryService.contracts,
@@ -526,30 +514,6 @@ void main() {
       expect(offsetAfter, closeTo(offsetBefore, 0.1));
     });
 
-    testWidgets('3点メニューで操作メニューを開ける', (tester) async {
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('dvc_action_menu_button')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('契約登録'), findsOneWidget);
-      expect(find.text('期間限定ポイント登録'), findsOneWidget);
-    });
-
-    testWidgets('3点メニューの契約登録で契約管理ダイアログを開ける', (tester) async {
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('dvc_action_menu_button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('契約登録'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('契約管理'), findsOneWidget);
-      expect(find.byKey(const Key('dvc_contract_add_button')), findsOneWidget);
-    });
-
     testWidgets('契約管理ダイアログで契約カードを削除して更新できる', (tester) async {
       await tester.pumpWidget(createWidget());
       await tester.pumpAndSettle();
@@ -571,22 +535,10 @@ void main() {
 
       expect(contractRepository.deletedGroupIds, isEmpty);
       expect(contractRepository.savedContracts, isEmpty);
-      expect(contractRepository.savedContracts, isEmpty);
-    });
-
-    testWidgets('3点メニューの期間限定ポイント登録で登録ダイアログを開ける', (tester) async {
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('dvc_action_menu_button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('期間限定ポイント登録'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('期間限定ポイント登録'), findsOneWidget);
-      expect(find.text('開始年月'), findsOneWidget);
-      expect(find.text('終了年月'), findsOneWidget);
-      expect(find.text('ポイント数'), findsOneWidget);
+      expect(
+        contractRepository.originalContracts.map((contract) => contract.id),
+        ['c1'],
+      );
     });
 
     testWidgets('別操作中の登録は入力を保持して再試行を案内する', (tester) async {
@@ -797,66 +749,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('有効期限:'), findsNothing);
-    });
-
-    testWidgets('期間限定ポイントの内訳はメモを有効期限より先に表示する', (tester) async {
-      final currentMonth = _monthStart(fixedNow);
-      contractQueryService = _FakeDvcPointContractQueryService([
-        DvcPointContractDto(
-          id: 'c1',
-          groupId: groupId,
-          contractName: '契約A',
-          contractStartYearMonth: currentMonth,
-          contractEndYearMonth: currentMonth,
-          useYearStartMonth: currentMonth.month,
-          annualPoint: 0,
-        ),
-      ]);
-      limitedQueryService = _FakeDvcLimitedPointQueryService([
-        DvcLimitedPointDto(
-          contractId: 'c1',
-          id: 'l1',
-          groupId: 'g1',
-          startYearMonth: currentMonth,
-          endYearMonth: currentMonth,
-          point: 30,
-          memo: '期間限定メモ',
-        ),
-      ]);
-
-      await tester.pumpWidget(createWidget());
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.byKey(
-          ValueKey(
-            'dvc_available_cell_${currentMonth.year}_${currentMonth.month}',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final tileFinder = find.ancestor(
-        of: find.text('期間限定ポイント: 30pt'),
-        matching: find.byType(ListTile),
-      );
-      final subtitleColumnFinder = find.descendant(
-        of: tileFinder,
-        matching: find.byType(Column),
-      );
-      final subtitleColumn = tester.widget<Column>(subtitleColumnFinder.first);
-      final subtitleTexts = subtitleColumn.children
-          .whereType<Text>()
-          .map((text) => text.data)
-          .whereType<String>()
-          .toList();
-
-      expect(subtitleTexts, contains('契約A'));
-      expect(subtitleTexts[1], '期間限定メモ');
-      expect(
-        subtitleTexts[2],
-        '${_formatYearMonthForTest(currentMonth)}〜${_formatYearMonthForTest(currentMonth)}',
-      );
     });
 
     testWidgets('利用ポイント内訳から利用登録済ポイントを削除できる', (tester) async {

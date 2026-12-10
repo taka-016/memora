@@ -66,6 +66,16 @@ void main() {
       );
     }
   });
+  test('平日プリセットを選べるのは月曜から金曜まで', () {
+    for (var offset = 0; offset < 7; offset++) {
+      final date = start.add(Duration(days: offset));
+      expect(
+        CalendarRecurrenceSettings.canUseWeekdaysPreset(date),
+        offset < 5,
+        reason: '曜日: ${date.weekday}',
+      );
+    }
+  });
   test('月末・最終曜日・うるう年の設定を実際の回へ展開する', () {
     for (final entry in <CalendarRecurrenceSettings, DateTime>{
       const CalendarRecurrenceSettings(
@@ -124,6 +134,7 @@ void main() {
       frequency: 'DAILY',
       until: DateTime.utc(2026, 1, 7),
     );
+    expect(rule(settings), 'FREQ=DAILY;UNTIL=20260107');
     expect(rule(settings, allDay: false), 'FREQ=DAILY;UNTIL=20260107T145959Z');
     expect(
       CalendarRecurrenceSettings.fromRule(
@@ -134,6 +145,54 @@ void main() {
       ).summary,
       '毎日、2026/1/7まで',
     );
+  });
+  test('系列の終日区分を切り替えると終了日を書き換え個別回では系列の条件を維持する', () {
+    const dateRule = 'FREQ=DAILY;UNTIL=20260107';
+    const timeRule = 'FREQ=DAILY;UNTIL=20260107T145959Z';
+    const zone = 'Asia/Tokyo';
+    for (final (wasAllDay, storedRule, expectedRule) in [
+      (true, dateRule, timeRule),
+      (false, timeRule, dateRule),
+    ]) {
+      final event = CalendarEventDto(
+        id: 'series',
+        groupId: 'g',
+        labelId: 'l',
+        title: '予定',
+        startDateTime: start,
+        endDateTime: start.add(const Duration(days: 1)),
+        isAllDay: wasAllDay,
+        recurrenceRule: storedRule,
+        timeZone: wasAllDay ? null : zone,
+        originalStartDateTime: start,
+      );
+      final settings = CalendarRecurrenceSettings.fromRule(
+        storedRule,
+        start,
+        zone: event.timeZone,
+        expander: expander,
+      );
+
+      for (final (allDay, occurrenceOnly, expected) in [
+        (!wasAllDay, false, expectedRule),
+        (!wasAllDay, true, storedRule),
+        (wasAllDay, false, storedRule),
+      ]) {
+        expect(
+          settings.toEventInputRule(
+            start: start,
+            allDay: allDay,
+            zone: zone,
+            expander: expander,
+            event: event,
+            series: event,
+            recurrenceEdited: false,
+            occurrenceOnly: occurrenceOnly,
+          ),
+          expected,
+        );
+      }
+    }
   });
   test('無効な間隔・終了条件・曜日と開始日の不一致を拒否する', () {
     for (final settings in [

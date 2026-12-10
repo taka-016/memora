@@ -22,7 +22,10 @@ void main() {
     await store.add(milk);
     await store.add(eggs);
     final rows = await database.rows('shopping_list_items');
-    expect(rows.every((row) => row['updated_at'] != null), isTrue);
+    for (final row in rows) {
+      expect(row['updated_at'], isNotNull);
+      expect(row['purchased_at'], isNull);
+    }
     final old = DateTime.utc(2020).microsecondsSinceEpoch;
     await database.updateRow('shopping_list_items', milk.id, {
       'updated_at': old,
@@ -37,7 +40,9 @@ void main() {
     expect(await order(), ['milk', 'eggs']);
     final edited = milk.edit('牛乳', '2本');
     await store.update(milk, edited);
-    expect(await order(), ['eggs', 'milk']);
+    final editedItems = await store.watchUnchecked('group').first;
+    expect(editedItems.map((item) => item.id), ['eggs', 'milk']);
+    expect(editedItems.last.quantity, '2本');
     final checked = eggs.check(DateTime.utc(2026, 11, 29));
     await store.update(eggs, checked);
     await database.updateRow('shopping_list_items', milk.id, {

@@ -144,6 +144,12 @@ void main() {
         await notifier.deleteGroup(managedGroup.id, expectedVersion: 3),
         isTrue,
       );
+      final sharedState = container.read(
+        groupTimelineGroupSelectionNotifierProvider,
+      );
+      expect(sharedState.groups, isEmpty);
+      expect(sharedState.memberId, isNull);
+      expect(sharedState.status, GroupTimelineGroupSelectionStatus.loading);
       expect(relatedUpdates, ['削除', '年表リセット', 'ウィジェット', '一覧', '共通データ']);
       expect(
         container
@@ -157,12 +163,19 @@ void main() {
     for (final creating in [true, false]) {
       test('${creating ? '作成' : '更新'}後は一覧の再取得後に共通データを更新する', () async {
         final notifier = await startNotifier();
-        when(createGroupUsecase.execute(createdGroup))
-            .thenAnswer((_) async => 'new');
-        when(updateGroupUsecase.execute(updatedGroup)).thenAnswer((_) async {});
+        when(createGroupUsecase.execute(createdGroup)).thenAnswer((_) async {
+          relatedUpdates.add('作成');
+          return createdGroup.id;
+        });
+        when(updateGroupUsecase.execute(updatedGroup)).thenAnswer((_) async {
+          relatedUpdates.add('更新');
+        });
+        final refreshed = creating
+            ? [managedGroup, createdGroup]
+            : [updatedGroup];
         when(getGroupsUsecase.execute(currentMember)).thenAnswer((_) async {
           relatedUpdates.add('一覧');
-          return [updatedGroup];
+          return refreshed;
         });
         expect(
           await (creating
@@ -170,7 +183,9 @@ void main() {
               : notifier.updateGroup(updatedGroup)),
           isTrue,
         );
-        expect(relatedUpdates, ['一覧', '共通データ']);
+        expect(relatedUpdates, [creating ? '作成' : '更新', '一覧', '共通データ']);
+        final provider = groupManagementNotifierProvider(currentMember);
+        expect(container.read(provider).requireValue.groups, refreshed);
       });
     }
 
@@ -300,28 +315,6 @@ void main() {
       ]);
     });
 
-    test('作成成功後にProviderを再構築して一覧を更新する', () async {
-      final notifier = await startNotifier();
-      final provider = groupManagementNotifierProvider(currentMember);
-      when(createGroupUsecase.execute(createdGroup))
-          .thenAnswer((_) async => 'group-2');
-      when(getGroupsUsecase.execute(currentMember))
-          .thenAnswer((_) async => const [managedGroup, createdGroup]);
-
-      final result = await notifier.createGroup(createdGroup);
-      await container.read(provider.future);
-
-      expect(result, isTrue);
-      expect(container.read(provider).requireValue.groups, const [
-        managedGroup,
-        createdGroup,
-      ]);
-      verifyInOrder([
-        createGroupUsecase.execute(createdGroup),
-        getGroupsUsecase.execute(currentMember),
-      ]);
-    });
-
     test('作成失敗時は一覧を再取得せず例外を呼び出し元へ伝播する', () async {
       final notifier = await startNotifier();
       final provider = groupManagementNotifierProvider(currentMember);
@@ -340,26 +333,6 @@ void main() {
       verifyNever(getGroupsUsecase.execute(any));
     });
 
-    test('更新成功後にProviderを再構築して一覧を更新する', () async {
-      final notifier = await startNotifier();
-      final provider = groupManagementNotifierProvider(currentMember);
-      when(updateGroupUsecase.execute(updatedGroup)).thenAnswer((_) async {});
-      when(getGroupsUsecase.execute(currentMember))
-          .thenAnswer((_) async => const [updatedGroup]);
-
-      final result = await notifier.updateGroup(updatedGroup);
-      await container.read(provider.future);
-
-      expect(result, isTrue);
-      expect(container.read(provider).requireValue.groups, const [
-        updatedGroup,
-      ]);
-      verifyInOrder([
-        updateGroupUsecase.execute(updatedGroup),
-        getGroupsUsecase.execute(currentMember),
-      ]);
-    });
-
     test('更新失敗時は一覧を再取得せず例外を呼び出し元へ伝播する', () async {
       final notifier = await startNotifier();
       final provider = groupManagementNotifierProvider(currentMember);
@@ -376,39 +349,6 @@ void main() {
       expect(relatedUpdates, isEmpty);
       expect(container.read(provider).requireValue, initialState);
       verifyNever(getGroupsUsecase.execute(any));
-    });
-
-    test('削除成功後にProviderを再構築して一覧を更新する', () async {
-      final notifier = await startNotifier();
-      final selection = container.read(
-        groupTimelineGroupSelectionNotifierProvider.notifier,
-      );
-      selection.setLoadedGroups(
-        memberId: currentMember.id,
-        groups: const [managedGroup],
-      );
-      final provider = groupManagementNotifierProvider(currentMember);
-      when(deleteGroupUsecase.execute(managedGroup.id))
-          .thenAnswer((_) async {});
-      when(getGroupsUsecase.execute(currentMember))
-          .thenAnswer((_) async => const []);
-
-      final result = await notifier.deleteGroup(managedGroup.id);
-      await container.read(provider.future);
-      final sharedState = container.read(
-        groupTimelineGroupSelectionNotifierProvider,
-      );
-      expect(sharedState.groups, isEmpty);
-      expect(sharedState.memberId, isNull);
-      expect(sharedState.status, GroupTimelineGroupSelectionStatus.loading);
-
-      expect(result, isTrue);
-      expect(widgetUpdates, ['更新']);
-      expect(container.read(provider).requireValue.groups, isEmpty);
-      verifyInOrder([
-        deleteGroupUsecase.execute(managedGroup.id),
-        getGroupsUsecase.execute(currentMember),
-      ]);
     });
 
     test('削除中の再取得要求を無視して削除完了後に一覧を再取得する', () async {

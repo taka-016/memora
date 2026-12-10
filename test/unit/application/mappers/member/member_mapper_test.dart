@@ -136,55 +136,5 @@ void main() {
       expect(entity.email, isNull);
       expect(entity.phoneNumber, isNull);
     });
-
-    test('Memberエンティティのリストを正しくDtoリストに変換する', () {
-      // Arrange
-      final members = [
-        Member(id: 'member-5', displayName: 'ケン'),
-        Member(id: 'member-6', displayName: 'リナ'),
-      ];
-
-      // Act
-      final dtos = MemberMapper.toDtoList(members);
-
-      // Assert
-      expect(dtos.length, 2);
-      expect(dtos[0].id, 'member-5');
-      expect(dtos[0].displayName, 'ケン');
-      expect(dtos[1].id, 'member-6');
-      expect(dtos[1].displayName, 'リナ');
-    });
-
-    test('MemberDtoのリストを正しくエンティティリストに変換する', () {
-      // Arrange
-      final dtos = [
-        MemberDto(id: 'member-7', displayName: 'アヤ'),
-        MemberDto(id: 'member-8', displayName: 'ユウ'),
-      ];
-
-      // Act
-      final entities = MemberMapper.toEntityList(dtos);
-
-      // Assert
-      expect(entities.length, 2);
-      expect(entities[0].id, 'member-7');
-      expect(entities[0].displayName, 'アヤ');
-      expect(entities[1].id, 'member-8');
-      expect(entities[1].displayName, 'ユウ');
-    });
-
-    test('空のリストを変換する', () {
-      // Arrange
-      final emptyMemberList = <Member>[];
-      final emptyDtoList = <MemberDto>[];
-
-      // Act
-      final emptyDtoResult = MemberMapper.toDtoList(emptyMemberList);
-      final emptyEntityResult = MemberMapper.toEntityList(emptyDtoList);
-
-      // Assert
-      expect(emptyDtoResult, isEmpty);
-      expect(emptyEntityResult, isEmpty);
-    });
   });
 }

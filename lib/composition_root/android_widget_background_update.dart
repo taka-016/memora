@@ -21,10 +21,6 @@ const androidWidgetPeriodicUpdateUniqueName =
     'memora_android_widget_periodic_update';
 const androidWidgetPeriodicUpdateTaskName =
     'memora_android_widget_periodic_update_task';
-const _legacyShortUpdateFirstUniqueName =
-    'memora_android_widget_short_update_first';
-const _legacyShortUpdateSecondUniqueName =
-    'memora_android_widget_short_update_second';
 const _backgroundUpdateStaleAfter = Duration(minutes: 2);
 const _cacheRefreshTimeout = Duration(seconds: 20);
 const _widgetUpdateTimeout = Duration(seconds: 4);
@@ -51,10 +47,6 @@ Future<void> registerAndroidWidgetPeriodicUpdateTask(Duration frequency) async {
     forcedMode: AppModeBuildConfiguration.fromEnvironment().forcedMode,
   );
   final workmanager = Workmanager();
-  await Future.wait([
-    workmanager.cancelByUniqueName(_legacyShortUpdateFirstUniqueName),
-    workmanager.cancelByUniqueName(_legacyShortUpdateSecondUniqueName),
-  ]);
   const statusStorage = _AndroidWidgetBackgroundUpdateStatusStorage();
   final registrar = AndroidWidgetPeriodicUpdateRegistrar(
     loadStartedAt: statusStorage.loadStartedAt,

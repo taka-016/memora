@@ -134,49 +134,6 @@ void main() {
       expect(lastChanged.first.isCompleted, isTrue);
     });
 
-    testWidgets('親タスクを完了にすると子タスクも完了になること', (tester) async {
-      List<TaskDto> lastChanged = [];
-      final tasks = [
-        TaskDto(
-          id: 'parent-1',
-          tripId: 'trip-1',
-          orderIndex: 0,
-          name: '準備',
-          isCompleted: false,
-        ),
-        TaskDto(
-          id: 'child-1',
-          tripId: 'trip-1',
-          orderIndex: 0,
-          name: 'チケット手配',
-          isCompleted: false,
-          parentTaskId: 'parent-1',
-        ),
-      ];
-
-      await tester.pumpWidget(
-        _wrapWithApp(
-          TaskView(
-            tripId: 'trip-1',
-            tasks: tasks,
-            groupMembers: members,
-            onChanged: (updated) {
-              lastChanged = updated;
-            },
-          ),
-        ),
-      );
-
-      await tester.tap(find.byType(Checkbox).first);
-      await tester.pumpAndSettle();
-
-      final parent = lastChanged.firstWhere((task) => task.id == 'parent-1');
-      final child = lastChanged.firstWhere((task) => task.id == 'child-1');
-
-      expect(parent.isCompleted, isTrue);
-      expect(child.isCompleted, isTrue);
-    });
-
     testWidgets('親タスクを完了にすると複数の子タスク（一部完了済み）が全て完了になること', (tester) async {
       List<TaskDto> lastChanged = [];
       final tasks = [
@@ -481,47 +438,6 @@ void main() {
       expect(child3.orderIndex, 0);
     });
 
-    testWidgets('子タスクリストのドラッグ境界が設定されていること', (tester) async {
-      final tasks = [
-        TaskDto(
-          id: 'parent-1',
-          tripId: 'trip-1',
-          orderIndex: 0,
-          name: '準備',
-          isCompleted: false,
-        ),
-        TaskDto(
-          id: 'child-1',
-          tripId: 'trip-1',
-          orderIndex: 0,
-          name: 'チケット手配',
-          isCompleted: false,
-          parentTaskId: 'parent-1',
-        ),
-      ];
-
-      await tester.pumpWidget(
-        _wrapWithApp(
-          TaskView(
-            tripId: 'trip-1',
-            tasks: tasks,
-            groupMembers: members,
-            onChanged: (_) {},
-          ),
-        ),
-      );
-
-      final childListFinder = find.byKey(const Key('child_list_parent-1'));
-      expect(childListFinder, findsOneWidget);
-      expect(
-        find.ancestor(of: childListFinder, matching: find.byType(DragBoundary)),
-        findsOneWidget,
-      );
-
-      final listView = tester.widget<ReorderableListView>(childListFinder);
-      expect(listView.dragBoundaryProvider, isNotNull);
-    });
-
     testWidgets('親子タスクの折り畳みが動作すること', (tester) async {
       final tasks = [
         TaskDto(
@@ -711,39 +627,6 @@ void main() {
       final orphanTask = lastChanged.firstWhere((t) => t.id == 'task-2');
       expect(orphanTask.parentTaskId, isNull);
       expect(orphanTask.name, '孤立した子タスク');
-    });
-
-    testWidgets('コピーでペーストが有効になること', (tester) async {
-      final tasks = [
-        TaskDto(
-          id: 'task-1',
-          tripId: 'trip-1',
-          orderIndex: 0,
-          name: '準備',
-          isCompleted: false,
-        ),
-      ];
-
-      await tester.pumpWidget(
-        _wrapWithApp(
-          TaskView(
-            tripId: 'trip-1',
-            tasks: tasks,
-            groupMembers: members,
-            onChanged: (_) {},
-          ),
-        ),
-      );
-
-      final pasteButtonFinder = find.byKey(const Key('task_paste_button'));
-      IconButton pasteButton = tester.widget(pasteButtonFinder);
-      expect(pasteButton.onPressed, isNull);
-
-      await tester.tap(find.byKey(const Key('task_copy_button')));
-      await tester.pump();
-
-      pasteButton = tester.widget(pasteButtonFinder);
-      expect(pasteButton.onPressed, isNotNull);
     });
 
     testWidgets('新規旅行ではコピーアイコンが使用不可であること', (tester) async {

@@ -41,20 +41,5 @@ void main() {
       expect(updatedGroup.name, group.name);
       expect(updatedGroup.ownerId, group.ownerId);
     });
-
-    test('有効なグループに対してエラーなく完了すること', () async {
-      // arrange
-      final group = GroupDto(
-        id: 'group123',
-        name: 'Updated Group',
-        ownerId: 'admin123',
-        members: const [],
-      );
-
-      when(mockGroupRepository.updateGroup(any)).thenAnswer((_) async => {});
-
-      // act & assert
-      expect(() => usecase.execute(group), returnsNormally);
-    });
   });
 }

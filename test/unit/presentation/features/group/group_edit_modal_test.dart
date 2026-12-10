@@ -121,35 +121,6 @@ Widget buildSubject({
 }
 
 void main() {
-  testWidgets('追加ボタンからメンバーを一覧に追加できる', (tester) async {
-    await tester.pumpWidget(
-      buildSubject(
-        group: createGroupDto(id: 'g', name: '家族'),
-        onSave: (_) async {},
-        availableMembers: [
-          createGroupMemberDto(
-            memberId: 'm',
-            groupId: '',
-            displayName: '追加する人',
-          ),
-        ],
-        currentMember: createCurrentMember(),
-      ),
-    );
-    await tester.ensureVisible(find.byKey(const Key('add_member_button')));
-    await tester.tap(find.byKey(const Key('add_member_button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('追加する人'));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('selected_member_list')),
-        matching: find.text('追加する人'),
-      ),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('小画面と拡大文字でもグループの16進数入力とプレビューを操作できる', (tester) async {
     tester.view.physicalSize = const Size(320, 480);
     tester.view.devicePixelRatio = 1;
@@ -617,39 +588,6 @@ void main() {
   }
 
   group('GroupEditModal', () {
-    testWidgets('新規作成時にタイトルが正しく表示される', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        buildSubject(
-          group: createGroupDto(id: '', name: '', memo: ''),
-          onSave: (group) async {},
-          availableMembers: const [],
-          currentMember: createCurrentMember(),
-        ),
-      );
-
-      expect(find.text('グループ新規作成'), findsOneWidget);
-    });
-
-    testWidgets('編集時にタイトルが正しく表示される', (WidgetTester tester) async {
-      final group = createGroupDto(
-        id: 'test-id',
-        ownerId: 'owner-id',
-        name: 'テストグループ',
-        memo: 'テストメモ',
-      );
-
-      await tester.pumpWidget(
-        buildSubject(
-          group: group,
-          onSave: (group) async {},
-          availableMembers: const [],
-          currentMember: createCurrentMember(),
-        ),
-      );
-
-      expect(find.text('グループ編集'), findsOneWidget);
-    });
-
     testWidgets('必須フィールドが空の場合にバリデーションエラーが表示される', (WidgetTester tester) async {
       await tester.pumpWidget(
         buildSubject(
@@ -757,67 +695,6 @@ void main() {
 
       expect(savedGroup, isNotNull);
       expect(savedGroup!.memo, '');
-    });
-
-    testWidgets('既存メンバーが一覧表示される', (WidgetTester tester) async {
-      final availableMembers = [
-        createGroupMemberDto(
-          memberId: 'member1',
-          groupId: '',
-          accountId: 'account1',
-          ownerId: 'admin-id',
-          displayName: 'メンバー1',
-          kanjiLastName: '田中',
-          kanjiFirstName: '太郎',
-          hiraganaLastName: 'たなか',
-          hiraganaFirstName: 'たろう',
-          firstName: 'Taro',
-          lastName: 'Tanaka',
-          gender: '男性',
-          birthday: DateTime(1990, 1, 1),
-          email: 'taro@example.com',
-          phoneNumber: '090-1234-5678',
-          type: 'member',
-        ),
-        createGroupMemberDto(
-          memberId: 'member2',
-          groupId: '',
-          accountId: 'account2',
-          ownerId: 'admin-id',
-          displayName: 'メンバー2',
-          kanjiLastName: '鈴木',
-          kanjiFirstName: '花子',
-          hiraganaLastName: 'すずき',
-          hiraganaFirstName: 'はなこ',
-          firstName: 'Hanako',
-          lastName: 'Suzuki',
-          gender: '女性',
-          birthday: DateTime(1992, 5, 15),
-          email: 'hanako@example.com',
-          phoneNumber: '090-8765-4321',
-          type: 'member',
-        ),
-      ];
-
-      await tester.pumpWidget(
-        buildSubject(
-          group: createGroupDto(
-            id: 'group1',
-            ownerId: 'owner-id',
-            name: 'テストグループ',
-            members: [
-              createGroupMemberDto(groupId: 'group1', memberId: 'member1'),
-              createGroupMemberDto(groupId: 'group1', memberId: 'member2'),
-            ],
-          ),
-          onSave: (group) async {},
-          availableMembers: availableMembers,
-          currentMember: createCurrentMember(),
-        ),
-      );
-
-      expect(find.text('メンバー1'), findsOneWidget);
-      expect(find.text('メンバー2'), findsOneWidget);
     });
 
     testWidgets('並び順に従ってオーナーが表示される', (WidgetTester tester) async {

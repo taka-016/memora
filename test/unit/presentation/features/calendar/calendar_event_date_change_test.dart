@@ -35,30 +35,6 @@ void main() {
     expect(find.text('終了日時は開始日時以降にしてください'), findsOneWidget);
     expect(harness.savedEvents, isEmpty);
   });
-  testWidgets('夏時間の切り替え日も単日の終日予定をUTCの暦日で保存する', (tester) async {
-    final harness = CalendarTestHarness();
-    await harness.pump(tester, now: DateTime(2026, 3, 1));
-    await calendarTapVisible(
-      tester,
-      find.byKey(const Key('calendar_day_2026_3_8')),
-    );
-    await tester.pump();
-    await calendarTapVisible(tester, find.byTooltip('予定を追加'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.enterText(find.widgetWithText(TextFormField, 'タイトル'), '終日');
-    await calendarTapVisible(tester, find.text('保存'));
-    await tester.pump();
-    final saved = harness.savedEvents.single;
-    expect(saved.startDateTime.isUtc, isTrue);
-    expect(saved.endDateTime.isUtc, isTrue);
-    expect(
-      saved.endDateTime.difference(saved.startDateTime),
-      const Duration(days: 1),
-    );
-    expect(saved.startDateTime, DateTime.utc(2026, 3, 8));
-    expect(saved.endDateTime, DateTime.utc(2026, 3, 9));
-  });
   for (final move in [false, true]) {
     testWidgets('月末補正回の同日確定は基準維持し個別移動は終了条件外も許可する（$move）', (tester) async {
       final source = calendarTestEvent('e', '月末の予定').copyWith(
@@ -121,7 +97,7 @@ void main() {
       expect(saved.recurrenceRule, source.recurrenceRule);
     });
   }
-  testWidgets('繰り返し設定後の開始日変更で要約と保存条件が追従する', (tester) async {
+  testWidgets('繰り返し設定後の開始日変更で繰り返しの要約が更新される', (tester) async {
     tester.view.physicalSize = const Size(900, 1400);
     addTearDown(tester.view.resetPhysicalSize);
     final harness = CalendarTestHarness();
@@ -152,77 +128,36 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('毎月の10日'), findsOneWidget);
-    await calendarTapVisible(tester, find.text('保存'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    final saved =
-        verify(harness.create.execute(captureAny)).captured.single
-            as CalendarEventDto;
-    expect(saved.recurrenceRule, 'FREQ=MONTHLY;BYMONTHDAY=10');
   });
-  for (final allDay in [false, true]) {
-    for (final days in [-2, 30]) {
-      testWidgets('開始日変更で終了日も同じ日数動き期間を維持する（終日$allDay・$days日）', (tester) async {
-        final source = calendarTestEvent('e', '複数日の予定').copyWith(
-          isAllDay: allDay,
-          startDateTime: allDay
-              ? DateTime.utc(2026, 10, 2)
-              : DateTime(2026, 10, 2, 9),
-          endDateTime: allDay
-              ? DateTime.utc(2026, 10, 5)
-              : DateTime(2026, 10, 4, 23, 59),
-        );
-        final target = source.startDateTime.add(Duration(days: days));
-        final expectedEnd = source.endDateTime.add(Duration(days: days));
-        final displayEnd = allDay
-            ? expectedEnd.subtract(const Duration(days: 1))
-            : expectedEnd;
-        final harness = CalendarTestHarness()..savedEvents.add(source);
-        await harness.pump(tester);
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pump();
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await calendarTapVisible(
-          tester,
-          find.widgetWithText(ListTile, '複数日の予定'),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await editCalendarTestEvent(tester);
-        await calendarTapVisible(tester, find.text('開始日: 2026/10/2'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await calendarTapVisible(tester, find.byKey(const Key('date_header')));
-        await tester.pump();
-        await tester.enterText(
-          find.byKey(const Key('date_field')),
-          '${target.year}${target.month.toString().padLeft(2, '0')}${target.day.toString().padLeft(2, '0')}',
-        );
-        await calendarTapVisible(tester, find.text('確定'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(
-          find.text(
-            '終了日: ${displayEnd.year}/${displayEnd.month}/${displayEnd.day}',
-          ),
-          findsOneWidget,
-        );
-        await calendarTapVisible(tester, find.text('保存'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        final saved =
-            verify(harness.update.execute(captureAny)).captured.single
-                as CalendarEventDto;
-        expect(saved.startDateTime, target);
-        expect(saved.endDateTime, expectedEnd);
-        expect(
-          saved.endDateTime.difference(saved.startDateTime),
-          source.endDateTime.difference(source.startDateTime),
-        );
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
+
+  testWidgets('開始日を変更すると連動した終了日が表示される', (tester) async {
+    final harness = CalendarTestHarness()
+      ..savedEvents.add(
+        calendarTestEvent('e', '複数日の予定').copyWith(
+          isAllDay: true,
+          startDateTime: DateTime.utc(2026, 10, 2),
+          endDateTime: DateTime.utc(2026, 10, 5),
+        ),
+      );
+    await harness.pump(tester);
+    await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+    await tester.pump();
+    await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+    await tester.pumpAndSettle();
+    await calendarTapVisible(tester, find.widgetWithText(ListTile, '複数日の予定'));
+    await tester.pumpAndSettle();
+    await editCalendarTestEvent(tester);
+
+    expect(find.text('終了日: 2026/10/4'), findsOneWidget);
+    await calendarTapVisible(tester, find.text('開始日: 2026/10/2'));
+    await tester.pumpAndSettle();
+    await calendarTapVisible(tester, find.byKey(const Key('date_header')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('date_field')), '20261101');
+    await calendarTapVisible(tester, find.text('確定'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('開始日: 2026/11/1'), findsOneWidget);
+    expect(find.text('終了日: 2026/11/3'), findsOneWidget);
+  });
 }

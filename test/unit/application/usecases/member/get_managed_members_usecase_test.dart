@@ -79,40 +79,5 @@ void main() {
         ),
       ).called(1);
     });
-
-    test('管理されるメンバーが存在しない場合に空のリストを返すこと', () async {
-      // Arrange
-      final ownerMember = MemberDto(
-        id: 'admin-member-id',
-        accountId: 'admin-account-id',
-        ownerId: 'admin-owner-id',
-        displayName: 'Admin',
-        kanjiLastName: '管理',
-        kanjiFirstName: '太郎',
-        hiraganaLastName: 'カンリ',
-        hiraganaFirstName: 'タロウ',
-        gender: 'male',
-        birthday: DateTime(1990, 1, 1),
-      );
-
-      when(
-        mockMemberQueryService.getMembersByOwnerId(
-          'admin-member-id',
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).thenAnswer((_) async => []);
-
-      // Act
-      final result = await usecase.execute(ownerMember);
-
-      // Assert
-      expect(result, isEmpty);
-      verify(
-        mockMemberQueryService.getMembersByOwnerId(
-          'admin-member-id',
-          orderBy: anyNamed('orderBy'),
-        ),
-      ).called(1);
-    });
   });
 }

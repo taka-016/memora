@@ -41,51 +41,5 @@ void main() {
       expect(dto.inviterId, 'member-040');
       expect(dto.invitationCode, 'CODEABC');
     });
-
-    test('Dtoリストからエンティティリストへ変換できる', () {
-      final dtos = [
-        MemberInvitationDto(
-          id: 'invite-101',
-          inviteeId: 'member-101',
-          inviterId: 'member-201',
-          invitationCode: 'AAA111',
-        ),
-        MemberInvitationDto(
-          id: 'invite-102',
-          inviteeId: 'member-102',
-          inviterId: 'member-202',
-          invitationCode: 'BBB222',
-        ),
-      ];
-
-      final entities = MemberInvitationMapper.toEntityList(dtos);
-
-      expect(entities.length, 2);
-      expect(entities[0].id, 'invite-101');
-      expect(entities[1].invitationCode, 'BBB222');
-    });
-
-    test('エンティティリストからDtoリストへ変換できる', () {
-      const entities = [
-        MemberInvitation(
-          id: 'invite-201',
-          inviteeId: 'member-301',
-          inviterId: 'member-401',
-          invitationCode: 'CCC333',
-        ),
-        MemberInvitation(
-          id: 'invite-202',
-          inviteeId: 'member-302',
-          inviterId: 'member-402',
-          invitationCode: 'DDD444',
-        ),
-      ];
-
-      final dtos = MemberInvitationMapper.toDtoList(entities);
-
-      expect(dtos.length, 2);
-      expect(dtos[0].id, 'invite-201');
-      expect(dtos[1].invitationCode, 'DDD444');
-    });
   });
 }

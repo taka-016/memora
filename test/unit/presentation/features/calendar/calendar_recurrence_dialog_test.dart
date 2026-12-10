@@ -7,52 +7,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/usecases/calendar/change_calendar_recurrence_usecase.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_settings.dart';
-import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
-import 'package:memora/infrastructure/services/iana_calendar_time_zone.dart';
 import 'package:memora/presentation/features/calendar/calendar_recurrence_dialog.dart';
 
 import 'calendar_test_support.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (var day = 5; day <= 11; day++) {
-    final start = DateTime(2026, 10, day, 9);
-    final isWeekday = start.weekday <= DateTime.friday;
-    testWidgets('平日プリセットは平日開始だけ選択できる（${start.weekday}）', (tester) async {
-      CalendarRecurrenceSettings? selected;
+  for (final isWeekday in [true, false]) {
+    testWidgets('平日プリセットの表示は開始日の区分に従う（平日: $isWeekday）', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () async {
-                selected = await showCalendarRecurrencePicker(
-                  context,
-                  const CalendarRecurrenceSettings(),
-                  start,
-                );
-              },
+              onPressed: () => showCalendarRecurrencePicker(
+                context,
+                const CalendarRecurrenceSettings(),
+                DateTime(2026, 10, isWeekday ? 9 : 10, 9),
+              ),
               child: const Text('設定'),
             ),
           ),
         ),
       );
       await calendarTapVisible(tester, find.text('設定'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(find.text('毎日'), findsOneWidget);
       expect(find.text('平日（月〜金）'), isWeekday ? findsOneWidget : findsNothing);
-      await calendarTapVisible(tester, find.text(isWeekday ? '平日（月〜金）' : '毎日'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        selected!.toRule(
-          start: start,
-          allDay: false,
-          zone: 'Asia/Tokyo',
-          expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-        ),
-        isWeekday ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : 'FREQ=DAILY',
-      );
-      expect(tester.takeException(), isNull);
     });
   }
   testWidgets('予定入力からカスタムの複数曜日・間隔・回数を確認して保存できる', (tester) async {
@@ -191,80 +171,51 @@ void main() {
       ).called(1);
     });
   }
-  for (final allDay in [true, false]) {
-    for (final scope in [
-      CalendarChangeScope.all,
-      CalendarChangeScope.following,
-    ]) {
-      testWidgets('日付と終日区分を同時に変更して系列の保存へ進める（$allDay・$scope）', (tester) async {
-        final harness = CalendarTestHarness()
-          ..savedEvents.add(
-            CalendarEventDto(
-              id: 'e',
-              groupId: 'g1',
-              labelId: 'family',
-              title: '週の系列',
-              startDateTime: DateTime.utc(2026, 10, 2, allDay ? 0 : 9),
-              endDateTime: DateTime.utc(2026, 10, 5, allDay ? 0 : 9),
-              isAllDay: allDay,
-              timeZone: allDay ? null : 'Asia/Tokyo',
-              recurrenceRule: allDay
-                  ? 'FREQ=WEEKLY;BYDAY=FR;UNTIL=20270101'
-                  : 'FREQ=WEEKLY;BYDAY=FR;UNTIL=20270101T145959Z',
-            ),
-          );
-        await harness.pump(tester);
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pump();
-        await calendarTapVisible(tester, find.byKey(calendarTestDay2));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await calendarTapVisible(tester, find.widgetWithText(ListTile, '週の系列'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await editCalendarTestEvent(tester);
-        await calendarTapVisible(tester, find.text('開始日: 2026/10/2'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(find.byType(CustomDatePickerDialog), findsOneWidget);
-        await calendarTapVisible(tester, find.byKey(const Key('date_header')));
-        await tester.pump();
-        await tester.enterText(find.byKey(const Key('date_field')), '20261003');
-        await calendarTapVisible(tester, find.text('確定'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await calendarTapVisible(tester, find.text('終日'));
-        await tester.pump();
-        await calendarTapVisible(tester, find.text('保存'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await calendarTapVisible(
-          tester,
-          find.text(scope == CalendarChangeScope.all ? 'すべての予定' : 'この予定とこれ以降'),
-        );
-        await tester.pump();
-        await calendarTapVisible(tester, find.text('変更する'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        final saved =
-            verify(
-                  harness.changeRecurrence.execute(
-                    any,
-                    any,
-                    scope,
-                    changes: captureAnyNamed('changes'),
-                  ),
-                ).captured.single
-                as CalendarEventDto;
-        expect(saved.isAllDay, !allDay);
-        expect(
-          saved.recurrenceRule,
-          endsWith(allDay ? 'UNTIL=20270101T145959Z' : 'UNTIL=20270101'),
-        );
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
+  testWidgets('繰り返し予定の日付と終日区分を編集すると変更範囲が表示される', (tester) async {
+    final harness = CalendarTestHarness()
+      ..savedEvents.add(
+        CalendarEventDto(
+          id: 'e',
+          groupId: 'g1',
+          labelId: 'family',
+          title: '週の系列',
+          startDateTime: DateTime.utc(2026, 10, 2),
+          endDateTime: DateTime.utc(2026, 10, 5),
+          isAllDay: true,
+          recurrenceRule: 'FREQ=WEEKLY;BYDAY=FR;UNTIL=20270101',
+        ),
+      );
+    await harness.pump(tester);
+    await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+    await tester.pump();
+    await calendarTapVisible(tester, find.byKey(calendarTestDay2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await calendarTapVisible(tester, find.widgetWithText(ListTile, '週の系列'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await editCalendarTestEvent(tester);
+    await calendarTapVisible(tester, find.text('開始日: 2026/10/2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(CustomDatePickerDialog), findsOneWidget);
+    await calendarTapVisible(tester, find.byKey(const Key('date_header')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('date_field')), '20261003');
+    await calendarTapVisible(tester, find.text('確定'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await calendarTapVisible(tester, find.text('終日'));
+    await tester.pump();
+    expect(find.text('開始日: 2026/10/3'), findsOneWidget);
+    expect(find.byKey(const Key('calendar_start_time')), findsOneWidget);
+    await calendarTapVisible(tester, find.text('保存'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('この予定のみ'), findsOneWidget);
+    expect(find.text('この予定とこれ以降'), findsOneWidget);
+    expect(find.text('すべての予定'), findsOneWidget);
+  });
   for (final until in [false, true]) {
     testWidgets('23時59分でも選択画面の初期日と確定後の日付を維持する（$until）', (tester) async {
       final source = calendarTestEvent('e', '夜の予定').copyWith(

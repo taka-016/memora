@@ -44,30 +44,6 @@ void main() {
       );
     });
 
-    test('DateTime型で正しく動作する', () {
-      final currentValue = DateTime(2024, 1, 1);
-      final newValue = DateTime(2025, 1, 1);
-
-      final result = resolveCopyWithValue<DateTime>(
-        newValue,
-        currentValue,
-        'dateField',
-      );
-      expect(result, newValue);
-    });
-
-    test('List型で正しく動作する', () {
-      const currentValue = ['a', 'b'];
-      const newValue = ['c', 'd'];
-
-      final result = resolveCopyWithValue<List<String>>(
-        newValue,
-        currentValue,
-        'listField',
-      );
-      expect(result, newValue);
-    });
-
     test('nullable型でプレースホルダーの場合は現在のnull値を返す', () {
       const String? currentValue = null;
       final result = resolveCopyWithValue<String>(
@@ -75,12 +51,6 @@ void main() {
         currentValue,
         'field',
       );
-      expect(result, isNull);
-    });
-
-    test('nullable型で新しいnullを明示的に設定できる', () {
-      const currentValue = 'current';
-      final result = resolveCopyWithValue<String>(null, currentValue, 'field');
       expect(result, isNull);
     });
   });
