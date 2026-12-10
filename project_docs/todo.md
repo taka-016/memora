@@ -1,5 +1,13 @@
 # ToDo List
 
+## dotからMemoraの予定とDVCポイントを確認する
+
+ChatGPT Businessのdotで、家族の予定を確認し、次の旅行の宿泊月にどのDVCポイント契約から何ポイント使えるか把握できるようにする。[カレンダーとDVCポイントのユーザーストーリー](./user_stories.md)に沿い、初期範囲はオンライン版の読み取り連携とする。
+
+- Memoraと同じリポジトリの `services/mcp/` に、架空の予定を返す読み取りツールを置き、アプリとは別にデプロイする。ChatGPT BusinessのWeb版でカスタムMCPを登録し、Androidのdotとの会話で呼び出せることを確認する。定期実行からの呼び出し可否も確認し、結果を記録する。[カスタムMCPの接続条件](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+- dotとの接続を確認後、MCPで認証した利用者をMemoraのアカウントに対応付け、呼び出しごとに対象グループの参照権限を確認する。指定期間に重なる予定・旅行・旅程を、既存の取得・日付処理と整合する形で返す。連携時にFirestoreから取得し、返却項目は種別・件名・日時など予定の確認に必要な範囲に絞る。
+- 指定したグループ・年月のDVCポイント利用可能数を契約別に返す。契約・利用履歴・期間限定ポイントを取得し、既存のDVCポイント計算をアプリとMCPサーバーで共用する。同じ年月の計算結果がアプリ画面と一致し、dotが旅行の日程から宿泊月を特定して契約別の利用可能数を回答できるようにする。
+
 ## 外部プラグインのbuilt-in Kotlin対応版への更新
 
 - KGP未対応の外部プラグイン（home_widget、workmanager_android）がbuilt-in Kotlin対応版に更新されたら対応する
