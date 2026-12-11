@@ -1,8 +1,23 @@
 # ToDo List
 
-## dotからMemoraの予定とDVCポイントを確認する
+## dotからMemoraの処理結果を取得する試作
 
-ChatGPTのdotで家族の予定を確認し、次の旅行の宿泊月にどのDVCポイント契約から何ポイント使えるか把握できるようにする。[カレンダーとDVCポイントのユーザーストーリー](./user_stories.md)に沿い、初期範囲はオンライン版の予定・旅行・旅程とDVCポイントの読み取り連携とする。MCPは問い合わせを受けるとMemoraの取得・計算処理を呼び、その結果をdotに返す。
+AndroidのdotからMCPを呼び、Memoraの既存処理を通した結果を取得できるか確かめる。ChatGPT Plusの個人ワークスペースでカスタムMCPを追加できることは確認済み。今回の完了条件は、架空データを使ったDVCポイントの計算結果をAndroidのdotとの会話で取得できること。実データへの接続、認証、Flutterアプリ全体の移動は試作後に進める。
+
+- [既存のDVCポイント計算UseCase](../lib/application/usecases/dvc/calculate_dvc_point_table_usecase.dart)と計算に必要なDTOを、純Dartの `packages/memora_core/` へ移す。既存アプリと `services/mcp/` は各自の `pubspec.yaml` から同じパッケージを参照する。試作で共用するコードはこの処理の依存範囲に絞り、既存のDVC計算テストで結果が変わらないことを確認する。
+- `services/mcp/` にDartのMCPサーバーを作り、Streamable HTTPの `/mcp` で読み取りツール `get_dvc_available_points` を公開する。入力は `YYYY-MM` 形式の対象年月とし、不正な形式や存在しない月は入力エラーにする。架空の契約と利用履歴を既存UseCaseへ渡し、対象年月と契約名ごとの利用可能数を返す。ツールは入力・出力の変換を担い、データの供給と計算の呼び出しは分けて、試作後に架空データの供給元を実データに差し替えられるようにする。
+  - [既存の契約別計算テスト](../test/unit/application/usecases/dvc/dvc_contract_point_calculation_test.dart)と同じ2025年10月の例を使う。契約aは60ポイント中60ポイント、契約bは50ポイント中20ポイントを利用済みとし、aは0、bは30を返す。利用履歴を変えると結果が変わることも確認する。
+- 架空データだけを使うサーバーをコンテナとしてCloud Runへデプロイする。請求先アカウントを設定し、リクエストベース課金、最小インスタンス数0で、無料枠とイメージ保管・外向き通信の費用を確認する。HTTPSエンドポイントをChatGPT Plusへ登録し、Androidのdotに「2025年10月に契約ごとに何ポイント使える？」と聞く。ツールの呼び出しと、aが0、bが30という結果を確認して記録する。[Cloud Runの料金](https://cloud.google.com/run/pricing)
+  - 初めての利用者向けに `services/mcp/README.md` を作る。必要なツールとGoogle Cloudの初期設定、DartのHTTPサーバーのローカル起動・動作確認、コンテナのビルドとArtifact Registryへの登録、Cloud Runへの初回デプロイ・更新、ChatGPTへの登録とAndroidのdotでの確認手順を記載する。定型コマンドはjustfileを参照する。
+
+### 試作成功後の展開
+
+最終的にはMemoraの全機能をMCPから利用できるようにする。機能単位のツールからMemoraのUseCaseを呼び、ツールを追加して範囲を広げる。以下は試作成功後に着手する候補。残りの機能は、対象と完了条件を決めたうえで実装項目にする。
+
+- Flutterアプリを `apps/memora/` へ移し、ドメイン層・アプリケーション層と共用できるFirestoreの取得・変換処理を `packages/memora_core/` にまとめる。Firestoreの接続・認証は実行環境ごとに組み立てる。justfile・CI・生成コード・アセットの参照先を更新し、AndroidのアプリID・署名、オンライン版とオフライン版の動作を維持する。アプリは共通処理を同一プロセス内で呼ぶ。
+- 実データを扱う段階で、同じCloud RunサービスにChatGPTとのOAuth認可を追加し、既存のFirebase AuthenticationのGoogleログインでMemoraの利用者を確認する。検証したFirebase UIDにMCP用アクセストークンを対応付け、ツール呼び出しごとにトークンと対象グループの参照権限を確認する。Firebase・Cloud Run・ChatGPTで必要な認証設定と接続確認の手順をMCPのREADMEに追記する。[MCPの認証仕様](https://developers.openai.com/plugins/build/auth)
+- Memoraの取得処理を使って指定期間に重なる予定・旅行・旅程を取得し、種別・件名・日時など予定確認に必要な項目を返す。繰り返し予定の展開、個別回の変更、旅行・旅程の変換はアプリと共用し、同じ期間を問い合わせたときにアプリと同じ予定が確認できるようにする。
+- 指定したグループ・年月のDVCポイント利用可能数を契約別に返す。契約・利用履歴・期間限定ポイントを取得し、既存のDVCポイント計算をアプリとMCPで共用する。アプリ画面と計算結果が一致し、dotが旅行の日程と宿泊月の照会を組み合わせて回答できるようにする。
 
 ### 完成時のフォルダ構成
 
@@ -36,19 +51,6 @@ memora/
 ```
 
 主要ディレクトリのみを示す。現在のFlutterアプリはリポジトリ直下にあり、移行時に `lib/core/` の各ファイルも責務に応じて配置する。
-
-### 実装順
-
-- `services/mcp/` に、架空の予定を返すDartのMCPサーバーを置く。ChatGPT Plusの個人ワークスペースでカスタムMCPを追加できることは確認済み。Cloud RunのStreamable HTTP対応HTTPSエンドポイントを登録し、Androidのdotとの会話および定期実行から、このサーバーのツールを呼び出せるか確認して結果を記録する。実データへの接続は会話での呼び出しを確認してから進める。
-  - Cloud Runは請求先アカウントを設定し、リクエストベース課金で最小インスタンス数を0にする。個人利用を想定し、無料枠とFirestoreの読み取り・Artifact Registryのイメージ保管・外向き通信の費用を確認する。[Cloud Runの料金](https://cloud.google.com/run/pricing)
-  - 初めてMCPサーバーを運用する人向けに、`services/mcp/README.md` に手順をまとめる。必要なツールとGoogle Cloudの初期設定、DartのHTTPサーバーのローカル起動・動作確認、コンテナイメージのビルドとArtifact Registryへの登録、Cloud Runへの初回デプロイ・更新、HTTPSエンドポイントの登録とdotからの確認までを、実際に使うコマンドと確認結果が分かる形で記載する。定型コマンドはjustfileにまとめて参照する。
-- 接続検証とは別の変更で、同一リポジトリを次の3区分に整理する。各ディレクトリに `pubspec.yaml` を置き、アプリとMCPは `memora_core` を参照して個別にビルド・デプロイできるようにする。アプリ移動に合わせてjustfile・CI・生成コード・アセットの参照先を更新する。AndroidのアプリID・署名設定、オンライン版とオフライン版の組み立て、既存のアプリ動作を維持する。アプリでは共通処理を従来どおり同一プロセス内で実行する。
-  - `apps/memora/` にFlutterアプリの起動処理、`presentation/`、`composition_root/`、端末カレンダー・通知・ウィジェット・SQLiteなどアプリ固有の実装を置く。
-  - `services/mcp/` にMCPの起動処理、ツール定義、認証・認可、依存の組み立てとCloud Run用のコンテナ定義を置く。
-  - `packages/memora_core/` に `domain/` と `application/` をまとめ、Firestoreのクエリやデータ変換など両方で使える具象実装を `infrastructure/` に置く。Firestoreへの接続や認証のうち実行環境に依存する処理は、それぞれの実行先で組み立てる。
-- 同じCloud RunサービスにChatGPTとのOAuth認可を追加し、既存のFirebase AuthenticationのGoogleログインでMemoraの利用者を確認する。検証したFirebase UIDにMCP用アクセストークンを対応付け、ツール呼び出しごとにトークンと対象グループの参照権限を確認する。Firebase・Cloud Run・ChatGPTで必要な認証設定と接続確認の手順をMCPのREADMEに追記する。[MCPの認証仕様](https://developers.openai.com/plugins/build/auth)
-- Memoraの取得処理を使って指定期間に重なる予定・旅行・旅程を取得し、種別・件名・日時など予定確認に必要な項目を返す。繰り返し予定の展開、個別回の変更、旅行・旅程の変換はアプリと共用し、同じ期間を問い合わせたときにアプリと同じ予定が確認できるようにする。
-- 指定したグループ・年月のDVCポイント利用可能数を契約別に返す。契約・利用履歴・期間限定ポイントを取得し、既存のDVCポイント計算をアプリとMCPで共用する。アプリ画面と計算結果が一致し、dotが旅行の日程と宿泊月の照会を組み合わせて回答できるようにする。
 
 ## 外部プラグインのbuilt-in Kotlin対応版への更新
 
