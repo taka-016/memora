@@ -1,0 +1,13 @@
+name: memora_mcp
+description: MemoraのDVCポイントを参照するMCPサーバー。
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  memora_core:
+    path: ../../packages/memora_core
+
+dev_dependencies:
+  test: ^1.30.0
