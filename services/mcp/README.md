@@ -51,6 +51,6 @@ Googleのウェブクライアントに `<MEMORA_MCP_ISSUER>/oauth/google/callba
 
 ## Androidのdotでの照合
 
-1. ChatGPTのカスタムMCPに `<サービスURL>/mcp` を登録し、OAuthクライアントIDとコールバックURLを上表の設定に合わせます。Memoraで使うGoogleアカウントで接続します。
+1. Androidのdotと同じアカウントでChatGPTのWeb版を開き、カスタムMCPに `<サービスURL>/mcp` を登録します。OAuthクライアントIDとコールバックURLを上表の設定に合わせ、Memoraで使うGoogleアカウントで接続します。[ChatGPTのカスタムMCP接続手順](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
 2. Androidのdotとの会話で、参照権限のあるグループIDと対象年月を指定して、契約別のDVCポイント利用可能数を尋ねます。
 3. Memoraで同じグループ・年月を開き、契約名と利用可能数がすべて一致するか確認します。検証日・対象年月・一致の有無を記録します。
