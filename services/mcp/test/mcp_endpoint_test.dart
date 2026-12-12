@@ -13,11 +13,15 @@ void main() {
       client.close(force: true);
       await server.close(force: true);
     });
+    final unavailableClient = HttpClient()..close();
     final endpoint = McpEndpoint(
       resource: Uri.parse('https://example.invalid/mcp'),
       verifyToken: (token) async => token == 'token' ? 'user-1' : null,
       tool: DvcAvailablePoints((uid, groupId) async {
         expect(uid, 'user-1');
+        if (groupId == 'group-offline') {
+          await unavailableClient.getUrl(Uri.parse('https://example.invalid/'));
+        }
         expect(groupId, 'group-1');
         return const DvcPointData(contracts: [], usages: [], limitedPoints: []);
       }),
@@ -63,6 +67,14 @@ void main() {
         'arguments': {'groupId': 'group-1', 'yearMonth': '2026-06'},
       },
     );
+    final (_, failedCall) = await post(
+      'tools/call',
+      params: {
+        'name': 'get_dvc_available_points',
+        'arguments': {'groupId': 'group-offline', 'yearMonth': '2026-06'},
+      },
+    );
+    expect(failedCall?['result']['isError'], isTrue);
     expect(call?['result']['structuredContent'], {
       'yearMonth': '2026-06',
       'contracts': [],
