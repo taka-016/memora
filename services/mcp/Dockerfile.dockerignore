@@ -1,0 +1,14 @@
+**
+!packages/
+!packages/memora_core/
+!packages/memora_core/pubspec.yaml
+!packages/memora_core/lib/
+!packages/memora_core/lib/**
+!services/
+!services/mcp/
+!services/mcp/pubspec.yaml
+!services/mcp/pubspec.lock
+!services/mcp/bin/
+!services/mcp/bin/**
+!services/mcp/lib/
+!services/mcp/lib/**

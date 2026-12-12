@@ -80,6 +80,7 @@ run_step() {
     exit 1
 }
 
+run_step "MCP" just mcp-check
 run_step "Format" dart format .
 run_step "Build runner" dart run build_runner build
 run_step "Analyze" flutter analyze
