@@ -22,6 +22,7 @@ class McpEndpoint {
 
   Future<void> handle(HttpRequest request) async {
     final response = request.response;
+    response.headers.set('cache-control', 'no-store');
     try {
       final origin = request.headers.value('origin');
       if (origin != null && origin != resource.origin) {
@@ -167,6 +168,8 @@ class McpEndpoint {
       };
     } on FormatException catch (error) {
       return _toolError(error.message);
+    } catch (_) {
+      return _toolError('DVCポイントを取得できませんでした。時間をおいて再試行してください。');
     }
   }
 

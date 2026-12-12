@@ -194,10 +194,17 @@ class OAuthEndpoint {
     }
 
     // Googleの認可コードは交換が一度だけ成功する。
-    final uid = await exchangeGoogleCode(
-      code['code'] as String,
-      _googleVerifier(code['nonce'] as String),
-    );
+    final String? uid;
+    try {
+      uid = await exchangeGoogleCode(
+        code['code'] as String,
+        _googleVerifier(code['nonce'] as String),
+      );
+    } catch (_) {
+      response.statusCode = HttpStatus.badGateway;
+      _json(response, {'error': 'temporarily_unavailable'});
+      return;
+    }
     if (uid == null || uid.isEmpty) {
       _error(response, 'invalid_grant');
       return;
