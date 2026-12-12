@@ -4,7 +4,7 @@
 
 AndroidのdotからMCPを呼び、Memoraの既存処理を通した結果を取得できるか確かめる。ChatGPT Plusの個人ワークスペースでカスタムMCPを追加できることは確認済み。今回の完了条件は、参照権限のあるグループの実データを使った契約別DVCポイント利用可能数を、Androidのdotとの会話で取得できること。試作はDVCの読み取りツール1つとし、Flutterアプリ全体の移動は試作後に進める。
 
-- `services/mcp/` にDartのMCPサーバーを作り、Streamable HTTPの `/mcp` で読み取りツール `get_dvc_available_points` を提供する。入力はグループIDと `YYYY-MM` 形式の対象年月とし、不正な年月は入力エラーにする。対象グループの契約・利用履歴・期間限定ポイントを取得し、既存UseCaseで計算した対象年月と契約名ごとの利用可能数を返す。ツールの入出力、データ取得、計算の責務を分ける。
+- `services/mcp/` にDartのMCPサーバーを作り、Streamable HTTPの `/mcp` で読み取りツール `get_dvc_available_points` を提供する。入力は対象年月（`YYYY-MM`）と任意のグループ名とする。名前の省略時は所属が1件なら自動選択し、複数なら候補を示して確認する。不正な年月は入力エラーにする。対象グループの契約・利用履歴・期間限定ポイントを取得し、既存UseCaseで計算した対象年月と契約名ごとの利用可能数を返す。ツールの入出力、データ取得、計算の責務を分ける。
 - 同じCloud RunサービスでChatGPTとのOAuth認可を提供し、既存のFirebase AuthenticationのGoogleログインで利用者を確認する。検証したFirebase UIDにMCP用アクセストークンを対応付け、ツール呼び出しごとにトークンと対象グループの参照権限を確認してからDVCデータを取得する。未認証または参照権限のない呼び出しにはデータを返さない。[MCPの認証仕様](https://developers.openai.com/plugins/build/auth)
 - MCPサーバーをコンテナとしてCloud Runへデプロイする。請求先アカウントを設定し、リクエストベース課金、最小インスタンス数0で、無料枠とFirestoreの読み取り・イメージ保管・外向き通信の費用を確認する。HTTPSエンドポイントをChatGPT Plusへ登録し、Androidのdotとの会話で対象グループ・年月のツール呼び出しが成功し、契約別の利用可能数が同じグループ・年月のMemora画面と一致することを確認して記録する。[Cloud Runの料金](https://cloud.google.com/run/pricing)
   - 初めての利用者向けに `services/mcp/README.md` を作る。必要なツールとGoogle Cloudの初期設定、Cloud Runへの初回デプロイ、Firebase・Cloud Run・ChatGPTの認証設定、ChatGPTへの登録とAndroidのdotでの確認手順を記載する。初回設定後はjustでイメージのビルド・登録とデプロイを一括実行できるようにする。
