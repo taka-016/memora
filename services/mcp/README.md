@@ -24,12 +24,14 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
 
 ### 1. 端末で `just mcp-setup` を実行する
 
-リポジトリのルートで、1行目の引用符の中を「事前準備」で控えたプロジェクトIDに置き換えて実行します。リージョンの既定値は東京（`asia-northeast1`）です。別のリージョンを使う場合は、2行目の末尾にリージョンを指定し、再実行や更新でも同じ値を使います。
+リポジトリのルートで、1行目の引用符の中を「事前準備」で控えたプロジェクトIDに置き換えて実行します。リージョンの既定値は東京（`asia-northeast1`）です。別のリージョンを使う場合は、2行目の末尾にリージョンを指定します。
 
 ```bash
 memora_project_id='ここにプロジェクトIDを貼り付ける'
 just mcp-setup "$memora_project_id"
 ```
+
+セットアップで作成する `services/mcp/cloud-run.<プロジェクトID>.<リージョン>.local.yaml` はGitの管理対象外です。設定が1件なら、以降は `just mcp-setup` と `just mcp-deploy` がファイル名からプロジェクトIDとリージョンを取得します。設定が複数ある場合は、どちらのコマンドにも `<プロジェクトID> <リージョン>` を指定してください。プロジェクトIDだけを指定すると東京を使います。
 
 - **Google Cloudへのログイン画面が開いたら**、対象プロジェクトを管理できるGoogleアカウントでログインします。ブラウザーが自動で開かない場合は端末に表示されたURLを開きます。別のアカウントがすでに有効な場合は、`gcloud auth login` で使うアカウントを選んでからセットアップを再実行します。
 - **「利用する請求先IDを入力してください。」で止まったら**、直前に表示された一覧の `ACCOUNT_ID` を端末に入力してEnterを押します。利用できる請求先がない場合は、`Ctrl+C` で中断します。請求先アカウントの管理画面で「アカウントを作成」を選び、名前、画面で求められる国または組織、支払い情報を入力します。作成後、同じコマンドを実行し、一覧に出たIDを入力します。[請求先アカウントの管理画面](https://console.cloud.google.com/billing)
@@ -119,7 +121,7 @@ Google OAuthクライアントIDを入力してください。
    | OAuthクライアントID | 設定ファイルの `MEMORA_CHATGPT_CLIENT_ID`（初期値は `memora-mcp`） |
    | OAuthクライアントシークレット | 空欄 |
 
-3. 管理画面に表示されるChatGPTのコールバックURLを、設定ファイルの `MEMORA_CHATGPT_REDIRECT_URI` と照合します。異なる場合は、設定ファイルを画面のURLに合わせ、同じプロジェクトID・リージョンで `just mcp-setup` を再実行してから接続をやり直します。[ChatGPTのOAuthコールバックURL](https://developers.openai.com/plugins/build/auth#redirect-url)
+3. 管理画面に表示されるChatGPTのコールバックURLを、設定ファイルの `MEMORA_CHATGPT_REDIRECT_URI` と照合します。異なる場合は、設定ファイルを画面のURLに合わせ、`just mcp-setup` を再実行してから接続をやり直します。[ChatGPTのOAuthコールバックURL](https://developers.openai.com/plugins/build/auth#redirect-url)
 4. Googleログインの画面が表示されたら、Memoraのオンライン版で参照対象のグループを開けるGoogleアカウントを選びます。接続後にツール一覧で `get_dvc_available_points` を確認します。プラグインの詳細画面にインストールのボタンが表示される場合は押します。Web版で新しい会話を開き、入力欄で `@` を入力して `Memora MCP` を選べることを確認します。時間が経って再接続を求められた場合も、同じGoogleアカウントを選びます。[ChatGPTでの接続確認](https://developers.openai.com/plugins/deploy/connect-chatgpt)
 
 ## Androidのdotでの照合
@@ -139,7 +141,7 @@ Google OAuthクライアントIDを入力してください。
 
 ## Cloud Runの更新
 
-1. リポジトリのルートで、初回と同じプロジェクトID・リージョンを使い `just mcp-deploy <プロジェクトID> <リージョン>` を実行します。東京の場合はリージョンを省略できます。設定を変更するときはローカルの設定ファイルを編集し、同じプロジェクトID・リージョンで `just mcp-setup` を再実行します。
+1. リポジトリのルートで、`just mcp-deploy` を実行します。設定を変更するときはローカルの設定ファイルを編集し、`just mcp-setup` を再実行します。
 2. ツールの入力項目が変更された場合は、デプロイ後にChatGPTのプラグイン一覧で「Memora MCP」の詳細を開き、ツールを更新して新しい会話を始めます。
 3. 更新後、[端末にデプロイ結果が表示されたら確認する](#4-端末にデプロイ結果が表示されたら確認する)の手順で新しいリビジョンと接続先を確認し、Androidのdotで照合します。
 
