@@ -172,6 +172,7 @@ mcp-deploy project='' region='asia-northeast1' *args:
   image="${region}-docker.pkg.dev/${project}/memora-mcp/memora-mcp:${tag}"
   just mcp-build "$image" --platform linux/amd64 --push
   gcloud run deploy memora-mcp --project "$project" --region "$region" --image "$image" --min 0 --cpu-throttling "$@"
+  bash scripts/cloud/cleanup_mcp_images.sh "$project" "$region" "$image" || echo "デプロイは成功しましたが、古いイメージの削除を完了できませんでした。" >&2
 
 _mcp-target project region:
   #!/usr/bin/env bash
