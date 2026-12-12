@@ -43,10 +43,10 @@ printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
       0,
     );
 
-    Future<String> runSetup(String input) async {
+    Future<String> runSetup(String input, [String? projectId]) async {
       final process = await Process.start(
         'just',
-        ['mcp-setup', 'test-project'],
+        ['mcp-setup', if (projectId != null) projectId],
         workingDirectory: project.path,
         environment: {
           ...Platform.environment,
@@ -62,7 +62,10 @@ printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
       return stdout;
     }
 
-    final output = await runSetup('web-client.apps.googleusercontent.com\n');
+    final output = await runSetup(
+      'web-client.apps.googleusercontent.com\n',
+      'test-project',
+    );
     final config = File(
       '${project.path}/services/mcp/cloud-run.test-project.asia-northeast1.local.yaml',
     );
