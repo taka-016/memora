@@ -6,7 +6,7 @@ import 'package:memora_mcp/oauth_endpoint.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('同じHTTPサーバーでOAuthメタデータを公開し、未認証のMCP呼び出しを拒否する', () async {
+  test('Originの重複を拒否した後もMCP認証とOAuthメタデータの取得を処理する', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final client = HttpClient();
     addTearDown(() async {
@@ -28,6 +28,14 @@ void main() {
       loadDvcData: (_) async => fail('DVCデータの取得が呼ばれた'),
     );
     server.listen(memora.handle);
+
+    final invalid = await client.postUrl(issuer.resolve('/mcp'));
+    invalid.headers
+      ..noFolding('origin')
+      ..add('origin', ['https://a.example', 'https://b.example']);
+    final rejected = await invalid.close();
+    expect(rejected.statusCode, HttpStatus.badRequest);
+    await rejected.drain<void>();
 
     final request = await client.postUrl(issuer.resolve('/mcp'));
     final response = await request.close();
