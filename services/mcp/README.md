@@ -38,7 +38,11 @@ Googleのウェブクライアントに `<MEMORA_MCP_ISSUER>/oauth/google/callba
 4. `just mcp-deploy <プロジェクト> <リージョン> <サービス> <イメージ名>` にサービスアカウント、環境変数、シークレットの設定を渡します。ChatGPTからHTTPSで到達できるよう、Cloud Runの呼び出しを公開します。`/mcp` はサービス内のOAuthで認証します。初回はサービスのHTTPS URLが確定してから発行者URLとGoogleのコールバックURLをそろえます。
 5. 更新時は新しいタグでビルド・登録・デプロイします。DVCデータの年月はアプリと同じタイムゾーンで解釈するため、Cloud Runには検証対象のAndroid端末と同じ `TZ` を設定します。
 
-デプロイ用のjustレシピはリクエストベース課金と最小インスタンス数0を指定します。Cloud Runのリクエスト・CPU・メモリの無料枠は請求先アカウントで集計されます。Firestoreのドキュメント読み取り、Artifact Registryのイメージ保管、外向き通信には個別の料金が適用されるため、利用リージョンと使用量から確認します。[Cloud Run料金](https://cloud.google.com/run/pricing)・[Firestore料金](https://cloud.google.com/firestore/pricing)・[Artifact Registry料金](https://cloud.google.com/artifact-registry/pricing)
+デプロイ用のjustレシピはリクエストベース課金と最小インスタンス数0を指定します。既存のFirestoreは東京リージョン（`asia-northeast1`）です。
+
+- Cloud Runの無料枠は、Iowa基準の料金換算で月200万リクエスト、180,000 vCPU秒、360,000 GiB秒です。請求先アカウントで集計されます。ChatGPTへの外向き通信は転送先と通信量に応じて見積もります。[Cloud Run料金](https://cloud.google.com/run/pricing)
+- Firestoreの無料対象データベースは、1日50,000ドキュメント読み取りまで無料です。1回の照会で対象グループの契約・利用履歴・期間限定ポイントを読み取ります。[Firestore料金](https://cloud.google.com/firestore/pricing)
+- Artifact Registryのイメージ保管は、請求先アカウントあたり月0.5 GiBまで無料です。更新時は旧タグの保管量も含めて確認します。[Artifact Registry料金](https://cloud.google.com/artifact-registry/pricing)
 
 ## Androidのdotでの照合
 
