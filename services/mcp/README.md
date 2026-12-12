@@ -33,9 +33,14 @@ Googleのウェブクライアントに `<MEMORA_MCP_ISSUER>/oauth/google/callba
 ## Cloud Runでの初回デプロイと更新
 
 1. 請求先アカウントをプロジェクトへリンクし、Cloud Run・Artifact Registry・Secret ManagerのAPIを有効にします。Artifact RegistryにDockerリポジトリを作成し、そのホストへのDocker認証を設定します。
-2. Cloud Run専用のサービスアカウントを用意します。Firestoreを読み取る権限と、利用するSecret Managerのシークレットを取得する権限を付与します。
+2. Cloud Run専用のサービスアカウントを用意します。Firestoreの `roles/datastore.viewer` と、利用するシークレットへの `roles/secretmanager.secretAccessor` を付与します。[FirestoreのIAMロール](https://cloud.google.com/iam/docs/roles-permissions/firestore)・[Cloud Runでのシークレット設定](https://cloud.google.com/run/docs/configuring/services/secrets)
 3. イメージ名を `<リージョン>-docker.pkg.dev/<プロジェクト>/<リポジトリ>/<イメージ>:<タグ>` とし、`just mcp-build <イメージ名> --platform linux/amd64 --load` と `just mcp-push <イメージ名>` を実行します。
-4. `just mcp-deploy <プロジェクト> <リージョン> <サービス> <イメージ名>` にサービスアカウント、環境変数、シークレットの設定を渡します。ChatGPTからHTTPSで到達できるよう、Cloud Runの呼び出しを公開します。`/mcp` はサービス内のOAuthで認証します。初回はサービスのHTTPS URLが確定してから発行者URLとGoogleのコールバックURLをそろえます。
+4. `just mcp-deploy <プロジェクト> <リージョン> <サービス> <イメージ名>` の後ろに、次の初回デプロイ用の引数を付けます。[Cloud Runのデプロイ引数](https://cloud.google.com/sdk/gcloud/reference/run/deploy)
+   - `--service-account=<サービスアカウントのメールアドレス>`
+   - `--env-vars-file=<YAMLファイル>`。上表のシークレット以外の環境変数を記載します。
+   - `--set-secrets=MEMORA_GOOGLE_CLIENT_SECRET=<シークレット名>:<版>,MEMORA_MCP_SIGNING_KEY=<シークレット名>:<版>`
+   - `--no-invoker-iam-check`。ChatGPTからHTTPSで到達できるようにします。`/mcp` はサービス内のOAuthで認証します。
+   - 初回はサービスのHTTPS URLが確定してから発行者URLを更新し、GoogleのコールバックURLを登録します。
 5. 更新時は新しいタグでビルド・登録・デプロイします。DVCデータの年月はアプリと同じタイムゾーンで解釈するため、Cloud Runには検証対象のAndroid端末と同じ `TZ` を設定します。
 
 デプロイ用のjustレシピはリクエストベース課金と最小インスタンス数0を指定します。既存のFirestoreは東京リージョン（`asia-northeast1`）です。
