@@ -1,0 +1,9 @@
+name: memora_core
+description: MemoraのアプリとMCPで共用するDartコード。
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  equatable: ^3.0.0

@@ -29,6 +29,8 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  memora_core:
+    path: packages/memora_core
   flutter:
     sdk: flutter
   google_maps_flutter: ^2.6.0
