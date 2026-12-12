@@ -4,44 +4,41 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
 
 照会できるのは、Memoraでログイン中の本人のメンバーが所属するグループです。
 
-## 前提
+## Cloud Runの初回セットアップ
 
-- Memoraと同じFirebaseプロジェクトと、MemoraにGoogleでログイン済みのアカウント
-- リポジトリ指定のDart SDK、just、Docker Buildx、Google Cloud CLI
-- カスタムMCPを登録できるChatGPTのワークスペースとAndroidのdot
+必要なツールは、Google Cloud CLI、Docker Buildx、just、OpenSSLです。Memoraが使用しているFirebaseプロジェクトで作業し、Google Cloudのリソース作成とIAM設定ができるアカウントを使います。
 
-## ローカルでの起動と確認
+1. `gcloud auth login` で認証します。請求先が未設定なら、`gcloud billing accounts list` で既存の請求先IDを確認し、`gcloud billing projects link <プロジェクトID> --billing-account=<請求先ID>` でリンクします。請求先アカウントの新規作成はGoogle Cloudコンソールで行います。[請求先の作成](https://cloud.google.com/billing/docs/how-to/create-billing-account)・[プロジェクトへのリンク](https://cloud.google.com/sdk/gcloud/reference/billing/projects/link)
+2. `gcloud projects describe <プロジェクトID> --format='value(projectNumber)'` でプロジェクト番号を確認します。東京リージョンのサービスURLは `https://memora-mcp-<プロジェクト番号>.asia-northeast1.run.app` です。[Cloud RunのURL](https://cloud.google.com/run/docs/custom-urls)
+3. Google Auth Platformでウェブアプリ用のOAuthクライアントを作り、`<サービスURL>/oauth/google/callback` を承認済みのリダイレクトURIに追加します。OAuthの公開ステータスがテストの場合は、照合に使うGoogleアカウントをテストユーザーに追加します。Firebase AuthenticationでGoogleプロバイダを有効にし、承認済みドメインにCloud Runのホスト名を追加します。同じFirebaseプロジェクトのIdentity Toolkit APIを利用できるAPIキーを用意します。[Google OAuthクライアントの作成](https://developers.google.com/workspace/guides/create-credentials)・[FirebaseのGoogleログイン](https://firebase.google.com/docs/auth/web/google-signin)
+4. リポジトリのルートで `just mcp-setup <プロジェクトID>` を実行し、Google OAuthクライアントのシークレットを入力します。レシピがCloud Run用のAPI、イメージの登録先、サービスアカウント、Secret Manager、Docker認証を設定します。既存のシークレットは再利用します。
+5. 次の値で環境変数のYAMLファイルを用意します。GoogleクライアントのシークレットとMCPの署名鍵は、手順4で作成したSecret Managerのシークレットを使います。
 
-1. リポジトリのルートで `just mcp-check` を実行します。Firestore・Google・FirebaseのHTTP応答を代替したテストで動作を確認できます。
-2. 下表の環境変数を設定します。認可メタデータと未認証時の応答だけを確認する場合、設定値にはダミーを使えます。署名鍵には、Base64にした32バイト以上の乱数を指定します。
-3. `just mcp-run` を実行します。既定の接続先は `http://127.0.0.1:8080` です。
-4. `/.well-known/oauth-authorization-server` をGETし、認可・トークンのURLを確認します。`/mcp` に未認証でPOSTするとHTTP 401と `WWW-Authenticate` が返ります。
+   | 環境変数 | 設定値 |
+   | --- | --- |
+   | `MEMORA_MCP_ISSUER` | 手順2のサービスURL。末尾のスラッシュを省く |
+   | `MEMORA_FIREBASE_PROJECT_ID` | MemoraのFirebaseプロジェクトID |
+   | `MEMORA_FIREBASE_API_KEY` | 手順3で用意したFirebase APIキー |
+   | `MEMORA_GOOGLE_CLIENT_ID` | 手順3のGoogle OAuthクライアントID |
+   | `MEMORA_CHATGPT_CLIENT_ID` | ChatGPTの接続設定に入力するクライアントID。例は `memora-mcp` |
+   | `MEMORA_CHATGPT_REDIRECT_URI` | ChatGPTのコールバックURL。発行者識別に対応する接続では `https://chatgpt.com/connector_platform_oauth_redirect` |
+   | `TZ` | 照合するAndroid端末のタイムゾーン。日本の場合は `Asia/Tokyo` |
 
-| 環境変数 | 設定値 |
-| --- | --- |
-| `MEMORA_MCP_ISSUER` | Cloud RunのHTTPS URL。末尾のスラッシュを省く。ローカルでは起動先のオリジン |
-| `MEMORA_FIREBASE_PROJECT_ID` | MemoraのFirebaseプロジェクトID |
-| `MEMORA_FIREBASE_API_KEY` | 同じFirebaseプロジェクトのIdentity Toolkit APIに使うAPIキー |
-| `MEMORA_GOOGLE_CLIENT_ID` | Googleログイン用のウェブアプリのOAuthクライアントID |
-| `MEMORA_GOOGLE_CLIENT_SECRET` | 上記クライアントのシークレット |
-| `MEMORA_MCP_SIGNING_KEY` | Base64にした32バイト以上の乱数 |
-| `MEMORA_CHATGPT_CLIENT_ID` | ChatGPTに設定する事前登録OAuthクライアントID |
-| `MEMORA_CHATGPT_REDIRECT_URI` | ChatGPTの管理画面に表示されるコールバックURL |
+6. 初回はサービスアカウントと設定を指定してデプロイします。ChatGPTはサービスのHTTPS URLに接続し、MCPではOAuthを使って認証します。[Cloud Runのデプロイ引数](https://cloud.google.com/sdk/gcloud/reference/run/deploy)・[MCPの認証仕様](https://developers.openai.com/plugins/build/auth)
 
-Googleのウェブクライアントに `<MEMORA_MCP_ISSUER>/oauth/google/callback` を登録し、同じプロジェクトのFirebase AuthenticationでGoogleプロバイダを有効にします。Cloud RunではGoogleクライアントのシークレットと署名鍵をSecret Managerから渡します。試作のMCPアクセストークンは1時間で失効し、再認可が必要です。[MCPの認証仕様](https://developers.openai.com/plugins/build/auth)・[Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth/)
+   ```bash
+   just mcp-deploy "$MCP_PROJECT" asia-northeast1 \
+     --service-account="memora-mcp@${MCP_PROJECT}.iam.gserviceaccount.com" \
+     --env-vars-file="$MCP_ENV_FILE" \
+     --set-secrets=MEMORA_GOOGLE_CLIENT_SECRET=memora-mcp-google-client-secret:1,MEMORA_MCP_SIGNING_KEY=memora-mcp-signing-key:1 \
+     --no-invoker-iam-check
+   ```
 
-## Cloud Runでの初回デプロイと更新
+   `MCP_PROJECT` にプロジェクトID、`MCP_ENV_FILE` に手順5のYAMLファイルのパスを設定してください。既存のシークレットを使う場合は、利用するバージョンを指定します。
 
-1. 請求先アカウントをプロジェクトへリンクし、Cloud Run・Artifact Registry・Secret ManagerのAPIを有効にします。Artifact RegistryにDockerリポジトリを作成し、そのホストへのDocker認証を設定します。
-2. Cloud Run専用のサービスアカウントを用意します。Firestoreの `roles/datastore.viewer` と、利用するシークレットへの `roles/secretmanager.secretAccessor` を付与します。[FirestoreのIAMロール](https://cloud.google.com/iam/docs/roles-permissions/firestore)・[Cloud Runでのシークレット設定](https://cloud.google.com/run/docs/configuring/services/secrets)
-3. イメージ名を `<リージョン>-docker.pkg.dev/<プロジェクト>/<リポジトリ>/<イメージ>:<タグ>` とし、`just mcp-build <イメージ名> --platform linux/amd64 --load` と `just mcp-push <イメージ名>` を実行します。
-4. `just mcp-deploy <プロジェクト> <リージョン> <サービス> <イメージ名>` の後ろに、次の初回デプロイ用の引数を付けます。[Cloud Runのデプロイ引数](https://cloud.google.com/sdk/gcloud/reference/run/deploy)
-   - `--service-account=<サービスアカウントのメールアドレス>`
-   - `--env-vars-file=<YAMLファイル>`。上表のシークレット以外の環境変数を記載します。
-   - `--set-secrets=MEMORA_GOOGLE_CLIENT_SECRET=<シークレット名>:<版>,MEMORA_MCP_SIGNING_KEY=<シークレット名>:<版>`
-   - `--no-invoker-iam-check`。ChatGPTからHTTPSで到達できるようにします。`/mcp` はサービス内のOAuthで認証します。
-   - 初回はサービスのHTTPS URLが確定してから発行者URLを更新し、GoogleのコールバックURLを登録します。
-5. 更新時は新しいタグでビルド・登録・デプロイします。DVCデータの年月はアプリと同じタイムゾーンで解釈するため、Cloud Runには検証対象のAndroid端末と同じ `TZ` を設定します。
+## Cloud Runの更新
+
+`just mcp-deploy <プロジェクトID>` を実行します。イメージのビルド、Artifact Registryへの登録、Cloud Runへの更新を順に実行します。Cloud Runに保存してある環境変数、シークレット、サービスアカウントを引き継ぎます。東京以外へデプロイした場合は、初回セットアップと更新でプロジェクトIDの後に同じリージョンを指定します。
 
 デプロイ用のjustレシピはリクエストベース課金と最小インスタンス数0を指定します。既存のFirestoreは東京リージョン（`asia-northeast1`）です。
 
