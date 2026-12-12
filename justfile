@@ -155,40 +155,9 @@ mcp-check:
 mcp-build image *args:
   docker buildx build --file services/mcp/Dockerfile --tag "$1" "${@:2}" .
 
-# MCPの初回デプロイに必要なGoogle CloudリソースとDocker認証を設定する
+# MCPの設定を対話で準備して初回デプロイする
 mcp-setup project region='asia-northeast1':
-  #!/usr/bin/env bash
-  set -euo pipefail
-  project="$1"
-  region="$2"
-  service_account="memora-mcp@${project}.iam.gserviceaccount.com"
-
-  gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com --project "$project"
-  if ! gcloud artifacts repositories describe memora-mcp --location "$region" --project "$project" >/dev/null 2>&1; then
-    gcloud artifacts repositories create memora-mcp --repository-format docker --location "$region" --project "$project"
-  fi
-  if ! gcloud iam service-accounts describe "$service_account" --project "$project" >/dev/null 2>&1; then
-    gcloud iam service-accounts create memora-mcp --project "$project"
-  fi
-  gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$service_account" --role roles/datastore.viewer --condition=None >/dev/null
-
-  if ! gcloud secrets describe memora-mcp-google-client-secret --project "$project" >/dev/null 2>&1; then
-    read -rs -p 'Google OAuthクライアントのシークレットを入力してください: ' google_secret
-    printf '\n'
-    if [[ -z "$google_secret" ]]; then
-      echo 'シークレットを入力してください。' >&2
-      exit 1
-    fi
-    printf '%s' "$google_secret" | gcloud secrets create memora-mcp-google-client-secret --data-file=- --replication-policy=automatic --project "$project"
-    unset google_secret
-  fi
-  if ! gcloud secrets describe memora-mcp-signing-key --project "$project" >/dev/null 2>&1; then
-    openssl rand -base64 32 | tr -d '\n' | gcloud secrets create memora-mcp-signing-key --data-file=- --replication-policy=automatic --project "$project"
-  fi
-  for secret in memora-mcp-google-client-secret memora-mcp-signing-key; do
-    gcloud secrets add-iam-policy-binding "$secret" --member "serviceAccount:$service_account" --role roles/secretmanager.secretAccessor --condition=None --project "$project" >/dev/null
-  done
-  gcloud auth configure-docker "${region}-docker.pkg.dev" --quiet
+  bash scripts/cloud/setup_mcp.sh "$@"
 
 # MCPサーバーをビルドし、Artifact Registryへ登録してCloud Runへデプロイする
 mcp-deploy project region='asia-northeast1' *args:
