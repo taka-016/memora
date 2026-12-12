@@ -46,7 +46,7 @@ printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
     Future<String> runSetup(String input, [String? projectId]) async {
       final process = await Process.start(
         'just',
-        ['mcp-setup', if (projectId != null) projectId],
+        ['mcp-setup', ?projectId],
         workingDirectory: project.path,
         environment: {
           ...Platform.environment,

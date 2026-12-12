@@ -190,7 +190,8 @@ _mcp-target project region:
     echo '設定が複数あります。プロジェクトIDとリージョンを指定してください。' >&2
     exit 1
   fi
-  if [[ ! -f "${configs[0]}" || ! ${configs[0]##*/} =~ ^cloud-run\.([a-z0-9-]+)\.([a-z0-9-]+)\.local\.yaml$ ]]; then
+  config="${configs[0]}"
+  if [[ ! -f "$config" || ! ${config##*/} =~ ^cloud-run\.([a-z0-9-]+)\.([a-z0-9-]+)\.local\.yaml$ ]]; then
     echo '設定ファイル名からプロジェクトIDとリージョンを取得できません。' >&2
     exit 1
   fi
