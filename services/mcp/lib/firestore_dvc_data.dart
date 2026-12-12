@@ -18,6 +18,50 @@ class FirestoreDvcData {
   final Uri runQuery;
   final Future<String> Function() accessToken;
 
+  Future<bool> canReadGroup(String uid, String groupId) async {
+    if (groupId.isEmpty ||
+        groupId.contains('/') ||
+        groupId == '.' ||
+        groupId == '..') {
+      return false;
+    }
+
+    final token = await accessToken();
+    final members = await _documents(
+      'members',
+      uid,
+      token,
+      field: 'accountId',
+      limit: 1,
+    );
+    final member = members.firstOrNull;
+    if (member == null) return false;
+    if (!await _exists('group_members', '$groupId:${member.id}', token)) {
+      return false;
+    }
+    return _exists('groups', groupId, token);
+  }
+
+  Future<bool> _exists(String collection, String id, String token) async {
+    final segments = runQuery.pathSegments;
+    final uri = runQuery.replace(
+      pathSegments: [
+        ...segments.take(segments.length - 1),
+        'documents',
+        collection,
+        id,
+      ],
+    );
+    final request = await client.getUrl(uri);
+    request.followRedirects = false;
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    final response = await request.close();
+    await response.drain<void>();
+    if (response.statusCode == HttpStatus.notFound) return false;
+    if (response.statusCode == HttpStatus.ok) return true;
+    throw HttpException('Firestoreの読み取りに失敗しました (${response.statusCode})。');
+  }
+
   Future<DvcPointData> load(String groupId) async {
     final token = await accessToken();
     try {
@@ -71,24 +115,28 @@ class FirestoreDvcData {
 
   Future<List<_Document>> _documents(
     String collection,
-    String groupId,
-    String token,
-  ) async {
+    String value,
+    String token, {
+    String field = 'groupId',
+    int? limit,
+  }) async {
     final request = await client.postUrl(runQuery);
+    request.followRedirects = false;
     request.headers
       ..contentType = ContentType.json
       ..set(HttpHeaders.authorizationHeader, 'Bearer $token');
     request.write(
       jsonEncode({
         'structuredQuery': {
+          'limit': ?limit,
           'from': [
             {'collectionId': collection},
           ],
           'where': {
             'fieldFilter': {
-              'field': {'fieldPath': 'groupId'},
+              'field': {'fieldPath': field},
               'op': 'EQUAL',
-              'value': {'stringValue': groupId},
+              'value': {'stringValue': value},
             },
           },
         },

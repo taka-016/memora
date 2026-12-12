@@ -58,8 +58,7 @@ Future<void> main() async {
   );
   final memora = MemoraServer(
     oauth: oauth,
-    // 参照権限の供給元が確定するまで、実データは公開しない。
-    canReadGroup: (_, _) async => false,
+    canReadGroup: firestore.canReadGroup,
     loadDvcData: firestore.load,
   );
 
