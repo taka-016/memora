@@ -8,9 +8,12 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
 
 Google Cloud CLI、Docker Buildx、just、OpenSSLを用意します。MemoraのFirebaseプロジェクトで、Google CloudリソースとIAMを設定できるアカウントを使います。
 
-1. リポジトリのルートで `just mcp-setup <プロジェクトID>` を実行します。ログインや請求先のリンクが必要な場合は案内に従います。請求先アカウントがない場合は、Google Cloudコンソールで作成します。[請求先アカウントの作成](https://cloud.google.com/billing/docs/how-to/create-billing-account)
-2. 表示されたURLを使い、Google Auth Platformでウェブアプリ用のOAuthクライアントを作成します。Firebase AuthenticationでGoogleプロバイダを有効にし、表示されたホスト名を承認済みドメインに追加します。OAuthがテスト公開の場合は、照合に使うGoogleアカウントをテストユーザーに追加します。[Google OAuthクライアントの作成](https://developers.google.com/workspace/guides/create-credentials)・[FirebaseのGoogleログイン](https://firebase.google.com/docs/auth/web/google-signin)
-3. 対話画面にOAuthクライアントIDとシークレットを入力します。セットアップが設定ファイルとGoogle Cloudのリソースを準備し、初回デプロイまで実行します。
+1. リポジトリのルートで `just mcp-setup <プロジェクトID>` を実行します。ログインを求められたら、ブラウザーで対象プロジェクトを管理するGoogleアカウントにログインします。ブラウザーが自動で開かない場合は、端末に表示されたURLを開きます。請求先IDを求められたら、端末に表示された一覧から利用するIDを入力します。利用できる請求先がなければ、請求先アカウントの管理画面で「アカウントを作成」を選び、名前、国または組織、支払い情報を入力して請求を有効にします。作成後にコマンドを再実行します。[請求先アカウントの管理画面](https://console.cloud.google.com/billing)
+2. 端末がGoogle OAuthクライアントIDの入力待ちになったら、Google Auth Platformの「ブランディング」を開き、上部で `just mcp-setup` に指定したプロジェクトを選びます。未設定の場合は「開始」を押し、アプリ名（例 `Memora MCP`）、ユーザーサポートメール、対象、連絡先メールを入力します。個人のGoogleアカウントで照合する場合は対象を「外部」にし、ポリシーを確認して作成します。[Google Auth Platformのブランディング](https://console.cloud.google.com/auth/branding)
+3. 同じプロジェクトの「クライアント」で「クライアントを作成」を押し、アプリケーションの種類を「ウェブ アプリケーション」にします。名前（例 `Memora MCP`）を入力し、「承認済みのリダイレクト URI」の「URIを追加」に、端末に表示された `https://memora-mcp-<プロジェクト番号>.<リージョン>.run.app/oauth/google/callback` をそのまま貼り付けます。「承認済みの JavaScript 生成元」は空欄のまま作成し、表示されたクライアントIDとクライアントシークレットを控えます。[Google Auth Platformのクライアント](https://console.cloud.google.com/auth/clients)
+4. 対象が「外部」で公開ステータスが「テスト中」の場合は、「対象」→「テストユーザー」→「ユーザーを追加」から照合に使うGoogleアカウントのメールアドレスを登録できます。Memora MCPが要求する `openid` と `email` のみの場合、Googleの仕様上この登録は任意です。[Google Auth Platformの対象](https://console.cloud.google.com/auth/audience)・[テストユーザーの適用条件](https://support.google.com/cloud/answer/15549945)
+5. Firebaseコンソールで同じプロジェクトを開き、「Authentication」→「Sign-in method」→「Google」を選びます。無効なら「有効にする」をオンにし、求められたらプロジェクトのサポートメールを選んで保存します。「Authentication」→「設定」→「承認済みドメイン」→「ドメインを追加」では、端末に表示された `memora-mcp-<プロジェクト番号>.<リージョン>.run.app` を追加します。ここには `https://` や `/oauth/google/callback` を含めず、ホスト名だけを入力します。[Firebaseコンソール](https://console.firebase.google.com/)
+6. 端末に戻ってクライアントIDを入力し、続いてシークレットを求められたら入力します。セットアップが設定ファイルとGoogle Cloudのリソースを準備し、初回デプロイまで実行します。
 
 環境変数は `services/mcp/cloud-run.<プロジェクトID>.<リージョン>.local.yaml` に保存します。再実行時は既存の設定ファイルとSecret Managerの値を使います。タイムゾーンなどを変える場合はこのファイルを編集して `just mcp-setup <プロジェクトID>` を再実行します。
 
@@ -26,6 +29,7 @@ Google Cloud CLI、Docker Buildx、just、OpenSSLを用意します。MemoraのF
 
 ## Androidのdotでの照合
 
-1. Androidのdotと同じアカウントでChatGPTのWeb版を開き、カスタムMCPに、設定ファイルの `MEMORA_MCP_ISSUER` に `/mcp` を付けたURLを登録します。ChatGPT側のクライアントIDは既定で `memora-mcp` です。コールバックURLの設定は管理画面の値と設定ファイルで合わせ、Memoraで使うGoogleアカウントで接続します。[ChatGPTのカスタムMCP接続手順](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
-2. Androidのdotとの会話で、参照権限のあるグループIDと対象年月を指定して、契約別のDVCポイント利用可能数を尋ねます。
-3. Memoraで同じグループ・年月を開き、契約名と利用可能数がすべて一致するか確認します。検証日・対象年月・一致の有無を記録します。
+1. Androidのdotと同じアカウントでChatGPTのWeb版を開き、「プラグイン」の「＋」から「カスタムMCPサーバーを追加」を選びます。名前を入力し、接続先URLには設定ファイルの `MEMORA_MCP_ISSUER` に `/mcp` を付けたURLを入力します。認証はOAuthを選び、クライアントIDは `memora-mcp`、クライアントシークレットは空欄にして、プラグインを作成します。[ChatGPTのプラグイン画面](https://chatgpt.com/plugins)
+2. 管理画面に表示されるChatGPTのコールバックURLを、設定ファイルの `MEMORA_CHATGPT_REDIRECT_URI` と照合します。異なる場合は設定ファイルの値を管理画面に合わせ、初回と同じリージョンで `just mcp-setup <プロジェクトID>` を再実行します。Memoraで使うGoogleアカウントで接続します。
+3. Androidのdotとの会話で、参照権限のあるグループIDと対象年月を指定して、契約別のDVCポイント利用可能数を尋ねます。
+4. Memoraで同じグループ・年月を開き、契約名と利用可能数がすべて一致するか確認します。検証日・対象年月・一致の有無を記録します。

@@ -26,6 +26,7 @@ Memoraは、家族の日々の予定調整や買い物から、旅行の計画�
 - [ER図](./project_docs/er_diagram.md) — データモデル
 - [ADR](./project_docs/adr/) — アーキテクチャ上の判断
 - [TODO一覧](./project_docs/todo.md) — 未完了の作業
+- [Memora MCPの初回セットアップ](./services/mcp/README.md#cloud-runの初回セットアップ) — Androidのdotで照合するためのGoogle OAuth・Firebase・ChatGPTの設定
 
 ## 開発
 
