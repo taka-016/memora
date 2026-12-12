@@ -158,12 +158,12 @@ mcp-run:
 
 # MCPサーバーのイメージをビルドする
 mcp-build image *args:
-  docker buildx build --file services/mcp/Dockerfile --tag "{{image}}" "$@" .
+  docker buildx build --file services/mcp/Dockerfile --tag "$1" "${@:2}" .
 
 # MCPサーバーのイメージをArtifact Registryへ登録する
 mcp-push image:
-  docker push "{{image}}"
+  docker push "$1"
 
 # MCPサーバーをCloud Runへデプロイする
 mcp-deploy project region service image *args:
-  gcloud run deploy "{{service}}" --project "{{project}}" --region "{{region}}" --image "{{image}}" --min 0 --cpu-throttling "$@"
+  gcloud run deploy "$3" --project "$1" --region "$2" --image "$4" --min 0 --cpu-throttling "${@:5}"
