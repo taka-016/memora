@@ -28,6 +28,7 @@ void main() {
     Directory('${testProject.path}/bin').createSync(recursive: true);
     Directory('${testProject.path}/tmp').createSync(recursive: true);
     Directory('${testProject.path}/scripts/app').createSync(recursive: true);
+    Directory('${testProject.path}/services/mcp').createSync(recursive: true);
     File('justfile').copySync('${testProject.path}/justfile');
     File(_checkScriptPath).copySync('${testProject.path}/$_checkScriptPath');
     File(_appModeArgumentsScriptPath)
@@ -52,6 +53,10 @@ printf '$command %s\\n' "\$*" >> "\$MEMORA_TEST_COMMAND_LOG"
 
     expect(result.exitCode, 0, reason: result.stderr as String);
     expect(result.stdout, contains('MEMORA_APP_MODE=offline'));
+    expect(
+      commandLog.readAsStringSync(),
+      contains('dart pub get --enforce-lockfile'),
+    );
     expect(
       commandLog.readAsStringSync(),
       contains(
