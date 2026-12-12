@@ -78,10 +78,21 @@ fi
 for secret in memora-mcp-google-client-secret memora-mcp-signing-key; do
   gcloud secrets add-iam-policy-binding "$secret" --member "serviceAccount:$service_account" --role roles/secretmanager.secretAccessor --condition=None --project "$project" >/dev/null
 done
+secret_version() {
+  gcloud secrets versions describe latest --secret="$1" --project "$project" --format='value(name.basename())'
+}
+
+google_secret_version="$(secret_version memora-mcp-google-client-secret)"
+signing_key_version="$(secret_version memora-mcp-signing-key)"
+if [[ ! "$google_secret_version" =~ ^[0-9]+$ || ! "$signing_key_version" =~ ^[0-9]+$ ]]; then
+  echo 'シークレットのバージョンを取得できませんでした。' >&2
+  exit 1
+fi
+
 gcloud auth configure-docker "${region}-docker.pkg.dev" --quiet
 
 just mcp-deploy "$project" "$region" \
   --service-account="$service_account" \
   --env-vars-file="$config" \
-  --set-secrets=MEMORA_GOOGLE_CLIENT_SECRET=memora-mcp-google-client-secret:latest,MEMORA_MCP_SIGNING_KEY=memora-mcp-signing-key:latest \
+  --set-secrets="MEMORA_GOOGLE_CLIENT_SECRET=memora-mcp-google-client-secret:$google_secret_version,MEMORA_MCP_SIGNING_KEY=memora-mcp-signing-key:$signing_key_version" \
   --no-invoker-iam-check
