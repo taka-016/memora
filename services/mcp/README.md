@@ -1,0 +1,47 @@
+# Memora MCP
+
+Androidのdotから、指定したグループと年月のDVCポイント利用可能数を契約別に照会する試作です。対象年月は `YYYY-MM` で指定します。
+
+現在はグループの参照権限の判定方法を検討中です。起動用コードは全グループの照会を拒否します。実データを接続するのは、判定方法を確定してからです。
+
+## 前提
+
+- Memoraと同じFirebaseプロジェクトと、MemoraにGoogleでログイン済みのアカウント
+- リポジトリ指定のDart SDK、just、Docker Buildx、Google Cloud CLI
+- カスタムMCPを登録できるChatGPTのワークスペースとAndroidのdot
+
+## ローカルでの起動と確認
+
+1. リポジトリのルートで `just mcp-check` を実行します。Firestore・Google・FirebaseのHTTP応答を代替したテストで動作を確認できます。
+2. 下表の環境変数を設定します。認可メタデータと未認証時の応答だけを確認する場合、設定値にはダミーを使えます。署名鍵には、Base64にした32バイト以上の乱数を指定します。
+3. `just mcp-run` を実行します。既定の接続先は `http://127.0.0.1:8080` です。
+4. `/.well-known/oauth-authorization-server` をGETし、認可・トークンのURLを確認します。`/mcp` に未認証でPOSTするとHTTP 401と `WWW-Authenticate` が返ります。
+
+| 環境変数 | 設定値 |
+| --- | --- |
+| `MEMORA_MCP_ISSUER` | Cloud RunのHTTPS URL。末尾のスラッシュを省く。ローカルでは起動先のオリジン |
+| `MEMORA_FIREBASE_PROJECT_ID` | MemoraのFirebaseプロジェクトID |
+| `MEMORA_FIREBASE_API_KEY` | 同じFirebaseプロジェクトのIdentity Toolkit APIに使うAPIキー |
+| `MEMORA_GOOGLE_CLIENT_ID` | Googleログイン用のウェブアプリのOAuthクライアントID |
+| `MEMORA_GOOGLE_CLIENT_SECRET` | 上記クライアントのシークレット |
+| `MEMORA_MCP_SIGNING_KEY` | Base64にした32バイト以上の乱数 |
+| `MEMORA_CHATGPT_CLIENT_ID` | ChatGPTに設定する事前登録OAuthクライアントID |
+| `MEMORA_CHATGPT_REDIRECT_URI` | ChatGPTの管理画面に表示されるコールバックURL |
+
+Googleのウェブクライアントに `<MEMORA_MCP_ISSUER>/oauth/google/callback` を登録し、同じプロジェクトのFirebase AuthenticationでGoogleプロバイダを有効にします。Cloud RunではGoogleクライアントのシークレットと署名鍵をSecret Managerから渡します。試作のMCPアクセストークンは1時間で失効し、再認可が必要です。[MCPの認証仕様](https://developers.openai.com/plugins/build/auth)・[Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth/)
+
+## Cloud Runでの初回デプロイと更新
+
+1. 請求先アカウントをプロジェクトへリンクし、Cloud Run・Artifact Registry・Secret ManagerのAPIを有効にします。Artifact RegistryにDockerリポジトリを作成し、そのホストへのDocker認証を設定します。
+2. Cloud Run専用のサービスアカウントを用意します。Firestoreを読み取る権限と、利用するSecret Managerのシークレットを取得する権限を付与します。
+3. イメージ名を `<リージョン>-docker.pkg.dev/<プロジェクト>/<リポジトリ>/<イメージ>:<タグ>` とし、`just mcp-build <イメージ名> --platform linux/amd64 --load` と `just mcp-push <イメージ名>` を実行します。
+4. `just mcp-deploy <プロジェクト> <リージョン> <サービス> <イメージ名>` にサービスアカウント、環境変数、シークレットの設定を渡します。ChatGPTからHTTPSで到達できるよう、Cloud Runの呼び出しを公開します。`/mcp` はサービス内のOAuthで認証します。初回はサービスのHTTPS URLが確定してから発行者URLとGoogleのコールバックURLをそろえます。
+5. 更新時は新しいタグでビルド・登録・デプロイします。DVCデータの年月はアプリと同じタイムゾーンで解釈するため、Cloud Runには検証対象のAndroid端末と同じ `TZ` を設定します。
+
+デプロイ用のjustレシピはリクエストベース課金と最小インスタンス数0を指定します。Cloud Runのリクエスト・CPU・メモリの無料枠は請求先アカウントで集計されます。Firestoreのドキュメント読み取り、Artifact Registryのイメージ保管、外向き通信には個別の料金が適用されるため、利用リージョンと使用量から確認します。[Cloud Run料金](https://cloud.google.com/run/pricing)・[Firestore料金](https://cloud.google.com/firestore/pricing)・[Artifact Registry料金](https://cloud.google.com/artifact-registry/pricing)
+
+## Androidのdotでの照合
+
+1. ChatGPTのカスタムMCPに `<サービスURL>/mcp` を登録し、OAuthクライアントIDとコールバックURLを上表の設定に合わせます。Memoraで使うGoogleアカウントで接続します。
+2. Androidのdotとの会話で、参照権限のあるグループIDと対象年月を指定して、契約別のDVCポイント利用可能数を尋ねます。
+3. Memoraで同じグループ・年月を開き、契約名と利用可能数がすべて一致するか確認します。検証日・対象年月・一致の有無を記録します。

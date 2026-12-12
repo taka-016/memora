@@ -143,3 +143,27 @@ setup-pages-tests:
 # GitHub Pagesの表示・キーボード操作・目次を検証する（初回はsetup-pages-tests）
 check-pages:
   npm test --prefix test/integration/pages
+
+# MCPサーバーの依存解決・静的解析・テストを実行する
+[working-directory: 'services/mcp']
+mcp-check:
+  dart pub get --enforce-lockfile
+  dart analyze
+  dart test
+
+# MCPサーバーをローカルで起動する
+[working-directory: 'services/mcp']
+mcp-run:
+  dart run bin/server.dart
+
+# MCPサーバーのイメージをビルドする
+mcp-build image *args:
+  docker buildx build --file services/mcp/Dockerfile --tag "{{image}}" "$@" .
+
+# MCPサーバーのイメージをArtifact Registryへ登録する
+mcp-push image:
+  docker push "{{image}}"
+
+# MCPサーバーをCloud Runへデプロイする
+mcp-deploy project region service image *args:
+  gcloud run deploy "{{service}}" --project "{{project}}" --region "{{region}}" --image "{{image}}" --min 0 --cpu-throttling "$@"
