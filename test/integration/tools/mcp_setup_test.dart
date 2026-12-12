@@ -9,6 +9,12 @@ void main() {
     final bin = Directory('${project.path}/bin')..createSync();
     final log = File('${project.path}/commands.log');
     File('justfile').copySync('${project.path}/justfile');
+    File('${project.path}/scripts/cloud/cleanup_mcp_images.sh')
+      ..createSync(recursive: true);
+    if (File('scripts/cloud/cleanup_mcp_images.sh').existsSync()) {
+      File('scripts/cloud/cleanup_mcp_images.sh')
+          .copySync('${project.path}/scripts/cloud/cleanup_mcp_images.sh');
+    }
     final scripts = Directory('${project.path}/scripts/cloud')
       ..createSync(recursive: true);
     final setupScript = File('scripts/cloud/setup_mcp.sh');
@@ -21,6 +27,7 @@ void main() {
 #!/bin/bash
 printf 'gcloud %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
 case "$1 $2" in
+  'run revisions') echo '[]' ;;
   'auth list') echo test@example.com ;;
   'billing projects') echo True ;;
   'projects describe') echo 123456789 ;;
@@ -82,7 +89,7 @@ printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
       ),
     );
     expect(
-      log.readAsLinesSync().last,
+      log.readAsLinesSync().singleWhere((line) => line.contains('run deploy')),
       allOf(
         contains('run deploy memora-mcp'),
         contains(
@@ -100,6 +107,9 @@ printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
     await runSetup('');
     expect(config.readAsStringSync(), firstConfig);
     expect(log.readAsStringSync(), isNot(contains('get-key-string')));
-    expect(log.readAsLinesSync().last, contains('run deploy memora-mcp'));
+    expect(
+      log.readAsLinesSync().singleWhere((line) => line.contains('run deploy')),
+      contains('run deploy memora-mcp'),
+    );
   });
 }
