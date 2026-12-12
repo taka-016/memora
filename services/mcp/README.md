@@ -26,6 +26,6 @@ Google Cloud CLI、Docker Buildx、just、OpenSSLを用意します。MemoraのF
 
 ## Androidのdotでの照合
 
-1. Androidのdotと同じアカウントでChatGPTのWeb版を開き、カスタムMCPに `<サービスURL>/mcp` を登録します。ChatGPT側のクライアントIDは既定で `memora-mcp` です。コールバックURLの設定は管理画面の値と設定ファイルで合わせ、Memoraで使うGoogleアカウントで接続します。[ChatGPTのカスタムMCP接続手順](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+1. Androidのdotと同じアカウントでChatGPTのWeb版を開き、カスタムMCPに、設定ファイルの `MEMORA_MCP_ISSUER` に `/mcp` を付けたURLを登録します。ChatGPT側のクライアントIDは既定で `memora-mcp` です。コールバックURLの設定は管理画面の値と設定ファイルで合わせ、Memoraで使うGoogleアカウントで接続します。[ChatGPTのカスタムMCP接続手順](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
 2. Androidのdotとの会話で、参照権限のあるグループIDと対象年月を指定して、契約別のDVCポイント利用可能数を尋ねます。
 3. Memoraで同じグループ・年月を開き、契約名と利用可能数がすべて一致するか確認します。検証日・対象年月・一致の有無を記録します。
