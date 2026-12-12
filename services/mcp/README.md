@@ -8,9 +8,20 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
 
 必要なツールは、Google Cloud CLI、Docker Buildx、just、OpenSSLです。Memoraが使用しているFirebaseプロジェクトで作業し、Google Cloudのリソース作成とIAM設定ができるアカウントを使います。
 
-1. `gcloud auth login` で認証します。請求先が未設定なら、`gcloud billing accounts list` で既存の請求先IDを確認し、`gcloud billing projects link <プロジェクトID> --billing-account=<請求先ID>` でリンクします。請求先アカウントの新規作成はGoogle Cloudコンソールで行います。[請求先の作成](https://cloud.google.com/billing/docs/how-to/create-billing-account)・[プロジェクトへのリンク](https://cloud.google.com/sdk/gcloud/reference/billing/projects/link)
+1. `MCP_PROJECT` にMemoraのプロジェクトIDを設定し、`gcloud auth login` で認証します。請求先が未設定なら、`gcloud billing accounts list` で既存の請求先IDを確認し、`gcloud billing projects link <プロジェクトID> --billing-account=<請求先ID>` でリンクします。請求先アカウントの新規作成はGoogle Cloudコンソールで行います。[請求先の作成](https://cloud.google.com/billing/docs/how-to/create-billing-account)・[プロジェクトへのリンク](https://cloud.google.com/sdk/gcloud/reference/billing/projects/link)
 2. `gcloud projects describe <プロジェクトID> --format='value(projectNumber)'` でプロジェクト番号を確認します。東京リージョンのサービスURLは `https://memora-mcp-<プロジェクト番号>.asia-northeast1.run.app` です。[Cloud RunのURL](https://cloud.google.com/run/docs/custom-urls)
 3. Google Auth Platformでウェブアプリ用のOAuthクライアントを作り、`<サービスURL>/oauth/google/callback` を承認済みのリダイレクトURIに追加します。OAuthの公開ステータスがテストの場合は、照合に使うGoogleアカウントをテストユーザーに追加します。Firebase AuthenticationでGoogleプロバイダを有効にし、承認済みドメインにCloud Runのホスト名を追加します。同じFirebaseプロジェクトのIdentity Toolkit APIを利用できるAPIキーを用意します。[Google OAuthクライアントの作成](https://developers.google.com/workspace/guides/create-credentials)・[FirebaseのGoogleログイン](https://firebase.google.com/docs/auth/web/google-signin)
+
+   MCP専用のAPIキーをCLIで作る場合は、API Keys APIを有効にし、Identity Toolkit APIに限定したキーを作ります。既存のキーを利用できる場合はこの作業を省けます。[キーの作成](https://cloud.google.com/sdk/gcloud/reference/services/api-keys/create)・[キー文字列の取得](https://cloud.google.com/sdk/gcloud/reference/services/api-keys/get-key-string)
+
+   ```bash
+   gcloud services enable apikeys.googleapis.com --project "$MCP_PROJECT"
+   gcloud services api-keys create --project "$MCP_PROJECT" \
+     --key-id=memora-mcp --api-target=service=identitytoolkit.googleapis.com
+   gcloud services api-keys get-key-string memora-mcp \
+     --project "$MCP_PROJECT" --format='value(keyString)'
+   ```
+
 4. リポジトリのルートで `just mcp-setup <プロジェクトID>` を実行し、Google OAuthクライアントのシークレットを入力します。レシピがCloud Run用のAPI、イメージの登録先、サービスアカウント、Secret Manager、Docker認証を設定します。既存のシークレットは再利用します。
 5. 次の値で環境変数のYAMLファイルを用意します。GoogleクライアントのシークレットとMCPの署名鍵は、手順4で作成したSecret Managerのシークレットを使います。
 
@@ -34,7 +45,7 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
      --no-invoker-iam-check
    ```
 
-   `MCP_PROJECT` にプロジェクトID、`MCP_ENV_FILE` に手順5のYAMLファイルのパスを設定してください。既存のシークレットを使う場合は、利用するバージョンを指定します。
+   `MCP_ENV_FILE` に手順5のYAMLファイルのパスを設定してください。既存のシークレットを使う場合は、利用するバージョンを指定します。
 
 ## Cloud Runの更新
 
