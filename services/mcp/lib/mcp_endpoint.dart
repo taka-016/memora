@@ -119,18 +119,25 @@ class McpEndpoint {
             'tools': [
               {
                 'name': _toolName,
-                'description': '指定したグループと年月のDVCポイント利用可能数を契約別に取得する。',
+                'description':
+                    '対象年月のDVCポイント利用可能数を契約別に取得する。'
+                    'グループ名が未指定なら年月だけで呼び出す。所属が1件なら自動選択する。'
+                    'groupNamesが返ったら候補を示して利用者に確認し、選んだ名前で再度呼び出す。',
                 'annotations': {'readOnlyHint': true},
                 'inputSchema': {
                   'type': 'object',
                   'properties': {
-                    'groupId': {'type': 'string', 'description': 'グループID'},
+                    'groupName': {
+                      'type': 'string',
+                      'description': '所属グループ名（省略可）',
+                    },
                     'yearMonth': {
                       'type': 'string',
                       'description': '対象年月（YYYY-MM）',
                     },
                   },
-                  'required': ['groupId', 'yearMonth'],
+                  'required': ['yearMonth'],
+                  'additionalProperties': false,
                 },
               },
             ],
@@ -159,7 +166,7 @@ class McpEndpoint {
   ) async {
     try {
       final result = await tool.execute(uid, arguments);
-      if (result == null) return _toolError('グループの参照権限がありません。');
+      if (result == null) return _toolError('所属グループがありません。');
       return {
         'structuredContent': result,
         'content': [

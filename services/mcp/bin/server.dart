@@ -58,7 +58,7 @@ Future<void> main() async {
   );
   final memora = MemoraServer(
     oauth: oauth,
-    canReadGroup: firestore.canReadGroup,
+    loadGroups: firestore.loadGroups,
     loadDvcData: firestore.load,
   );
 

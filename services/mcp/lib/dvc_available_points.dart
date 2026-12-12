@@ -16,19 +16,19 @@ class DvcPointData {
 }
 
 class DvcAvailablePoints {
-  const DvcAvailablePoints(this._loadAuthorizedData);
+  const DvcAvailablePoints(this._loadGroups, this._loadData);
 
-  final Future<DvcPointData?> Function(String uid, String groupId)
-  _loadAuthorizedData;
+  final Future<Map<String, String>> Function(String uid) _loadGroups;
+  final Future<DvcPointData> Function(String groupId) _loadData;
 
   Future<Map<String, Object>?> execute(
     String uid,
     Map<String, Object?> arguments,
   ) async {
-    final groupId = arguments['groupId'];
+    final name = arguments['groupName'];
     final yearMonth = arguments['yearMonth'];
-    if (groupId is! String || groupId.trim().isEmpty) {
-      throw const FormatException('グループIDを指定してください。');
+    if (name != null && name is! String) {
+      throw const FormatException('グループ名を文字列で指定してください。');
     }
     if (yearMonth is! String ||
         yearMonth.length != 7 ||
@@ -37,8 +37,26 @@ class DvcAvailablePoints {
       throw const FormatException('対象年月をYYYY-MM形式で指定してください。');
     }
 
-    final data = await _loadAuthorizedData(uid, groupId);
-    if (data == null) return null;
+    final groups = await _loadGroups(uid);
+    if (groups.isEmpty) return null;
+    final requested = (name as String?)?.trim() ?? '';
+    final matches = groups.entries
+        .where((group) => requested.isEmpty || group.value.trim() == requested)
+        .toList();
+    if (matches.length != 1) {
+      if (requested.isNotEmpty && matches.length > 1) {
+        return {'message': '同名のグループが複数あり特定できません。Memoraでグループ名を区別してください。'};
+      }
+      return {
+        'yearMonth': yearMonth,
+        'groupNames': groups.values.toSet().toList(),
+        'message': matches.isEmpty
+            ? '指定した名前の所属グループが見つかりません。候補を示してグループ名を確認してください。'
+            : 'どのグループを照会しますか？候補を示して利用者に確認し、回答後に同じ年月と選んだグループ名で再度照会してください。',
+      };
+    }
+    final group = matches.single;
+    final data = await _loadData(group.key);
 
     final month = DateTime(
       int.parse(yearMonth.substring(0, 4)),
@@ -54,6 +72,7 @@ class DvcAvailablePoints {
     final points = result.monthlySummaries.first.availablePointsByContract;
     return {
       'yearMonth': yearMonth,
+      'groupName': group.value,
       'contracts': [
         for (final contract in data.contracts)
           {
