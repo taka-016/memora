@@ -156,17 +156,42 @@ mcp-build image *args:
   docker buildx build --file services/mcp/Dockerfile --tag "$1" "${@:2}" .
 
 # MCPの設定を対話で準備して初回デプロイする
-mcp-setup project region='asia-northeast1':
-  bash scripts/cloud/setup_mcp.sh "$@"
-
-# MCPサーバーをビルドし、Artifact Registryへ登録してCloud Runへデプロイする
-mcp-deploy project region='asia-northeast1' *args:
+mcp-setup project='' region='asia-northeast1':
   #!/usr/bin/env bash
   set -euo pipefail
-  project="$1"
-  region="$2"
+  read -r project region < <(just _mcp-target "$1" "$2")
+  bash scripts/cloud/setup_mcp.sh "$project" "$region"
+
+# MCPサーバーをビルドし、Artifact Registryへ登録してCloud Runへデプロイする
+mcp-deploy project='' region='asia-northeast1' *args:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  read -r project region < <(just _mcp-target "$1" "$2")
   shift 2
   tag="$(date -u +%Y%m%d%H%M%S)-$(openssl rand -hex 8)"
   image="${region}-docker.pkg.dev/${project}/memora-mcp/memora-mcp:${tag}"
   just mcp-build "$image" --platform linux/amd64 --push
   gcloud run deploy memora-mcp --project "$project" --region "$region" --image "$image" --min 0 --cpu-throttling "$@"
+
+_mcp-target project region:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [[ -n "$1" ]]; then
+    echo "$1 $2"
+    exit 0
+  fi
+  shopt -s nullglob
+  configs=(services/mcp/cloud-run.*.local.yaml)
+  if (( ${#configs[@]} == 0 )); then
+    echo '初回は just mcp-setup <プロジェクトID> [リージョン] を実行してください。' >&2
+    exit 1
+  fi
+  if (( ${#configs[@]} > 1 )); then
+    echo '設定が複数あります。プロジェクトIDとリージョンを指定してください。' >&2
+    exit 1
+  fi
+  if [[ ! -f "${configs[0]}" || ! ${configs[0]##*/} =~ ^cloud-run\.([a-z0-9-]+)\.([a-z0-9-]+)\.local\.yaml$ ]]; then
+    echo '設定ファイル名からプロジェクトIDとリージョンを取得できません。' >&2
+    exit 1
+  fi
+  echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
