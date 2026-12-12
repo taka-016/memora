@@ -27,7 +27,10 @@ void main() {
         return 'firebase-uid';
       },
     );
-    server.listen(oauth.handle);
+    server.listen((request) async {
+      await oauth.handle(request);
+      await request.response.close();
+    });
     Future<HttpClientResponse> get(
       String path,
       Map<String, String> query, {

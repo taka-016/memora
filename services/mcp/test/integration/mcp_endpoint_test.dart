@@ -37,7 +37,10 @@ void main() {
         },
       ),
     );
-    server.listen(endpoint.handle);
+    server.listen((request) async {
+      await endpoint.handle(request);
+      await request.response.close();
+    });
     Future<(int, Map<String, dynamic>?)> post(
       String method, {
       bool authenticated = true,
