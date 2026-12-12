@@ -67,14 +67,12 @@ void main() {
       runQuery: Uri.http('127.0.0.1:${server.port}', '/documents:runQuery'),
       accessToken: () async => 'test-token',
     );
-    final tool = DvcAvailablePoints((_, groupId) => data.load(groupId));
+    final tool = DvcAvailablePoints((_) async => {'group-1': '家族'}, data.load);
     expect(
-      await tool.execute('user-1', {
-        'groupId': 'group-1',
-        'yearMonth': '2026-06',
-      }),
+      await tool.execute('user-1', {'groupName': '家族', 'yearMonth': '2026-06'}),
       {
         'yearMonth': '2026-06',
+        'groupName': '家族',
         'contracts': [
           {'contractName': '契約A', 'availablePoints': 105},
         ],
