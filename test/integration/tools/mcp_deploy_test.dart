@@ -38,7 +38,11 @@ case "$*" in
     echo ,
     ready 2 "${image%:*}:20260102000000-bbbbbbbbbbbbbbbb" False
     echo ,
-    ready 3 "$image" True
+    if [[ -f digest ]]; then
+      ready 3 "${image%:*}@sha256:$(printf '%064d' 4)" True
+    else
+      ready 3 "$image" True
+    fi
     echo ']' ;;
   'artifacts docker tags list '*)
     printf '%s\tsha256:%064d\n' 20260101000000-aaaaaaaaaaaaaaaa 1 20260102000000-bbbbbbbbbbbbbbbb 2 20250101000000-cccccccccccccccc 3 manual 3 "${image:-$(cut -d: -f2 current)}" 4 ;;
@@ -93,6 +97,12 @@ esac
       ),
     );
     expect(deletion, contains('--delete-tags'));
+  });
+
+  test('Cloud Runがイメージをダイジェストで返しても削除対象を特定する', () {
+    File('${project.path}/digest').createSync();
+    expect(runJust(['mcp-deploy', 'test-project']).exitCode, 0);
+    expect(log.readAsStringSync(), contains('images delete'));
   });
 
   test('Cloud Runへのデプロイ失敗時はイメージを削除しない', () {
