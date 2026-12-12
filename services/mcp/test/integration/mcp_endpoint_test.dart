@@ -17,14 +17,25 @@ void main() {
     final endpoint = McpEndpoint(
       resource: Uri.parse('https://example.invalid/mcp'),
       verifyToken: (token) async => token == 'token' ? 'user-1' : null,
-      tool: DvcAvailablePoints((uid, groupId) async {
-        expect(uid, 'user-1');
-        if (groupId == 'group-offline') {
-          await unavailableClient.getUrl(Uri.parse('https://example.invalid/'));
-        }
-        expect(groupId, 'group-1');
-        return const DvcPointData(contracts: [], usages: [], limitedPoints: []);
-      }),
+      tool: DvcAvailablePoints(
+        (uid) async {
+          expect(uid, 'user-1');
+          return {'group-1': '家族', 'group-offline': '旅行'};
+        },
+        (groupId) async {
+          if (groupId == 'group-offline') {
+            await unavailableClient.getUrl(
+              Uri.parse('https://example.invalid/'),
+            );
+          }
+          expect(groupId, 'group-1');
+          return const DvcPointData(
+            contracts: [],
+            usages: [],
+            limitedPoints: [],
+          );
+        },
+      ),
     );
     server.listen(endpoint.handle);
     Future<(int, Map<String, dynamic>?)> post(
@@ -60,23 +71,38 @@ void main() {
     expect(init?['result']['protocolVersion'], '2025-11-25');
     final (_, list) = await post('tools/list');
     expect(list?['result']['tools'].single['name'], 'get_dvc_available_points');
+    final schema = list?['result']['tools'].single['inputSchema'];
+    expect(schema['required'], ['yearMonth']);
+    expect(
+      schema['properties'].keys,
+      unorderedEquals(['groupName', 'yearMonth']),
+    );
+    final (_, choice) = await post(
+      'tools/call',
+      params: {
+        'name': 'get_dvc_available_points',
+        'arguments': {'yearMonth': '2026-06'},
+      },
+    );
+    expect(choice?['result']['structuredContent']['groupNames'], ['家族', '旅行']);
     final (_, call) = await post(
       'tools/call',
       params: {
         'name': 'get_dvc_available_points',
-        'arguments': {'groupId': 'group-1', 'yearMonth': '2026-06'},
+        'arguments': {'groupName': '家族', 'yearMonth': '2026-06'},
       },
     );
     final (_, failedCall) = await post(
       'tools/call',
       params: {
         'name': 'get_dvc_available_points',
-        'arguments': {'groupId': 'group-offline', 'yearMonth': '2026-06'},
+        'arguments': {'groupName': '旅行', 'yearMonth': '2026-06'},
       },
     );
     expect(failedCall?['result']['isError'], isTrue);
     expect(call?['result']['structuredContent'], {
       'yearMonth': '2026-06',
+      'groupName': '家族',
       'contracts': [],
     });
   });

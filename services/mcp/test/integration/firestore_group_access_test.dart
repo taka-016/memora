@@ -17,34 +17,49 @@ void main() {
       if (request.method == 'POST') {
         final body = jsonDecode(await utf8.decoder.bind(request).join());
         final query = body['structuredQuery'];
-        expect(query['from'].single['collectionId'], 'members');
-        expect(
-          query['where']['fieldFilter']['field']['fieldPath'],
-          'accountId',
-        );
-        final uid = query['where']['fieldFilter']['value']['stringValue'];
-        request.response.write(
-          jsonEncode([
-            if (uid == 'user-1')
-              {
-                'document': {
-                  'name': 'documents/members/member-1',
-                  'fields': {},
+        final filter = query['where']['fieldFilter'];
+        final value = filter['value']['stringValue'];
+        if (query['from'].single['collectionId'] == 'members') {
+          expect(filter['field']['fieldPath'], 'accountId');
+          request.response.write(
+            jsonEncode([
+              if (value == 'user-1')
+                {
+                  'document': {
+                    'name': 'documents/members/member-1',
+                    'fields': {},
+                  },
                 },
-              },
-          ]),
+            ]),
+          );
+        } else {
+          expect(query['from'].single['collectionId'], 'group_members');
+          expect(filter['field']['fieldPath'], 'memberId');
+          expect(value, 'member-1');
+          request.response.write(
+            jsonEncode([
+              for (final id in ['group-1', 'deleted-group'])
+                {
+                  'document': {
+                    'name': 'documents/group_members/$id:member-1',
+                    'fields': {
+                      'groupId': {'stringValue': id},
+                    },
+                  },
+                },
+            ]),
+          );
+        }
+      } else if (request.uri.path == '/documents/groups/group-1') {
+        request.response.write(
+          jsonEncode({
+            'fields': {
+              'name': {'stringValue': '家族'},
+            },
+          }),
         );
       } else {
-        final path = request.uri.path;
-        final exists = {
-          '/documents/groups/group-1',
-          '/documents/groups/group-2',
-          '/documents/group_members/group-1:member-1',
-          '/documents/group_members/deleted-group:member-1',
-        }.contains(path);
-        request.response.statusCode = exists
-            ? HttpStatus.ok
-            : HttpStatus.notFound;
+        request.response.statusCode = 404;
       }
       await request.response.close();
     });
@@ -54,9 +69,7 @@ void main() {
       runQuery: Uri.http('127.0.0.1:${server.port}', '/documents:runQuery'),
       accessToken: () async => 'token',
     );
-    expect(await firestore.canReadGroup('user-1', 'group-1'), isTrue);
-    expect(await firestore.canReadGroup('user-1', 'group-2'), isFalse);
-    expect(await firestore.canReadGroup('user-1', 'deleted-group'), isFalse);
-    expect(await firestore.canReadGroup('unknown-user', 'group-1'), isFalse);
+    expect(await firestore.loadGroups('user-1'), {'group-1': '家族'});
+    expect(await firestore.loadGroups('unknown-user'), isEmpty);
   });
 }
