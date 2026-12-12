@@ -22,64 +22,82 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
 
 3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、IAM設定ができるGoogleアカウントを用意します。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
 
-### セットアップ開始と請求先の設定
+### 1. 端末で `just mcp-setup` を実行する
 
-1. リポジトリのルートで `just mcp-setup <プロジェクトID>` を実行します。`<プロジェクトID>` は「事前準備」で控えた値に置き換えます。リージョンの既定値は東京（`asia-northeast1`）です。別のリージョンを使う場合はプロジェクトIDの後ろに指定し、以後も同じ値を使います。
-2. Google Cloud CLIへのログインを求められたら、対象プロジェクトを管理できるGoogleアカウントでログインします。ブラウザーが自動で開かない場合は端末に表示されたURLを開きます。別のGoogleアカウントで認証済みの場合は `gcloud auth login` で使うアカウントを選び、セットアップを再実行します。
-3. 「利用する請求先IDを入力してください」と表示されたら、端末の一覧で利用する請求先の `ACCOUNT_ID` を入力します。利用できる請求先がない場合は、コマンドを中断し、管理画面で「アカウントを作成」を選びます。名前、画面で求められる国または組織、支払い情報を入力し、請求を有効にしてから同じコマンドを再実行します。[請求先アカウントの管理画面](https://console.cloud.google.com/billing)
-4. 端末に「承認済みのリダイレクトURI」「Firebase Authenticationの承認済みドメイン」「Google OAuthクライアントIDを入力してください」が表示されたら、そのまま待機させます。画面を閉じず、続くブランディング、OAuthクライアント、Firebase Authenticationの設定をブラウザーで進めます。途中からの再実行では、保存済みの設定に応じて入力が省略されます。
+リポジトリのルートで、1行目の引用符の中を「事前準備」で控えたプロジェクトIDに置き換えて実行します。リージョンの既定値は東京（`asia-northeast1`）です。別のリージョンを使う場合は、2行目の末尾にリージョンを指定し、再実行や更新でも同じ値を使います。
 
-### Google Auth Platformのブランディング
+```bash
+memora_project_id='ここにプロジェクトIDを貼り付ける'
+just mcp-setup "$memora_project_id"
+```
 
-1. ブランディング画面を開き、画面上部のプロジェクト選択で `just mcp-setup` に指定したFirebaseプロジェクトを選びます。ブランディングはプロジェクト全体で共用します。既存のMemora用設定が表示されたら、内容を確認して手順3へ進みます。[Google Auth Platformのブランディング](https://console.cloud.google.com/auth/branding)
-2. 未設定の場合は「開始」を押し、次の順で初期設定します。
+- **Google Cloudへのログイン画面が開いたら**、対象プロジェクトを管理できるGoogleアカウントでログインします。ブラウザーが自動で開かない場合は端末に表示されたURLを開きます。別のアカウントがすでに有効な場合は、`gcloud auth login` で使うアカウントを選んでからセットアップを再実行します。
+- **「利用する請求先IDを入力してください。」で止まったら**、直前に表示された一覧の `ACCOUNT_ID` を端末に入力してEnterを押します。利用できる請求先がない場合は、`Ctrl+C` で中断します。請求先アカウントの管理画面で「アカウントを作成」を選び、名前、画面で求められる国または組織、支払い情報を入力します。作成後、同じコマンドを実行し、一覧に出たIDを入力します。[請求先アカウントの管理画面](https://console.cloud.google.com/billing)
 
-   1. 「アプリ情報」の「アプリ名」に `memora` を入力し、「ユーザーサポートメール」で利用者からの問い合わせを受け取れるメールアドレスを選んで「次へ」を押します。
+認証済みのアカウントやリンク済みの請求先がある場合、対応する入力は省略されます。
+
+### 2. 「Google OAuthクライアントIDを入力してください。」でブラウザーに移る
+
+初回は、端末に次のように表示されます。数字とリージョンは例です。
+
+```text
+Google Auth Platformでウェブアプリ用のOAuthクライアントを作成してください。
+承認済みのリダイレクトURI: https://memora-mcp-123456789012.asia-northeast1.run.app/oauth/google/callback
+Firebase Authenticationの承認済みドメイン: memora-mcp-123456789012.asia-northeast1.run.app
+Google OAuthクライアントIDを入力してください。
+```
+
+**端末は入力待ちのまま開いておきます。** この待ち時間に、ブラウザーで以下の1〜3を済ませます。端末へクライアントIDを入力するのは4です。
+
+1. **Google Auth Platformでブランディングを確認します。** 画面上部で、コマンドに指定したFirebaseプロジェクトを選びます。ブランディングはプロジェクト全体で共用します。既存のMemora用設定が表示されたら、内容を確認して次のOAuthクライアント作成へ進みます。[Google Auth Platformのブランディング](https://console.cloud.google.com/auth/branding)
+
+   未設定で「開始」が表示された場合は、次の順に入力します。
+
+   1. 「アプリ情報」で「アプリ名」に `memora` を入力し、「ユーザーサポートメール」で利用者からの問い合わせを受け取れるアドレスを選んで「次へ」を押します。
    2. 「対象」で、個人のGoogleアカウントや組織外のアカウントを使う場合は「外部」を選びます。Google Workspace組織のメンバーだけが使う場合は「内部」を選べます。「次へ」を押します。
    3. 「連絡先情報」に、Googleからの通知を受け取れる管理者のメールアドレスを入力して「次へ」を押します。
    4. 「完了」でGoogle APIサービスのユーザーデータポリシーを読み、同意したらチェックを入れて「続行」→「作成」を押します。[Google Auth Platformの初期設定](https://developers.google.com/workspace/guides/configure-oauth-consent?hl=ja)
 
-3. 作成後に「ブランディング」を開き、各欄を確認します。新規設定を「外部」の「テスト中」で試す場合、ロゴと「アプリのドメイン」の3つのURLは空欄でも進められます。紹介ページを設定する場合は、先に「承認済みドメイン」で「ドメインを追加」を押し、表のホスト名を入力します。[ブランディングの項目と公開条件](https://support.google.com/cloud/answer/15549049)
+   新規設定を「外部」の「テスト中」で試す場合、ロゴと紹介ページのURLは空欄で進められます。入力する場合は「ブランディング」に戻り、次の順で設定して「保存」を押します。[ブランディングの項目と公開条件](https://support.google.com/cloud/answer/15549049)
 
-   | 画面の項目 | Memoraで設定する内容 |
+   | 画面の項目 | 入力する値 |
    | --- | --- |
-   | アプリ名 | `memora`。Googleが同意画面に表示するアプリ名です。外部向け本番での表示にはブランド確認が必要です。 |
-   | ユーザーサポートメール | 利用者からの問い合わせを受け取れる、プルダウンで選択可能なメールアドレス。 |
-   | アプリのロゴ | 登録する場合は [Memoraのロゴ画像](../../docs/assets/memora_logo.png) をアップロードします。 |
-   | 承認済みドメイン | 下の3つのURLを使う場合は `taka-016.github.io` を入力します。この欄にはホスト名だけを入れます。Googleがドメインを受け付けない場合、試作の初回設定ではこの追加と3つのURLの入力を省略できます。 |
+   | アプリのロゴ | [Memoraのロゴ画像](../../docs/assets/memora_logo.png) |
+   | 承認済みドメイン | 「ドメインを追加」を押して `taka-016.github.io` を入力します。ドメインが受け付けられない場合、試作ではこの追加と以下の3つのURLの入力を省略できます。 |
    | アプリケーションのホームページ | `https://taka-016.github.io/memora/` |
    | アプリケーションのプライバシーポリシーのリンク | `https://taka-016.github.io/memora/privacy.html` |
    | アプリケーションの利用規約のリンク | `https://taka-016.github.io/memora/terms.html` |
-   | デベロッパーの連絡先情報 | Googleからの通知を確認できる管理者のメールアドレス。 |
 
-4. 変更した場合は「保存」を押し、[Google OAuthクライアントの作成](#google-oauthクライアントの作成)へ進みます。外部向け本番で同意画面にアプリ名やロゴを表示する場合は、Googleが所有権を確認できるドメインで各URLを用意し、Google Search Consoleでドメインを確認します。その後、ブランディング画面で「ブランディングを確認」（Verify Branding）を押し、審査が通ったら「ブランディングを公開」（Publish branding）を押します。[ブランド確認と公開の手順](https://developers.google.com/identity/verification/authentication-verification)
+   外部向け本番で同意画面にアプリ名やロゴを表示する場合は、Google Search Consoleで所有権を確認できるドメインで各URLを用意します。ブランディング画面で「ブランディングを確認」（Verify Branding）を押し、審査が通ったら「ブランディングを公開」（Publish branding）を押します。[ブランド確認と公開の手順](https://developers.google.com/identity/verification/authentication-verification)
 
-### Google OAuthクライアントの作成
-
-1. クライアント画面を開き、上部のプロジェクトが「事前準備」で控えたIDと一致することを確認します。「クライアントを作成」を押します。[Google Auth Platformのクライアント](https://console.cloud.google.com/auth/clients)
-2. 次の値を入力して「作成」を押します。「ウェブ アプリケーション」用のクライアントを新しく作成します。[Googleのウェブサーバー用OAuthクライアント作成手順](https://developers.google.com/identity/protocols/oauth2/web-server)
+2. **Google OAuthクライアントを作ります。** 同じプロジェクトで「クライアント」を開いて「クライアントを作成」を押し、次の値で作成します。端末の表示から使うのは **「承認済みのリダイレクトURI」** の行です。[Google Auth Platformのクライアント](https://console.cloud.google.com/auth/clients)
 
    | 画面の項目 | 入力する値 |
    | --- | --- |
    | アプリケーションの種類 | ウェブ アプリケーション |
    | 名前 | `Memora MCP` |
    | 承認済みの JavaScript 生成元 | 空欄 |
-   | 承認済みのリダイレクト URI | 「URIを追加」を押し、端末の「承認済みのリダイレクトURI」に表示されたURL全体を貼り付けます。形式は `https://memora-mcp-<プロジェクト番号>.<リージョン>.run.app/oauth/google/callback` です。 |
+   | 承認済みのリダイレクト URI | 「URIを追加」を押し、端末の該当行から `https://` で始まり `/oauth/google/callback` で終わるURL全体を貼り付けます。 |
 
-3. 作成完了画面でクライアントIDとクライアントシークレットを控えます。両者は後でセットアップの端末に入力します。シークレットは作成画面を閉じる前に控え、手元で管理します。
-4. 「対象」の公開ステータスを確認します。「外部」の「テスト中」でテストユーザーを登録する場合は、「テストユーザー」→「ユーザーを追加」で照合に使うGoogleアカウントのメールアドレスを入力して「保存」を押します。Memora MCPが要求するのは `openid` と `email` のため、Googleのテストユーザー登録は任意です。「内部」の場合は、プロジェクトのGoogle Workspace組織のアカウントを使います。[Google Auth Platformの対象](https://console.cloud.google.com/auth/audience)・[テストユーザーの適用条件](https://support.google.com/cloud/answer/15549945)
+   「作成」を押したら、作成完了画面を閉じる前に **クライアントID** と **クライアントシークレット** を控えます。端末は入力待ちのまま、次のFirebase設定へ進みます。対象が「外部」の「テスト中」でテストユーザーを登録する場合は、「対象」→「テストユーザー」→「ユーザーを追加」で照合に使うGoogleアカウントのメールアドレスを保存します。この試作の `openid` と `email` では登録は任意です。「内部」の場合はプロジェクトのGoogle Workspace組織のアカウントを使います。[Google Auth Platformの対象](https://console.cloud.google.com/auth/audience)・[テストユーザーの適用条件](https://support.google.com/cloud/answer/15549945)
 
-### Firebase Authenticationの設定
+3. **同じ待ち時間にFirebase Authenticationを設定します。** Firebaseコンソールで同じプロジェクトを開いて操作します。[Firebaseコンソール](https://console.firebase.google.com/)
 
-1. Firebaseコンソールで同じプロジェクトを開き、サイドバーの「Authentication」→「Sign-in method（ログイン方法）」を選びます。初回は「始める」を押してから開きます。[Firebaseコンソール](https://console.firebase.google.com/)
-2. プロバイダ一覧で「Google」を選びます。一覧に表示されていなければ「新しいプロバイダを追加」→「Google」を選びます。「有効にする」をオンにし、求められたらプロジェクトのサポートメールを選んで「保存」を押します。Googleが有効と表示されることを確認します。[FirebaseのGoogleログイン設定](https://firebase.google.com/docs/auth/web/google-signin)
-3. 「Authentication」→「設定」→「承認済みドメイン」→「ドメインを追加」を開きます。端末の「Firebase Authenticationの承認済みドメイン」に表示されたホスト名（`memora-mcp-<プロジェクト番号>.<リージョン>.run.app`）を入力して「追加」を押します。一覧に追加された値が端末のホスト名と一致することを確認します。入力欄にはホスト名だけを入れます。[Firebaseの承認済みドメイン設定](https://firebase.google.com/docs/auth/web/email-link-auth)
+   1. 左メニューの「Authentication」→「Sign-in method（ログイン方法）」を開きます。「始める」が表示される場合は押します。「Google」が無効なら、一覧の「Google」または「新しいプロバイダを追加」→「Google」を開き、「有効にする」をオンにします。求められたらプロジェクトのサポートメールを選んで「保存」を押します。一覧でGoogleが有効になったことを確認します。[FirebaseのGoogleログイン設定](https://firebase.google.com/docs/auth/web/google-signin)
+   2. 「Authentication」画面の「設定（Settings）」タブを開き、「承認済みドメイン（Authorized domains）」→「ドメインを追加（Add domain）」を押します。ここで使うのは端末の **「Firebase Authenticationの承認済みドメイン」** の行です。ラベルの後ろから `memora-mcp-` で始まり `.run.app` で終わるホスト名をコピーします。上の端末例なら `memora-mcp-123456789012.asia-northeast1.run.app` です。「追加」を押し、同じホスト名が一覧にあれば完了です。[Firebaseの承認済みドメイン設定](https://firebase.google.com/docs/auth/web/email-link-auth)
 
-### 端末への入力とデプロイ確認
+4. **端末に戻ってクライアントIDを入力します。** 「Google OAuthクライアントIDを入力してください。」の下に、操作2で控えた `.apps.googleusercontent.com` で終わるクライアントIDを貼り付けてEnterを押します。
 
-1. 待機中の端末に戻り、Google OAuthのクライアントID（末尾が `.apps.googleusercontent.com`）を入力してEnterを押します。続いて「Google OAuthクライアントのシークレットを入力してください」と表示されたら、控えたシークレットを入力してEnterを押します。入力した文字は画面に表示されません。
-2. デプロイが完了したら、Cloud Runで対象プロジェクトとリージョンのサービス一覧から `memora-mcp` を開きます。「リビジョン」で新しいリビジョンが正常に起動したことを確認します。失敗した場合は端末のエラーを確認し、権限や入力を修正したあと同じ `just mcp-setup` を再実行します。設定ファイルと作成済みのSecret Managerの値は再利用されます。[Cloud Runのサービス一覧](https://console.cloud.google.com/run)
-3. `services/mcp/cloud-run.<プロジェクトID>.<リージョン>.local.yaml` を開き、`MEMORA_MCP_ISSUER` の値を控えます。下の例のURLをこの値に置き換えて実行します。1つ目はHTTP 200とOAuthの接続情報、2つ目は認証前なのでHTTP 401が返れば、ChatGPTの登録に進めます。
+### 3. 「Google OAuthクライアントのシークレットを入力してください。」で入力する
+
+この表示が出たら、ブラウザーのクライアント作成画面で控えたシークレットを端末に貼り付け、Enterを押します。貼り付けた文字は画面に表示されません。その後は端末でデプロイ完了を待ちます。
+
+再実行時は、ローカル設定が保存済みならクライアントIDの入力待ちが、Secret Managerにシークレットが作成済みならシークレットの入力待ちが省略されます。いま表示されている入力から再開します。
+
+### 4. 端末にデプロイ結果が表示されたら確認する
+
+1. デプロイが完了したら、Cloud Runで対象プロジェクト・リージョンの `memora-mcp` を開きます。「リビジョン」で新しいリビジョンが正常に起動したことを確認します。失敗した場合は端末のエラーを確認し、原因を解消してから同じ `just mcp-setup` を再実行します。[Cloud Runのサービス一覧](https://console.cloud.google.com/run)
+2. `services/mcp/cloud-run.<プロジェクトID>.<リージョン>.local.yaml` を開き、下の例のURLを `MEMORA_MCP_ISSUER` の値に置き換えて実行します。1つ目にHTTP 200とOAuthの接続情報、2つ目に認証前の応答としてHTTP 401が返れば、[ChatGPTへの登録](#chatgptへの登録)へ進みます。
 
    ```bash
    memora_mcp_url='https://memora-mcp-<プロジェクト番号>.<リージョン>.run.app'
@@ -122,7 +140,7 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
 ## Cloud Runの更新
 
 1. リポジトリのルートで、初回と同じプロジェクトID・リージョンを使い `just mcp-deploy <プロジェクトID> <リージョン>` を実行します。東京の場合はリージョンを省略できます。設定を変更するときはローカルの設定ファイルを編集し、同じプロジェクトID・リージョンで `just mcp-setup` を再実行します。
-2. 更新後、[デプロイ確認](#端末への入力とデプロイ確認)の手順2・3で新しいリビジョンと接続先を確認し、Androidのdotで照合します。
+2. 更新後、[端末にデプロイ結果が表示されたら確認する](#4-端末にデプロイ結果が表示されたら確認する)の手順で新しいリビジョンと接続先を確認し、Androidのdotで照合します。
 
 デプロイ用のjustレシピはリクエストベース課金と最小インスタンス数0を指定します。既存のFirestoreは東京リージョン（`asia-northeast1`）です。
 
