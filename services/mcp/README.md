@@ -17,6 +17,7 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
    docker buildx inspect --bootstrap
    just --version
    openssl version
+   jq --version
    curl --version
    ```
 
@@ -145,8 +146,10 @@ Google OAuthクライアントIDを入力してください。
 2. ツールの入力項目が変更された場合は、デプロイ後にChatGPTのプラグイン一覧で「Memora MCP」の詳細を開き、ツールを更新して新しい会話を始めます。
 3. 更新後、[端末にデプロイ結果が表示されたら確認する](#4-端末にデプロイ結果が表示されたら確認する)の手順で新しいリビジョンと接続先を確認し、Androidのdotで照合します。
 
+デプロイ成功後、今回と直前の正常なリビジョンのイメージを残し、Artifact Registryから古い自動タグ付きのMCPイメージを削除します。手動タグ付きのイメージは残します。削除にはCloud Runのリビジョン一覧とArtifact Registryのタグ一覧の取得権限、イメージの削除権限が必要です。削除に失敗した場合は警告が表示され、次回のデプロイ成功時に再試行します。
+
 デプロイ用のjustレシピはリクエストベース課金と最小インスタンス数0を指定します。既存のFirestoreは東京リージョン（`asia-northeast1`）です。
 
 - Cloud Runの無料枠は、Iowa基準の料金換算で月200万リクエスト、180,000 vCPU秒、360,000 GiB秒です。請求先アカウントで集計されます。ChatGPTへの外向き通信は転送先と通信量に応じて見積もります。[Cloud Run料金](https://cloud.google.com/run/pricing)
 - Firestoreの無料対象データベースは、1日50,000ドキュメント読み取りまで無料です。1回の照会で対象グループの契約・利用履歴・期間限定ポイントを読み取ります。[Firestore料金](https://cloud.google.com/firestore/pricing)
-- Artifact Registryのイメージ保管は、請求先アカウントあたり月0.5 GiBまで無料です。更新時は旧タグの保管量も含めて確認します。[Artifact Registry料金](https://cloud.google.com/artifact-registry/pricing)
+- Artifact Registryのイメージ保管は、請求先アカウントあたり月0.5 GiBまで無料です。更新時は残したイメージの合計保管量を確認します。[Artifact Registry料金](https://cloud.google.com/artifact-registry/pricing)

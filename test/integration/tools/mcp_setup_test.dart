@@ -9,17 +9,10 @@ void main() {
     final bin = Directory('${project.path}/bin')..createSync();
     final log = File('${project.path}/commands.log');
     File('justfile').copySync('${project.path}/justfile');
-    File('${project.path}/scripts/cloud/cleanup_mcp_images.sh')
-      ..createSync(recursive: true);
-    if (File('scripts/cloud/cleanup_mcp_images.sh').existsSync()) {
-      File('scripts/cloud/cleanup_mcp_images.sh')
-          .copySync('${project.path}/scripts/cloud/cleanup_mcp_images.sh');
-    }
     final scripts = Directory('${project.path}/scripts/cloud')
       ..createSync(recursive: true);
-    final setupScript = File('scripts/cloud/setup_mcp.sh');
-    if (setupScript.existsSync()) {
-      setupScript.copySync('${scripts.path}/setup_mcp.sh');
+    for (final script in ['setup_mcp.sh', 'cleanup_mcp_images.sh']) {
+      File('scripts/cloud/$script').copySync('${scripts.path}/$script');
     }
 
     final gcloud = File('${bin.path}/gcloud')

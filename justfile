@@ -162,7 +162,7 @@ mcp-setup project='' region='asia-northeast1':
   read -r project region < <(just _mcp-target "$1" "$2")
   bash scripts/cloud/setup_mcp.sh "$project" "$region"
 
-# MCPサーバーをビルドし、Artifact Registryへ登録してCloud Runへデプロイする
+# MCPサーバーをビルドし、Cloud Runへのデプロイ成功後に古いイメージを削除する
 mcp-deploy project='' region='asia-northeast1' *args:
   #!/usr/bin/env bash
   set -euo pipefail

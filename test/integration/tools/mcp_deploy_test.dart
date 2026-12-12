@@ -11,12 +11,11 @@ void main() {
     final bin = Directory('${project.path}/bin')..createSync();
     log = File('${project.path}/commands.log');
     File('justfile').copySync('${project.path}/justfile');
-    File('${project.path}/scripts/cloud/cleanup_mcp_images.sh')
+
+    final scripts = Directory('${project.path}/scripts/cloud')
       ..createSync(recursive: true);
-    if (File('scripts/cloud/cleanup_mcp_images.sh').existsSync()) {
-      File('scripts/cloud/cleanup_mcp_images.sh')
-          .copySync('${project.path}/scripts/cloud/cleanup_mcp_images.sh');
-    }
+    File('scripts/cloud/cleanup_mcp_images.sh')
+        .copySync('${scripts.path}/cleanup_mcp_images.sh');
 
     for (final tool in ['docker', 'gcloud']) {
       final stub = File('${bin.path}/$tool');
@@ -45,7 +44,7 @@ case "$*" in
     fi
     echo ']' ;;
   'artifacts docker tags list '*)
-    printf '%s\tsha256:%064d\n' 20260101000000-aaaaaaaaaaaaaaaa 1 20260102000000-bbbbbbbbbbbbbbbb 2 20250101000000-cccccccccccccccc 3 manual 3 "${image:-$(cut -d: -f2 current)}" 4 ;;
+    printf '%s\tsha256:%064d\n' 20260101000000-aaaaaaaaaaaaaaaa 1 20260102000000-bbbbbbbbbbbbbbbb 2 20250101000000-cccccccccccccccc 3 manual 3 "$(cut -d: -f2 current)" 4 ;;
 esac
 ''' : ''}
 ''');
