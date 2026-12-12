@@ -72,8 +72,6 @@ class OAuthEndpoint {
       }
     } on FormatException {
       _error(response, 'invalid_request');
-    } finally {
-      await response.close();
     }
   }
 

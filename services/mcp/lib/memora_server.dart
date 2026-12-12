@@ -19,8 +19,25 @@ class MemoraServer {
   final OAuthEndpoint _oauth;
   final McpEndpoint _mcp;
 
-  Future<void> handle(HttpRequest request) {
-    if (request.uri.path == '/mcp') return _mcp.handle(request);
-    return _oauth.handle(request);
+  Future<void> handle(HttpRequest request) async {
+    final response = request.response;
+    try {
+      try {
+        final handler = request.uri.path == '/mcp'
+            ? _mcp.handle
+            : _oauth.handle;
+        await handler(request);
+      } catch (error) {
+        final status = error is HttpException || error is FormatException
+            ? HttpStatus.badRequest
+            : HttpStatus.internalServerError;
+        stderr.writeln('リクエスト処理失敗 HTTP $status (${error.runtimeType})');
+        response.statusCode = status;
+      } finally {
+        await response.close();
+      }
+    } catch (error) {
+      stderr.writeln('応答の送信失敗 (${error.runtimeType})');
+    }
   }
 }

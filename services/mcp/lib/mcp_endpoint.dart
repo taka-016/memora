@@ -23,141 +23,136 @@ class McpEndpoint {
   Future<void> handle(HttpRequest request) async {
     final response = request.response;
     response.headers.set('cache-control', 'no-store');
+    final origin = request.headers.value('origin');
+    if (origin != null && origin != resource.origin) {
+      response.statusCode = HttpStatus.forbidden;
+      return;
+    }
+
+    final authorization = request.headers.value(
+      HttpHeaders.authorizationHeader,
+    );
+    final match = RegExp(
+      r'^Bearer ([^ ]+)$',
+      caseSensitive: false,
+    ).firstMatch(authorization ?? '');
+    final uid = match == null ? null : await verifyToken(match.group(1)!);
+    if (uid == null) {
+      response
+        ..statusCode = HttpStatus.unauthorized
+        ..headers.set(
+          HttpHeaders.wwwAuthenticateHeader,
+          'Bearer resource_metadata="$metadata"',
+        );
+      return;
+    }
+
+    if (request.method != 'POST') {
+      response
+        ..statusCode = HttpStatus.methodNotAllowed
+        ..headers.set(HttpHeaders.allowHeader, 'POST');
+      return;
+    }
+    final version = request.headers.value('mcp-protocol-version');
+    if ((version != null && !_protocolVersions.contains(version)) ||
+        request.headers.contentType?.mimeType != 'application/json') {
+      response.statusCode = HttpStatus.badRequest;
+      return;
+    }
+
+    final bytes = <int>[];
+    await for (final chunk in request) {
+      if (bytes.length + chunk.length > 65536) {
+        response.statusCode = HttpStatus.requestEntityTooLarge;
+        return;
+      }
+      bytes.addAll(chunk);
+    }
+
+    final Object? decoded;
     try {
-      final origin = request.headers.value('origin');
-      if (origin != null && origin != resource.origin) {
-        response.statusCode = HttpStatus.forbidden;
-        return;
-      }
+      decoded = jsonDecode(utf8.decode(bytes));
+    } on FormatException {
+      _json(response, _error(null, -32700, 'Parse error'));
+      return;
+    }
+    if (decoded is! Map<String, dynamic> ||
+        decoded['jsonrpc'] != '2.0' ||
+        decoded['method'] is! String) {
+      _json(response, _error(null, -32600, 'Invalid request'));
+      return;
+    }
 
-      final authorization = request.headers.value(
-        HttpHeaders.authorizationHeader,
-      );
-      final match = RegExp(
-        r'^Bearer ([^ ]+)$',
-        caseSensitive: false,
-      ).firstMatch(authorization ?? '');
-      final uid = match == null ? null : await verifyToken(match.group(1)!);
-      if (uid == null) {
-        response
-          ..statusCode = HttpStatus.unauthorized
-          ..headers.set(
-            HttpHeaders.wwwAuthenticateHeader,
-            'Bearer resource_metadata="$metadata"',
-          );
-        return;
-      }
+    final id = decoded['id'];
+    if (id == null) {
+      response.statusCode = HttpStatus.accepted;
+      return;
+    }
+    if (id is! String && id is! int) {
+      _json(response, _error(null, -32600, 'Invalid request'));
+      return;
+    }
 
-      if (request.method != 'POST') {
-        response
-          ..statusCode = HttpStatus.methodNotAllowed
-          ..headers.set(HttpHeaders.allowHeader, 'POST');
-        return;
-      }
-      final version = request.headers.value('mcp-protocol-version');
-      if ((version != null && !_protocolVersions.contains(version)) ||
-          request.headers.contentType?.mimeType != 'application/json') {
-        response.statusCode = HttpStatus.badRequest;
-        return;
-      }
-
-      final bytes = <int>[];
-      await for (final chunk in request) {
-        if (bytes.length + chunk.length > 65536) {
-          response.statusCode = HttpStatus.requestEntityTooLarge;
+    final params = decoded['params'];
+    if (params != null && params is! Map<String, dynamic>) {
+      _json(response, _error(id, -32602, 'Invalid params'));
+      return;
+    }
+    final arguments = params as Map<String, dynamic>? ?? {};
+    final method = decoded['method'];
+    final Object result;
+    switch (method) {
+      case 'initialize':
+        final requestedVersion = arguments['protocolVersion'];
+        result = {
+          'protocolVersion': _protocolVersions.contains(requestedVersion)
+              ? requestedVersion
+              : _protocolVersions.first,
+          'capabilities': {'tools': <String, Object>{}},
+          'serverInfo': {'name': 'Memora', 'version': '0.1.0'},
+        };
+      case 'ping':
+        result = <String, Object>{};
+      case 'tools/list':
+        result = {
+          'tools': [
+            {
+              'name': _toolName,
+              'description':
+                  '対象年月のDVCポイント利用可能数を契約別に取得する。'
+                  'グループ名が未指定なら年月だけで呼び出す。所属が1件なら自動選択する。'
+                  'groupNamesが返ったら候補を示して利用者に確認し、選んだ名前で再度呼び出す。',
+              'annotations': {'readOnlyHint': true},
+              'inputSchema': {
+                'type': 'object',
+                'properties': {
+                  'groupName': {
+                    'type': 'string',
+                    'description': '所属グループ名（省略可）',
+                  },
+                  'yearMonth': {
+                    'type': 'string',
+                    'description': '対象年月（YYYY-MM）',
+                  },
+                },
+                'required': ['yearMonth'],
+                'additionalProperties': false,
+              },
+            },
+          ],
+        };
+      case 'tools/call':
+        final input = arguments['arguments'];
+        if (arguments['name'] != _toolName || input is! Map<String, dynamic>) {
+          _json(response, _error(id, -32602, 'Invalid tool call'));
           return;
         }
-        bytes.addAll(chunk);
-      }
-
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(utf8.decode(bytes));
-      } on FormatException {
-        _json(response, _error(null, -32700, 'Parse error'));
+        result = await _call(uid, input);
+      default:
+        _json(response, _error(id, -32601, 'Method not found'));
         return;
-      }
-      if (decoded is! Map<String, dynamic> ||
-          decoded['jsonrpc'] != '2.0' ||
-          decoded['method'] is! String) {
-        _json(response, _error(null, -32600, 'Invalid request'));
-        return;
-      }
-
-      final id = decoded['id'];
-      if (id == null) {
-        response.statusCode = HttpStatus.accepted;
-        return;
-      }
-      if (id is! String && id is! int) {
-        _json(response, _error(null, -32600, 'Invalid request'));
-        return;
-      }
-
-      final params = decoded['params'];
-      if (params != null && params is! Map<String, dynamic>) {
-        _json(response, _error(id, -32602, 'Invalid params'));
-        return;
-      }
-      final arguments = params as Map<String, dynamic>? ?? {};
-      final method = decoded['method'];
-      final Object result;
-      switch (method) {
-        case 'initialize':
-          final requestedVersion = arguments['protocolVersion'];
-          result = {
-            'protocolVersion': _protocolVersions.contains(requestedVersion)
-                ? requestedVersion
-                : _protocolVersions.first,
-            'capabilities': {'tools': <String, Object>{}},
-            'serverInfo': {'name': 'Memora', 'version': '0.1.0'},
-          };
-        case 'ping':
-          result = <String, Object>{};
-        case 'tools/list':
-          result = {
-            'tools': [
-              {
-                'name': _toolName,
-                'description':
-                    '対象年月のDVCポイント利用可能数を契約別に取得する。'
-                    'グループ名が未指定なら年月だけで呼び出す。所属が1件なら自動選択する。'
-                    'groupNamesが返ったら候補を示して利用者に確認し、選んだ名前で再度呼び出す。',
-                'annotations': {'readOnlyHint': true},
-                'inputSchema': {
-                  'type': 'object',
-                  'properties': {
-                    'groupName': {
-                      'type': 'string',
-                      'description': '所属グループ名（省略可）',
-                    },
-                    'yearMonth': {
-                      'type': 'string',
-                      'description': '対象年月（YYYY-MM）',
-                    },
-                  },
-                  'required': ['yearMonth'],
-                  'additionalProperties': false,
-                },
-              },
-            ],
-          };
-        case 'tools/call':
-          final input = arguments['arguments'];
-          if (arguments['name'] != _toolName ||
-              input is! Map<String, dynamic>) {
-            _json(response, _error(id, -32602, 'Invalid tool call'));
-            return;
-          }
-          result = await _call(uid, input);
-        default:
-          _json(response, _error(id, -32601, 'Method not found'));
-          return;
-      }
-      _json(response, {'jsonrpc': '2.0', 'id': id, 'result': result});
-    } finally {
-      await response.close();
     }
+    _json(response, {'jsonrpc': '2.0', 'id': id, 'result': result});
   }
 
   Future<Map<String, Object>> _call(
