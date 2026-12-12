@@ -24,6 +24,11 @@ case "$1 $2" in
   'auth list') echo test@example.com ;;
   'billing projects') echo True ;;
   'projects describe') echo 123456789 ;;
+  'secrets versions')
+    case "$*" in
+      *memora-mcp-google-client-secret*) echo 2 ;;
+      *memora-mcp-signing-key*) echo 3 ;;
+    esac ;;
   'services api-keys')
     if [[ "$3" == get-key-string ]]; then echo firebase-api-key; fi ;;
 esac
@@ -81,6 +86,10 @@ printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
           '--env-vars-file=services/mcp/cloud-run.test-project.asia-northeast1.local.yaml',
         ),
         contains('--no-invoker-iam-check'),
+        contains(
+          'MEMORA_GOOGLE_CLIENT_SECRET=memora-mcp-google-client-secret:2',
+        ),
+        contains('MEMORA_MCP_SIGNING_KEY=memora-mcp-signing-key:3'),
       ),
     );
 
