@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:memora_mcp/oauth_endpoint.dart';
 import 'package:test/test.dart';
 
+import '../helpers/memory_mcp_connections.dart';
+
 void main() {
   test('Google認可コードとPKCEを検証してFirebase UIDに対応するトークンを発行する', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -20,6 +22,7 @@ void main() {
       clientId: 'chatgpt-client',
       clientRedirect: redirect,
       googleClientId: 'google-client',
+      connections: MemoryMcpConnections(),
       signingKey: List.filled(32, 15),
       exchangeGoogleCode: (code, verifier) async {
         expect(code, 'google-code');
