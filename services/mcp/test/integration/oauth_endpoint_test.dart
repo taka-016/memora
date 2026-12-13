@@ -80,10 +80,7 @@ void main() {
       }, cookie: '${cookie.name}=${cookie.value}');
       expect(callback.statusCode, 302);
       final reply = Uri.parse(callback.headers.value('location')!);
-      expect(
-        reply.replace(queryParameters: {}).toString().split('?').first,
-        redirect,
-      );
+      expect(reply.toString().split('?').first, redirect);
       expect(reply.queryParameters['state'], '$id-state');
       await callback.drain<void>();
 

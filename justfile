@@ -155,7 +155,7 @@ mcp-check:
 mcp-build image *args:
   docker buildx build --file services/mcp/Dockerfile --tag "$1" "${@:2}" .
 
-# MCPの設定を対話で準備して初回デプロイする
+# MCPの設定と接続するAIを対話で登録・更新してデプロイする
 mcp-setup project='' region='asia-northeast1':
   #!/usr/bin/env bash
   set -euo pipefail
