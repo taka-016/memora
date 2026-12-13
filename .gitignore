@@ -69,3 +69,5 @@ node_modules/
 /timetree-import.report.json
 *.ics
 /timetree-notifications.report.json
+
+/services/mcp/cloud-run.*.local.yaml*

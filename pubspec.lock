@@ -972,6 +972,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  memora_core:
+    dependency: "direct main"
+    description:
+      path: "packages/memora_core"
+      relative: true
+    source: path
+    version: "0.0.0"
   memora_repository_guard_generator:
     dependency: "direct dev"
     description:
