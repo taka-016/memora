@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
+import 'mcp_connections.dart';
+
 class OAuthEndpoint {
   OAuthEndpoint({
     required this.issuer,
@@ -12,7 +14,9 @@ class OAuthEndpoint {
     required this.googleClientId,
     required List<int> signingKey,
     required this.exchangeGoogleCode,
-  }) : _hmac = Hmac(sha256, signingKey) {
+    required McpConnections connections,
+  }) : _connections = connections,
+       _hmac = Hmac(sha256, signingKey) {
     if (signingKey.length < 32) throw ArgumentError('署名鍵は32バイト以上必要です。');
   }
 
@@ -22,12 +26,17 @@ class OAuthEndpoint {
   final String googleClientId;
   final Future<String?> Function(String code, String verifier)
   exchangeGoogleCode;
+  final McpConnections _connections;
   final Hmac _hmac;
   final Random _random = Random.secure();
 
   static const _callback = '/oauth/google/callback';
   static const _cookieName = 'memora_oauth';
   static const _scope = 'dvc:read';
+  static const _accessLifetime = 600;
+  static const _connectionLifetime = 365 * 24 * 60 * 60;
+  static const _idleLifetime = 30 * 24 * 60 * 60;
+  static const _retryWindow = 30;
   String get _resource => issuer.resolve('/mcp').toString();
 
   Future<String?> verifyToken(String token) async {
@@ -55,7 +64,7 @@ class OAuthEndpoint {
             'authorization_endpoint': '${issuer.resolve('/authorize')}',
             'token_endpoint': '${issuer.resolve('/token')}',
             'response_types_supported': ['code'],
-            'grant_types_supported': ['authorization_code'],
+            'grant_types_supported': ['authorization_code', 'refresh_token'],
             'code_challenge_methods_supported': ['S256'],
             'token_endpoint_auth_methods_supported': ['none'],
             'scopes_supported': [_scope],
@@ -175,6 +184,10 @@ class OAuthEndpoint {
       bytes.addAll(chunk);
     }
     final form = Uri.splitQueryString(utf8.decode(bytes));
+    if (form['grant_type'] == 'refresh_token') {
+      await _refresh(response, form);
+      return;
+    }
     if (!_matchesClient(form) || form['grant_type'] != 'authorization_code') {
       _error(response, 'invalid_request');
       return;
@@ -207,13 +220,145 @@ class OAuthEndpoint {
       _error(response, 'invalid_grant');
       return;
     }
-    const expiresIn = 3600;
+    final now = _now;
+    final id = _randomString();
+    final expires = now + _connectionLifetime;
+    final refresh = _refreshToken(id, 0, expires);
+    try {
+      await _connections.create(id, {
+        'userId': uid,
+        'clientId': clientId,
+        'resource': _resource,
+        'scope': _scope,
+        'createdAt': _timestamp(now),
+        'expiresAt': expires,
+        'deleteAt': _timestamp(now + _idleLifetime),
+        'revoked': false,
+        'generation': 0,
+        'refreshHash': _refreshHash(refresh),
+      });
+    } catch (_) {
+      _storageUnavailable(response);
+      return;
+    }
+    _tokens(response, id, uid, refresh, now);
+  }
+
+  Future<void> _refresh(HttpResponse response, Map<String, String> form) async {
+    if (form['client_id'] != clientId ||
+        (form['resource'] != null && form['resource'] != _resource) ||
+        (form['scope'] != null && form['scope'] != _scope) ||
+        (form['redirect_uri'] != null &&
+            form['redirect_uri'] != '$clientRedirect')) {
+      _error(response, 'invalid_request');
+      return;
+    }
+    final supplied = form['refresh_token'];
+    if (supplied == null || supplied.isEmpty) {
+      _error(response, 'invalid_request');
+      return;
+    }
+    final claims = _read(supplied, 'refresh');
+    if (claims == null || claims['client_id'] != clientId) {
+      _error(response, 'invalid_grant');
+      return;
+    }
+
+    final id = claims['sid'] as String;
+    final generation = claims['generation'] as int;
+    final hash = _refreshHash(supplied);
+    final Map<String, Object>? connection;
+    try {
+      connection = await _connections.update(id, (fields) {
+        final now = _now;
+        final expires = fields['expiresAt'] as int;
+        if (fields['revoked'] == true ||
+            fields['clientId'] != clientId ||
+            fields['resource'] != _resource ||
+            fields['scope'] != _scope ||
+            expires <= now ||
+            !(fields['deleteAt'] as DateTime).isAfter(_timestamp(now))) {
+          return null;
+        }
+
+        final current = fields['generation'] as int;
+        if (current == generation && fields['refreshHash'] == hash) {
+          return {
+            ...fields,
+            'generation': current + 1,
+            'refreshHash': _refreshHash(
+              _refreshToken(id, current + 1, expires),
+            ),
+            'previousHash': hash,
+            'rotatedAt': now,
+            'deleteAt': _timestamp(min(expires, now + _idleLifetime)),
+          };
+        }
+        if (generation == current - 1 &&
+            fields['previousHash'] == hash &&
+            now < (fields['rotatedAt'] as int) + _retryWindow) {
+          return fields;
+        }
+        // 署名済みの古い世代の再提示を検知したら接続を失効する。
+        if (generation < current) return {...fields, 'revoked': true};
+        return null;
+      });
+    } catch (_) {
+      _storageUnavailable(response);
+      return;
+    }
+    if (connection == null || connection['revoked'] == true) {
+      _error(response, 'invalid_grant');
+      return;
+    }
+    _tokens(
+      response,
+      id,
+      connection['userId'] as String,
+      _refreshToken(
+        id,
+        connection['generation'] as int,
+        connection['expiresAt'] as int,
+      ),
+      connection['rotatedAt'] as int,
+    );
+  }
+
+  String _refreshToken(String id, int generation, int expires) => _signUntil(
+    'refresh',
+    expires,
+    {'sid': id, 'generation': generation, 'client_id': clientId},
+  );
+
+  String _refreshHash(String token) => _mac('refresh-hash:$token');
+
+  DateTime _timestamp(int seconds) =>
+      DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+
+  void _tokens(
+    HttpResponse response,
+    String id,
+    String uid,
+    String refresh,
+    int issuedAt,
+  ) {
+    final expires = issuedAt + _accessLifetime;
     _json(response, {
-      'access_token': _sign('access', expiresIn, {'sub': uid, 'scope': _scope}),
+      'access_token': _signUntil('access', expires, {
+        'sid': id,
+        'sub': uid,
+        'scope': _scope,
+      }),
+      'refresh_token': refresh,
       'token_type': 'Bearer',
-      'expires_in': expiresIn,
+      'expires_in': max(0, expires - _now),
       'scope': _scope,
     });
+  }
+
+  void _storageUnavailable(HttpResponse response) {
+    response.statusCode = HttpStatus.serviceUnavailable;
+    _json(response, {'error': 'temporarily_unavailable'});
   }
 
   bool _matchesClient(Map<String, String> values) =>
@@ -232,7 +377,10 @@ class OAuthEndpoint {
   String _base64(List<int> bytes) => base64UrlEncode(bytes).replaceAll('=', '');
   int get _now => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-  String _sign(String use, int lifetime, Map<String, Object?> claims) {
+  String _sign(String use, int lifetime, Map<String, Object?> claims) =>
+      _signUntil(use, _now + lifetime, claims);
+
+  String _signUntil(String use, int expires, Map<String, Object?> claims) {
     final payload = _base64(
       utf8.encode(
         jsonEncode({
@@ -240,7 +388,7 @@ class OAuthEndpoint {
           'iss': '$issuer',
           'aud': _resource,
           'use': use,
-          'exp': _now + lifetime,
+          'exp': expires,
         }),
       ),
     );
