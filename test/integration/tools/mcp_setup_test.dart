@@ -85,7 +85,7 @@ printf 'firebase %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
     }
 
     final output = await runSetup(
-      'web-client.apps.googleusercontent.com\n',
+      'web-client.apps.googleusercontent.com\nMuse\nhttps://agent.meta.ai/api/hatch/oauth/callback\n\n',
       'test-project',
     );
     final config = File(
@@ -95,6 +95,12 @@ printf 'firebase %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
     expect(
       firstConfig,
       contains('MEMORA_FIREBASE_API_KEY: "firebase-api-key"'),
+    );
+    expect(firstConfig, contains('memora-mcp-chatgpt'));
+    expect(firstConfig, contains('memora-mcp-muse'));
+    expect(
+      firstConfig,
+      contains('https://agent.meta.ai/api/hatch/oauth/callback'),
     );
     expect(firstConfig, contains('web-client.apps.googleusercontent.com'));
     expect(
@@ -143,7 +149,7 @@ printf 'firebase %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
     );
 
     log.writeAsStringSync('');
-    await runSetup('');
+    await runSetup('\n');
     expect(config.readAsStringSync(), firstConfig);
     expect(log.readAsStringSync(), isNot(contains('get-key-string')));
     expect(log.readAsStringSync(), isNot(contains('databases create')));
@@ -151,5 +157,8 @@ printf 'firebase %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
       log.readAsLinesSync().singleWhere((line) => line.contains('run deploy')),
       contains('run deploy memora-mcp'),
     );
+    await runSetup('-muse\n\n');
+    expect(config.readAsStringSync(), isNot(contains('memora-mcp-muse')));
+    expect(config.readAsStringSync(), contains('memora-mcp-chatgpt'));
   });
 }
