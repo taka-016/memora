@@ -241,7 +241,7 @@ class OAuthEndpoint {
       _storageUnavailable(response);
       return;
     }
-    _tokens(response, id, uid, refresh, now);
+    _tokens(response, id, uid, refresh);
   }
 
   Future<void> _refresh(HttpResponse response, Map<String, String> form) async {
@@ -320,7 +320,7 @@ class OAuthEndpoint {
         connection['generation'] as int,
         connection['expiresAt'] as int,
       ),
-      connection['rotatedAt'] as int,
+      issuedAt: connection['rotatedAt'] as int,
     );
   }
 
@@ -339,10 +339,11 @@ class OAuthEndpoint {
     HttpResponse response,
     String id,
     String uid,
-    String refresh,
-    int issuedAt,
-  ) {
-    final expires = issuedAt + _accessLifetime;
+    String refresh, {
+    int? issuedAt,
+  }) {
+    final now = _now;
+    final expires = (issuedAt ?? now) + _accessLifetime;
     _json(response, {
       'access_token': _signUntil('access', expires, {
         'sid': id,
@@ -351,7 +352,7 @@ class OAuthEndpoint {
       }),
       'refresh_token': refresh,
       'token_type': 'Bearer',
-      'expires_in': max(0, expires - _now),
+      'expires_in': max(0, expires - now),
       'scope': _scope,
     });
   }
