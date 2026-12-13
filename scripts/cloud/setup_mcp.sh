@@ -67,9 +67,12 @@ gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$serv
 if ! gcloud firestore databases describe --database="$connection_database" --project "$project" >/dev/null 2>&1; then
   gcloud firestore databases create --database="$connection_database" --location="$region" --type=firestore-native --project "$project"
 fi
-firebase deploy --config services/mcp/firebase.json --only firestore:rules --project "$project"
-gcloud firestore fields ttls update deleteAt --collection-group=mcp_connections --enable-ttl   --database="$connection_database" --project "$project"
-gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$service_account"   --role roles/datastore.user   --condition="expression=resource.name == \"projects/$project/databases/$connection_database\",title=memora-mcp-connections" >/dev/null
+firebase deploy --config services/mcp/firebase.mcp.json --only firestore:rules --project "$project"
+gcloud firestore fields ttls update deleteAt --collection-group=mcp_connections --enable-ttl \
+  --database="$connection_database" --project "$project"
+gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$service_account" \
+  --role roles/datastore.user \
+  --condition="expression=resource.name == \"projects/$project/databases/$connection_database\",title=memora-mcp-connections" >/dev/null
 
 if ! gcloud secrets describe memora-mcp-google-client-secret --project "$project" >/dev/null 2>&1; then
   printf 'Google OAuthクライアントのシークレットを入力してください。\n'

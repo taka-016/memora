@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "memora-mcp",
+      "rules": "firestore.rules"
+    }
+  ]
+}
