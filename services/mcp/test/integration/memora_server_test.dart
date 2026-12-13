@@ -5,6 +5,8 @@ import 'package:memora_mcp/memora_server.dart';
 import 'package:memora_mcp/oauth_endpoint.dart';
 import 'package:test/test.dart';
 
+import '../helpers/memory_mcp_connections.dart';
+
 void main() {
   test('Originの重複を拒否した後もMCP認証とOAuthメタデータの取得を処理する', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -19,6 +21,7 @@ void main() {
       clientId: 'chatgpt-client',
       clientRedirect: Uri.https('chatgpt.com', '/callback'),
       googleClientId: 'google-client',
+      connections: MemoryMcpConnections(),
       signingKey: List.filled(32, 15),
       exchangeGoogleCode: (_, _) async => null,
     );

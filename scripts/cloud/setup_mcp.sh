@@ -3,6 +3,7 @@ set -euo pipefail
 
 project="$1"
 region="$2"
+connection_database="memora-mcp"
 service_account="memora-mcp@${project}.iam.gserviceaccount.com"
 config="services/mcp/cloud-run.${project}.${region}.local.yaml"
 
@@ -54,7 +55,7 @@ CONFIG
   trap - EXIT
 fi
 
-gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com --project "$project"
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com firestore.googleapis.com firebaserules.googleapis.com --project "$project"
 if ! gcloud artifacts repositories describe memora-mcp --location "$region" --project "$project" >/dev/null 2>&1; then
   gcloud artifacts repositories create memora-mcp --repository-format docker --location "$region" --project "$project"
 fi
@@ -62,6 +63,16 @@ if ! gcloud iam service-accounts describe "$service_account" --project "$project
   gcloud iam service-accounts create memora-mcp --project "$project"
 fi
 gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$service_account" --role roles/datastore.viewer --condition=None >/dev/null
+
+if ! gcloud firestore databases describe --database="$connection_database" --project "$project" >/dev/null 2>&1; then
+  gcloud firestore databases create --database="$connection_database" --location="$region" --type=firestore-native --project "$project"
+fi
+firebase deploy --config services/mcp/firebase.mcp.json --only firestore:rules --project "$project"
+gcloud firestore fields ttls update deleteAt --collection-group=mcp_connections --enable-ttl \
+  --database="$connection_database" --project "$project"
+gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$service_account" \
+  --role roles/datastore.user \
+  --condition="expression=resource.name == \"projects/$project/databases/$connection_database\",title=memora-mcp-connections" >/dev/null
 
 if ! gcloud secrets describe memora-mcp-google-client-secret --project "$project" >/dev/null 2>&1; then
   printf 'Google OAuthクライアントのシークレットを入力してください。\n'

@@ -15,12 +15,23 @@ void main() {
       File('scripts/cloud/$script').copySync('${scripts.path}/$script');
     }
 
+    final mcp = Directory('${project.path}/services/mcp')
+      ..createSync(recursive: true);
+    for (final file in ['firebase.mcp.json', 'firestore.rules']) {
+      File('services/mcp/$file').copySync('${mcp.path}/$file');
+    }
+
     final gcloud = File('${bin.path}/gcloud')
       ..writeAsStringSync(r'''
 #!/bin/bash
 printf 'gcloud %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
 case "$1 $2" in
   'run revisions') echo '[]' ;;
+  'firestore databases')
+    case "$3" in
+      describe) [[ -f database-created ]] ;;
+      create) touch database-created ;;
+    esac ;;
   'auth list') echo test@example.com ;;
   'billing projects') echo True ;;
   'projects describe') echo 123456789 ;;
@@ -38,8 +49,19 @@ esac
 #!/bin/bash
 printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
 ''');
+    final firebase = File('${bin.path}/firebase')
+      ..writeAsStringSync(r'''
+#!/bin/bash
+printf 'firebase %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
+[[ "$1" == deploy && "$2" == --config && -f "$3" ]]
+''');
     expect(
-      Process.runSync('chmod', ['+x', gcloud.path, docker.path]).exitCode,
+      Process.runSync('chmod', [
+        '+x',
+        gcloud.path,
+        docker.path,
+        firebase.path,
+      ]).exitCode,
       0,
     );
 
@@ -96,10 +118,35 @@ printf 'docker %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
       ),
     );
 
+    final commands = log.readAsStringSync();
+    expect(
+      commands,
+      contains('firestore databases create --database=memora-mcp'),
+    );
+    expect(
+      commands,
+      contains(
+        'firebase deploy --config services/mcp/firebase.mcp.json --only firestore:rules',
+      ),
+    );
+    expect(
+      commands,
+      contains(
+        'fields ttls update deleteAt --collection-group=mcp_connections --enable-ttl --database=memora-mcp',
+      ),
+    );
+    expect(
+      commands,
+      contains(
+        'roles/datastore.user --condition=expression=resource.name == "projects/test-project/databases/memora-mcp"',
+      ),
+    );
+
     log.writeAsStringSync('');
     await runSetup('');
     expect(config.readAsStringSync(), firstConfig);
     expect(log.readAsStringSync(), isNot(contains('get-key-string')));
+    expect(log.readAsStringSync(), isNot(contains('databases create')));
     expect(
       log.readAsLinesSync().singleWhere((line) => line.contains('run deploy')),
       contains('run deploy memora-mcp'),

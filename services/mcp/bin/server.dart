@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:memora_mcp/firebase_google_login.dart';
 import 'package:memora_mcp/firestore_dvc_data.dart';
+import 'package:memora_mcp/firestore_mcp_connections.dart';
 import 'package:memora_mcp/memora_server.dart';
 import 'package:memora_mcp/oauth_endpoint.dart';
 
@@ -39,7 +40,17 @@ Future<void> main() async {
     googleClientSecret: _required('MEMORA_GOOGLE_CLIENT_SECRET'),
     callback: issuer.resolve('/oauth/google/callback'),
   );
+  final projectId = _required('MEMORA_FIREBASE_PROJECT_ID');
+  Future<String> accessToken() => _cloudRunAccessToken(client);
   final oauth = OAuthEndpoint(
+    connections: FirestoreMcpConnections(
+      client: client,
+      documents: Uri.https(
+        'firestore.googleapis.com',
+        '/v1/projects/$projectId/databases/${FirestoreMcpConnections.database}/documents',
+      ),
+      accessToken: accessToken,
+    ),
     issuer: issuer,
     clientId: _required('MEMORA_CHATGPT_CLIENT_ID'),
     clientRedirect: Uri.parse(_required('MEMORA_CHATGPT_REDIRECT_URI')),
@@ -47,14 +58,13 @@ Future<void> main() async {
     signingKey: base64Decode(_required('MEMORA_MCP_SIGNING_KEY')),
     exchangeGoogleCode: login.exchange,
   );
-  final projectId = _required('MEMORA_FIREBASE_PROJECT_ID');
   final firestore = FirestoreDvcData(
     client: client,
     runQuery: Uri.https(
       'firestore.googleapis.com',
       '/v1/projects/$projectId/databases/(default)/documents:runQuery',
     ),
-    accessToken: () => _cloudRunAccessToken(client),
+    accessToken: accessToken,
   );
   final memora = MemoraServer(
     oauth: oauth,
