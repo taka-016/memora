@@ -85,7 +85,7 @@ printf 'firebase %s\n' "$*" >> "$MEMORA_TEST_COMMAND_LOG"
     }
 
     final output = await runSetup(
-      'web-client.apps.googleusercontent.com\nMuse\nhttps://agent.meta.ai/api/hatch/oauth/callback\n\n',
+      'web-client.apps.googleusercontent.com\nChatGPT\nhttps://chatgpt.com/callback\nMuse\nhttps://agent.meta.ai/api/hatch/oauth/callback\n\n',
       'test-project',
     );
     final config = File(

@@ -61,7 +61,7 @@ void main() {
         'client_id': id,
         'redirect_uri': '$redirect',
         'resource': resource,
-        'state': 'chatgpt-state',
+        'state': '$id-state',
         'response_type': 'code',
         'code_challenge': challenge,
         'code_challenge_method': 'S256',
@@ -84,7 +84,7 @@ void main() {
         reply.replace(queryParameters: {}).toString().split('?').first,
         redirect,
       );
-      expect(reply.queryParameters['state'], 'chatgpt-state');
+      expect(reply.queryParameters['state'], '$id-state');
       await callback.drain<void>();
 
       Future<(int, Map<String, dynamic>)> exchange(
