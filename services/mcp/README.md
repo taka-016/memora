@@ -13,6 +13,7 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
 
    ```bash
    gcloud --version
+   firebase --version
    docker info --format '{{.ServerVersion}}'
    docker buildx inspect --bootstrap
    just --version
@@ -21,7 +22,7 @@ Androidのdotから、指定したグループと年月のDVCポイント利用�
    curl --version
    ```
 
-3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、IAM設定ができるGoogleアカウントを用意します。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
+3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、Firestoreデータベース・ルール・TTLの設定、IAM設定ができるGoogleアカウントを用意します。Firebase CLIも同じプロジェクトにアクセスできるアカウントで `firebase login` を実行します。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
 
 ### 1. 端末で `just mcp-setup` を実行する
 
@@ -139,6 +140,24 @@ Google OAuthクライアントIDを入力してください。
 | Googleログイン後にChatGPTに戻れない | ChatGPTの管理画面に表示されたコールバックURLと `MEMORA_CHATGPT_REDIRECT_URI` を照合します。Firebase Authenticationでは、Googleが有効で、Cloud Runのホスト名が承認済みドメインに追加されているか確認します。 |
 | 接続できるがグループを参照できない | Googleログインで選んだアカウントでMemoraのオンライン版を開き、対象グループが表示されることを確認します。年表に表示されるグループ名で尋ね直します。 |
 | ChatGPTのWeb版ではツールを使えるがdotで呼び出せない | Android側のChatGPTアカウントとワークスペースを確認し、再接続を求められたら同じGoogleアカウントで接続します。dotの回答に実データが返るまで、Androidでの照合結果は未確認として記録します。 |
+
+## MCP接続の更新と取り消し
+
+- 自動更新の導入時は `just mcp-setup` でCloud Runを更新します。セットアップは接続専用のFirestoreデータベース `memora-mcp` を作成し、アプリからのアクセスを拒否するルールを配備します。Cloud Runの書き込み権限はこのデータベース内に限定します。既存のアプリデータベースでは従来の読み取り権限を使います。
+- 導入前から利用しているChatGPT接続は、リフレッシュトークンを受け取るために一度接続し直します。導入後のアクセストークンは10分で失効します。接続は作成から365日、または最後の更新から30日間未使用で失効します。失効時刻には更新を拒否し、FirestoreのTTLで接続とハッシュを後から削除します。
+- 更新済みのトークンは、後継トークンが未使用で更新から30秒以内の場合に限り、同じ更新結果を返します。保持するハッシュは現在と直前の2個で、更新時に入れ替わります。それより古い世代を含め、再試行の条件から外れた使用済みトークンの再提示を検知すると、接続全体を失効させます。
+
+### 運用者が接続を取り消す
+
+1. [Firestoreのデータ画面](https://console.cloud.google.com/firestore)で対象プロジェクトのデータベース `memora-mcp` を開き、トップレベルの `mcp_connections` を選びます。
+2. `userId`（Firebase AuthenticationのUID）、`createdAt`、接続ID（ドキュメントID）を照合して対象を開きます。
+3. `revoked` をブール値 `true` にして保存します。すでに `true` なら取り消し済みです。以後、その接続の更新は拒否されます。発行済みアクセストークンは元の期限まで利用でき、取り消しから最大10分で期限が切れます。切り替え前に発行したアクセストークンの有効期間は発行から最大1時間です。
+
+### 導入後の確認
+
+1. ChatGPTで接続し、DVCポイントを照会します。10分を超えてからもう一度照会し、Googleログインを挟まず結果が返ることを確認します。
+2. 確認に使った接続を取り消し、アクセストークンの期限後に更新が拒否されることを確認します。
+3. 同じGoogleアカウントでChatGPTを再接続し、DVCポイントを照会できることを確認します。
 
 ## Cloud Runの更新
 
