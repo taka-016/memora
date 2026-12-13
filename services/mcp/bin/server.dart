@@ -52,8 +52,7 @@ Future<void> main() async {
       accessToken: accessToken,
     ),
     issuer: issuer,
-    clientId: _required('MEMORA_CHATGPT_CLIENT_ID'),
-    clientRedirect: Uri.parse(_required('MEMORA_CHATGPT_REDIRECT_URI')),
+    clients: _clients(_required('MEMORA_MCP_CLIENTS')),
     googleClientId: googleClientId,
     signingKey: base64Decode(_required('MEMORA_MCP_SIGNING_KEY')),
     exchangeGoogleCode: login.exchange,
@@ -101,4 +100,24 @@ Future<String> _cloudRunAccessToken(HttpClient client) async {
   }
   final token = jsonDecode(await utf8.decoder.bind(response).join());
   return token['access_token'] as String;
+}
+
+Map<String, String> _clients(String json) {
+  final clients = <String, String>{};
+  for (final entry in jsonDecode(json) as List) {
+    final id = entry['clientId'] as String;
+    final redirect = entry['redirectUri'] as String;
+    final uri = Uri.parse(redirect);
+    if (!RegExp(r'^memora-mcp-[a-z0-9][a-z0-9-]*$').hasMatch(id) ||
+        clients.containsKey(id) ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasFragment) {
+      throw const FormatException('MCPのクライアントIDまたはリダイレクトURIが不正です。');
+    }
+    clients[id] = redirect;
+  }
+  if (clients.isEmpty) throw const FormatException('MCPのクライアントを登録してください。');
+  return clients;
 }

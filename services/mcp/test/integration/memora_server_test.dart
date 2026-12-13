@@ -18,8 +18,7 @@ void main() {
     final issuer = Uri.http('127.0.0.1:${server.port}');
     final oauth = OAuthEndpoint(
       issuer: issuer,
-      clientId: 'chatgpt-client',
-      clientRedirect: Uri.https('chatgpt.com', '/callback'),
+      clients: const {'memora-mcp-chatgpt': 'https://chatgpt.com/callback'},
       googleClientId: 'google-client',
       connections: MemoryMcpConnections(),
       signingKey: List.filled(32, 15),
