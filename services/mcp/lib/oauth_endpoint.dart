@@ -9,20 +9,19 @@ import 'mcp_connections.dart';
 class OAuthEndpoint {
   OAuthEndpoint({
     required this.issuer,
-    required this.clientId,
-    required this.clientRedirect,
+    required Map<String, String> clients,
     required this.googleClientId,
     required List<int> signingKey,
     required this.exchangeGoogleCode,
     required McpConnections connections,
-  }) : _connections = connections,
+  }) : _clients = Map.unmodifiable(clients),
+       _connections = connections,
        _hmac = Hmac(sha256, signingKey) {
     if (signingKey.length < 32) throw ArgumentError('署名鍵は32バイト以上必要です。');
   }
 
   final Uri issuer;
-  final String clientId;
-  final Uri clientRedirect;
+  final Map<String, String> _clients;
   final String googleClientId;
   final Future<String?> Function(String code, String verifier)
   exchangeGoogleCode;
@@ -41,7 +40,9 @@ class OAuthEndpoint {
 
   Future<String?> verifyToken(String token) async {
     final claims = _read(token, 'access');
-    if (claims?['scope'] != _scope) return null;
+    if (claims?['scope'] != _scope ||
+        !_clients.containsKey(claims?['client_id']))
+      return null;
     return claims?['sub'] as String?;
   }
 
@@ -119,6 +120,8 @@ class OAuthEndpoint {
       'code_challenge_method': 'S256',
       'code_challenge': _challenge(_googleVerifier(nonce)),
       'state': _sign('state', 600, {
+        'client_id': query['client_id'],
+        'redirect_uri': query['redirect_uri'],
         'state': state,
         'challenge': challenge,
         'nonce': nonce,
@@ -130,7 +133,10 @@ class OAuthEndpoint {
   void _googleCallback(HttpRequest request) {
     final query = request.uri.queryParameters;
     final state = _read(query['state'], 'state');
+    final redirect = _clients[state?['client_id']];
     if (state == null ||
+        redirect == null ||
+        redirect != state['redirect_uri'] ||
         !request.cookies.any(
           (cookie) =>
               cookie.name == _cookieName && cookie.value == state['nonce'],
@@ -147,6 +153,7 @@ class OAuthEndpoint {
         ..httpOnly = true
         ..sameSite = SameSite.lax,
     );
+    final clientRedirect = Uri.parse(redirect);
     final code = query['code'];
     _redirect(
       request.response,
@@ -159,6 +166,8 @@ class OAuthEndpoint {
             'error': 'access_denied'
           else
             'code': _sign('code', 120, {
+              'client_id': state['client_id'],
+              'redirect_uri': redirect,
               'code': code,
               'challenge': state['challenge'],
               'nonce': state['nonce'],
@@ -192,9 +201,12 @@ class OAuthEndpoint {
       _error(response, 'invalid_request');
       return;
     }
+    final clientId = form['client_id']!;
     final code = _read(form['code'], 'code');
     final verifier = form['code_verifier'];
     if (code == null ||
+        code['client_id'] != clientId ||
+        code['redirect_uri'] != form['redirect_uri'] ||
         verifier == null ||
         verifier.length < 43 ||
         verifier.length > 128 ||
@@ -223,7 +235,7 @@ class OAuthEndpoint {
     final now = _now;
     final id = _randomString();
     final expires = now + _connectionLifetime;
-    final refresh = _refreshToken(id, 0, expires);
+    final refresh = _refreshToken(clientId, id, 0, expires);
     try {
       await _connections.create(id, {
         'userId': uid,
@@ -241,15 +253,17 @@ class OAuthEndpoint {
       _storageUnavailable(response);
       return;
     }
-    _tokens(response, id, uid, refresh);
+    _tokens(response, clientId, id, uid, refresh);
   }
 
   Future<void> _refresh(HttpResponse response, Map<String, String> form) async {
-    if (form['client_id'] != clientId ||
+    final clientId = form['client_id'];
+    if (clientId == null ||
+        !_clients.containsKey(clientId) ||
         (form['resource'] != null && form['resource'] != _resource) ||
         (form['scope'] != null && form['scope'] != _scope) ||
         (form['redirect_uri'] != null &&
-            form['redirect_uri'] != '$clientRedirect')) {
+            form['redirect_uri'] != _clients[clientId])) {
       _error(response, 'invalid_request');
       return;
     }
@@ -287,7 +301,7 @@ class OAuthEndpoint {
             ...fields,
             'generation': current + 1,
             'refreshHash': _refreshHash(
-              _refreshToken(id, current + 1, expires),
+              _refreshToken(clientId, id, current + 1, expires),
             ),
             'previousHash': hash,
             'rotatedAt': now,
@@ -313,9 +327,11 @@ class OAuthEndpoint {
     }
     _tokens(
       response,
+      clientId,
       id,
       connection['userId'] as String,
       _refreshToken(
+        clientId,
         id,
         connection['generation'] as int,
         connection['expiresAt'] as int,
@@ -324,11 +340,16 @@ class OAuthEndpoint {
     );
   }
 
-  String _refreshToken(String id, int generation, int expires) => _signUntil(
-    'refresh',
-    expires,
-    {'sid': id, 'generation': generation, 'client_id': clientId},
-  );
+  String _refreshToken(
+    String clientId,
+    String id,
+    int generation,
+    int expires,
+  ) => _signUntil('refresh', expires, {
+    'sid': id,
+    'generation': generation,
+    'client_id': clientId,
+  });
 
   String _refreshHash(String token) => _mac('refresh-hash:$token');
 
@@ -337,6 +358,7 @@ class OAuthEndpoint {
 
   void _tokens(
     HttpResponse response,
+    String clientId,
     String id,
     String uid,
     String refresh, {
@@ -347,6 +369,7 @@ class OAuthEndpoint {
     _json(response, {
       'access_token': _signUntil('access', expires, {
         'sid': id,
+        'client_id': clientId,
         'sub': uid,
         'scope': _scope,
       }),
@@ -363,8 +386,8 @@ class OAuthEndpoint {
   }
 
   bool _matchesClient(Map<String, String> values) =>
-      values['client_id'] == clientId &&
-      values['redirect_uri'] == '$clientRedirect' &&
+      values['redirect_uri'] != null &&
+      values['redirect_uri'] == _clients[values['client_id']] &&
       values['resource'] == _resource;
 
   static final _pkce = RegExp(r'^[A-Za-z0-9._~-]+$');

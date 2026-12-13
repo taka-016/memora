@@ -47,14 +47,52 @@ MEMORA_MCP_ISSUER: "$issuer"
 MEMORA_FIREBASE_PROJECT_ID: "$project"
 MEMORA_FIREBASE_API_KEY: "${firebase_api_key:?Firebase APIキーを取得できませんでした。}"
 MEMORA_GOOGLE_CLIENT_ID: "$google_client_id"
-MEMORA_CHATGPT_CLIENT_ID: "memora-mcp"
-MEMORA_CHATGPT_REDIRECT_URI: "https://chatgpt.com/connector_platform_oauth_redirect"
 TZ: "Asia/Tokyo"
 CONFIG
   mv -- "$temporary_config" "$config"
   trap - EXIT
 fi
 
+clients='[]'
+if grep -q '^MEMORA_MCP_CLIENTS:' "$config"; then
+  clients="$(sed -n 's/^MEMORA_MCP_CLIENTS: //p' "$config" | jq -ec 'fromjson | arrays')"
+fi
+
+while true; do
+  jq -r '.[] | "\(.clientId)  \(.redirectUri)"' <<< "$clients"
+  printf '追加・変更するAI名、削除する場合は -AI名 を入力してください（空欄で確定）。\n'
+  read -r name
+  if [[ -z "$name" ]]; then
+    if [[ "$clients" != '[]' ]]; then break; fi
+    echo 'AIを1件以上登録してください。' >&2
+    continue
+  fi
+  if [[ ! "$name" =~ ^-?[a-zA-Z0-9][a-zA-Z0-9-]*$ ]]; then
+    echo 'AI名は半角英数字とハイフンで入力してください。' >&2
+    continue
+  fi
+  name="${name,,}"
+  id="memora-mcp-${name#-}"
+  if [[ "$name" == -* ]]; then
+    clients="$(jq -c --arg id "$id" 'map(select(.clientId != $id))' <<< "$clients")"
+    continue
+  fi
+  printf '%s のリダイレクトURIを入力してください。\n' "$id"
+  IFS= read -r redirect
+  if [[ ! "$redirect" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?([/?][^[:space:]#]*)?$ ]]; then
+    echo 'フラグメントのないHTTPSのURLを入力してください。' >&2
+    continue
+  fi
+  clients="$(jq -c --arg id "$id" --arg uri "$redirect" \
+    'map(select(.clientId != $id)) + [{clientId: $id, redirectUri: $uri}]' <<< "$clients")"
+done
+
+temporary_config="$(mktemp "${config}.XXXXXX")"
+trap 'rm -f -- "$temporary_config"' EXIT
+sed -E '/^MEMORA_(CHATGPT_CLIENT_ID|CHATGPT_REDIRECT_URI|MCP_CLIENTS):/d' "$config" > "$temporary_config"
+printf 'MEMORA_MCP_CLIENTS: %s\n' "$(jq -c 'tojson' <<< "$clients")" >> "$temporary_config"
+mv -- "$temporary_config" "$config"
+trap - EXIT
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com firestore.googleapis.com firebaserules.googleapis.com --project "$project"
 if ! gcloud artifacts repositories describe memora-mcp --location "$region" --project "$project" >/dev/null 2>&1; then
   gcloud artifacts repositories create memora-mcp --repository-format docker --location "$region" --project "$project"
