@@ -119,6 +119,14 @@ Googleログインには、Firebaseの各Androidアプリへの署名証明書�
 - 接続先は`.firebaserc`の`projects.default`。アクセストークンは自動取得する。CIでは`FIRESTORE_ACCESS_TOKEN`に有効なOAuthアクセストークンを指定可。
 - 初回のビルド番号変更・Firestore文書登録は不要。最低対応ビルド番号は配布後に旧版を停止するときだけ設定する。
 
+#### Cloud Functionsの初回設定
+
+1. Node.js 24、npm、jq、Firebase CLI、Google Cloud CLIを用意し、両方のCLIでログインする。
+2. 対象のFirebaseプロジェクトで請求先の確認・紐づけ、APIの有効化、サービスアカウントとIAMの管理、FunctionsのデプロイとArtifact Registryの削除ポリシー設定ができることを確認する。
+3. `just functions-setup <プロジェクトID>` を実行する。請求先が未設定の場合は、利用する請求先IDを入力する。Blazeプランでは利用量に応じて料金が発生する。
+
+MCPの設定は不要。権限の反映待ちで失敗した場合は、反映後に同じコマンドを再実行する。
+
 ### アプリモード・配布
 
 - 実行・ビルドはAndroid向け。オンライン版とオフライン版は同じ端末にインストールでき、データは共有しない。機能差は[ユースケース図](./project_docs/usecase_diagram.md)を参照。

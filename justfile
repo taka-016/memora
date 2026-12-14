@@ -197,3 +197,11 @@ _mcp-target project region:
     exit 1
   fi
   echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+
+# Blazeの課金とAPI・実行権限を設定し、東京にFunctionsをデプロイする
+functions-setup project:
+  bash scripts/cloud/setup_functions.sh "$1"
+
+# Functionsだけをビルド・デプロイし、東京のFunctions用イメージを1日で自動削除する
+functions-deploy project:
+  bash scripts/cloud/deploy_functions.sh "$1"

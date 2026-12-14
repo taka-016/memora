@@ -1,0 +1,16 @@
+import { setGlobalOptions } from 'firebase-functions/v2';
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
+
+setGlobalOptions({
+  region: 'asia-northeast1',
+  minInstances: 0,
+  maxInstances: 2,
+  serviceAccount: `memora-functions@${process.env.GCLOUD_PROJECT}.iam.gserviceaccount.com`,
+});
+
+export const checkFunctions = onCall((request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'ログインしてください。');
+  }
+  return { ok: true };
+});

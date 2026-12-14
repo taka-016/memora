@@ -1,23 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-project="$1"
+source scripts/cloud/common.sh
+project="$(cloud_project "$1")"
 region="$2"
 connection_database="memora-mcp"
 service_account="memora-mcp@${project}.iam.gserviceaccount.com"
 config="services/mcp/cloud-run.${project}.${region}.local.yaml"
 
-if [[ -z "$(gcloud auth list --filter=status:ACTIVE --format='value(account)')" ]]; then
-  gcloud auth login
-fi
-
-billing_enabled="$(gcloud billing projects describe "$project" --format='value(billingEnabled)')"
-if [[ "$billing_enabled" != [Tt]rue ]]; then
-  gcloud billing accounts list --filter='open=true'
-  printf '利用する請求先IDを入力してください。\n'
-  read -r billing_account
-  gcloud billing projects link "$project" --billing-account="${billing_account:?請求先IDが必要です。}"
-fi
+setup_cloud_project "$project"
 
 if [[ ! -f "$config" ]]; then
   project_number="$(gcloud projects describe "$project" --format='value(projectNumber)')"
@@ -33,7 +24,7 @@ if [[ ! -f "$config" ]]; then
     exit 1
   fi
 
-  gcloud services enable apikeys.googleapis.com identitytoolkit.googleapis.com --project "$project"
+  enable_apis "$project" apikeys.googleapis.com identitytoolkit.googleapis.com
   if ! gcloud services api-keys describe memora-mcp --project "$project" >/dev/null 2>&1; then
     gcloud services api-keys create --key-id=memora-mcp --api-target=service=identitytoolkit.googleapis.com --project "$project" >/dev/null
   fi
@@ -93,7 +84,7 @@ sed -E '/^MEMORA_(CHATGPT_CLIENT_ID|CHATGPT_REDIRECT_URI|MCP_CLIENTS):/d' "$conf
 printf 'MEMORA_MCP_CLIENTS: %s\n' "$(jq -c 'tojson' <<< "$clients")" >> "$temporary_config"
 mv -- "$temporary_config" "$config"
 trap - EXIT
-gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com firestore.googleapis.com firebaserules.googleapis.com --project "$project"
+enable_apis "$project" run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com firestore.googleapis.com firebaserules.googleapis.com
 if ! gcloud artifacts repositories describe memora-mcp --location "$region" --project "$project" >/dev/null 2>&1; then
   gcloud artifacts repositories create memora-mcp --repository-format docker --location "$region" --project "$project"
 fi
