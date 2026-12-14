@@ -28,9 +28,7 @@ class FirestoreCalendarGroupWatchQueryService
           current,
           members: [
             for (final doc in snapshot.docs)
-              if (FirestoreGroupMemberMapper.fromFirestore(doc)
-                  case final member?)
-                member,
+              ?FirestoreGroupMemberMapper.fromFirestore(doc),
           ],
         ),
       );

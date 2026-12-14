@@ -10,8 +10,11 @@ class CreateMemberFromUserUseCase {
 
   Future<bool> execute(UserDto user) async {
     final displayName = user.displayName?.trim();
-    if (displayName == null || displayName.isEmpty || displayName.contains('@'))
+    if (displayName == null ||
+        displayName.isEmpty ||
+        displayName.contains('@')) {
       return false;
+    }
     try {
       final newMember = Member(
         id: '',

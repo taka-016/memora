@@ -80,6 +80,13 @@ test('本人登録と招待受理は競合を防ぎ、更新前・期限切れ�
     assert.equal(saved.memberId, 'n');
     assert.ok(!('displayName' in saved));
   }
+  const hidden = await read('group_members/h:n');
+  await call('owner', 'saveMember', 'added', { displayName: '追加' });
+  for (const version of [1, 2]) {
+    await call('owner', 'updateGroup', 'h', group(link('m'), link('added')), version);
+    assert.deepEqual(await read('group_members/h:n'), hidden);
+    assert.equal((await read('group_members/h:added')).displayName, '追加');
+  }
   await assert.rejects(call('owner', 'saveMember', 'n', { displayName: '再利用' }));
 });
 

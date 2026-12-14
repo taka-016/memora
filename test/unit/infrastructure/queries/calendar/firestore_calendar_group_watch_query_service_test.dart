@@ -54,7 +54,6 @@ void main() {
     when(groupDoc.data()).thenAnswer((_) => groupData);
     when(linkDoc.data()).thenAnswer((_) => linkData);
     when(links.where('groupId', isEqualTo: 'g')).thenReturn(query);
-    verifyNever(firestore.collection('members'));
     when(snapshot.docs).thenReturn([linkDoc]);
     final values = <GroupDto?>[];
     final errors = <Object>[];
@@ -83,6 +82,7 @@ void main() {
     groupData['textColor'] = '#FFFFFF';
     linkData['color'] = '#00FF00';
     groupData['color'] = '#654321';
+    linkStream.add(snapshot);
     parentStream.add(groupDoc);
     await flush();
     expect(values.last!.textColor, '#FFFFFF');
@@ -98,7 +98,7 @@ void main() {
     expect(values.last!.members, isEmpty);
     verifyNever(firestore.collection('members'));
     when(snapshot.docs).thenReturn([]);
-    parentStream.add(groupDoc);
+    linkStream.add(snapshot);
     await flush();
     expect(values.last!.members, isEmpty);
     await subscription.cancel();

@@ -34,8 +34,8 @@ class _RetryAuth extends FakeAuthNotifier {
   }
 }
 
-class _InvitationAuth extends FakeAuthNotifier {
-  _InvitationAuth()
+class _MemberSelectionAuth extends FakeAuthNotifier {
+  _MemberSelectionAuth()
     : super(const AuthState.unauthenticated(memberSelectionRequiredMessage));
   Completer<bool> ready = Completer<bool>();
   final codes = <String>[];
@@ -77,7 +77,7 @@ void main() {
       );
     }
 
-    testWidgets('本人登録ではメールを公開せず本人が入力した表示名を使う', (tester) async {
+    Future<_MemberSelectionAuth> showSelection(WidgetTester tester) async {
       const user = UserDto(
         id: 'user',
         loginId: 'test@example.com',
@@ -85,7 +85,7 @@ void main() {
       );
       final current = MockGetCurrentUserUseCase();
       when(current.execute()).thenAnswer((_) async => user);
-      final auth = _InvitationAuth();
+      final auth = _MemberSelectionAuth();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -100,11 +100,16 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      return auth;
+    }
+
+    testWidgets('本人登録ではメールを公開せず本人が入力した表示名を使う', (tester) async {
+      final auth = await showSelection(tester);
       await tester.tap(find.text('新規作成'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(auth.registeredName, isNull);
-      await tester.enterText(find.byType(TextFormField), user.loginId);
+      await tester.enterText(find.byType(TextFormField), 'test@example.com');
       await tester.tap(find.text('登録'));
       await tester.pump();
       expect(auth.registeredName, isNull);
@@ -115,28 +120,7 @@ void main() {
     });
 
     testWidgets('招待承諾の確認中と確認失敗後も同じダイアログと入力を保持して再試行する', (tester) async {
-      const user = UserDto(
-        id: 'user',
-        loginId: 'test@example.com',
-        isVerified: true,
-      );
-      final current = MockGetCurrentUserUseCase();
-      when(current.execute()).thenAnswer((_) async => user);
-      final auth = _InvitationAuth();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authNotifierProvider.overrideWith(() => auth),
-            getCurrentUserUseCaseProvider.overrideWithValue(current),
-            appAvailabilityNotifierProvider.overrideWith(
-              _FailedAvailability.new,
-            ),
-          ],
-          child: const MaterialApp(home: AuthGuard(child: Text('アプリ本体'))),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      final auth = await showSelection(tester);
       await tester.tap(find.text('招待コード入力'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

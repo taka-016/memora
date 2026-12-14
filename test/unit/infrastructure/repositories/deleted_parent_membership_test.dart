@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:memora/application/mappers/group/group_mapper.dart';
-import 'package:memora/application/dtos/group/group_member_dto.dart';
 import 'package:memora/infrastructure/queries/group/firestore_group_query_service.dart';
 import 'package:memora/infrastructure/repositories/group/firestore_group_repository.dart';
 import 'package:memora/infrastructure/repositories/member/firestore_member_repository.dart';
@@ -15,29 +14,19 @@ void main() {
     final store = _Store();
     store.rows['groups/g'] = {'ownerId': 'a', 'name': '家族', 'version': 3};
     for (final id in ['a', 'b', 'c', 'd']) {
-      store.rows['members/$id'] = {
-        'displayName': id,
-        'version': 3,
-        'accountId': id == 'a' ? 'uid' : null,
-      };
-    }
-    for (final id in ['a', 'b', 'c']) {
       store.rows['group_members/g:$id'] = {
         'groupId': 'g',
         'memberId': id,
+        if (id != 'b') 'displayName': id,
         'isAdministrator': id == 'b',
         'orderIndex': id.codeUnitAt(0),
       };
     }
-    final deleted = Map.of(store.rows['members/b']!);
-    await FirestoreMemberRepository(firestore: store.firestore)
-        .deleteMember('b', expectedVersion: 3);
-    expect(store.rows['deleted_members/b'], deleted);
     final hidden = Map.of(store.rows['group_members/g:b']!);
     final query = FirestoreGroupQueryService(firestore: store.firestore);
     final repo = FirestoreGroupRepository(firestore: store.firestore);
     var group = (await query.getManagedGroupsWithMembersByOwnerId('a')).single;
-    expect(group.members.map((m) => m.memberId), ['a', 'c']);
+    expect(group.members.map((m) => m.memberId), ['a', 'c', 'd']);
     store.written.clear();
     await repo.updateGroup(GroupMapper.toEntity(group.copyWith(name: '変更')));
     expect(store.written, ['groups/g']);
@@ -45,12 +34,7 @@ void main() {
     final edited = group.copyWith(
       members: [
         group.members.first.copyWith(isAdministrator: true, orderIndex: 0),
-        const GroupMemberDto(
-          groupId: 'g',
-          memberId: 'd',
-          displayName: 'd',
-          orderIndex: 1,
-        ),
+        group.members.last.copyWith(orderIndex: 1),
       ],
     );
     await repo.updateGroup(GroupMapper.toEntity(edited));
