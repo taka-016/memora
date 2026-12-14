@@ -15,106 +15,55 @@ class FirestoreCalendarGroupWatchQueryService
   Stream<GroupDto?> watchCalendarGroup(String groupId) {
     late StreamController<GroupDto?> controller;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? parent;
-    final members =
-        <String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>{};
-    var generation = 0;
-    var active = true;
-
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? memberships;
     DocumentSnapshot<Map<String, dynamic>>? group;
-    List<QueryDocumentSnapshot<Map<String, dynamic>>>? links;
-    final receivedMembers = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+    QuerySnapshot<Map<String, dynamic>>? links;
 
     void publish() {
-      final currentGroup = group;
-      final currentLinks = links;
-      if (!active || currentGroup == null || currentLinks == null) return;
-      if (currentLinks.any(
-        (link) => !receivedMembers.containsKey(link.data()['memberId']),
-      )) {
-        return;
-      }
+      final current = group;
+      final snapshot = links;
+      if (current == null || !current.exists || snapshot == null) return;
       controller.add(
         FirestoreGroupMapper.fromFirestore(
-          currentGroup,
+          current,
           members: [
-            for (final link in currentLinks)
-              if (receivedMembers[link.data()['memberId']]!.exists)
-                FirestoreGroupMemberMapper.fromFirestore(
-                  link,
-                  receivedMembers[link.data()['memberId']]!,
-                ),
+            for (final doc in snapshot.docs)
+              if (FirestoreGroupMemberMapper.fromFirestore(doc)
+                  case final member?)
+                member,
           ],
         ),
       );
     }
 
-    Future<void> refresh(
-      DocumentSnapshot<Map<String, dynamic>> snapshot,
-    ) async {
-      final version = ++generation;
-      group = snapshot;
-      links = null;
-      try {
-        final fetched = snapshot.exists
-            ? (await firestore
-                      .collection('group_members')
-                      .where('groupId', isEqualTo: groupId)
-                      .get())
-                  .docs
-            : <QueryDocumentSnapshot<Map<String, dynamic>>>[];
-        if (!active || version != generation) return;
-        final ids = fetched
-            .map((link) => link.data()['memberId'] as String)
-            .toSet();
-        for (final id in members.keys.toList()) {
-          if (!ids.contains(id)) {
-            receivedMembers.remove(id);
-            await members.remove(id)!.cancel();
-          }
-        }
-        if (!active || version != generation) return;
-        links = fetched;
-        for (final id in ids) {
-          if (members.containsKey(id)) continue;
-          members[id] = firestore
-              .collection('members')
-              .doc(id)
-              .snapshots()
-              .listen((member) {
-                if (!active || !members.containsKey(id)) return;
-                receivedMembers[id] = member;
-                publish();
-              }, onError: controller.addError);
-        }
-        if (!snapshot.exists) {
-          controller.add(null);
-        } else {
-          publish();
-        }
-      } catch (error, stack) {
-        if (active && version == generation) controller.addError(error, stack);
-      }
-    }
-
     controller = StreamController<GroupDto?>(
       onListen: () {
-        parent = firestore
-            .collection('groups')
-            .doc(groupId)
-            .snapshots()
-            .listen(
-              (snapshot) => unawaited(refresh(snapshot)),
-              onError: controller.addError,
-            );
+        parent = firestore.collection('groups').doc(groupId).snapshots().listen(
+          (doc) {
+            group = doc;
+            if (!doc.exists) {
+              controller.add(null);
+              unawaited(memberships?.cancel());
+              memberships = null;
+              links = null;
+              return;
+            }
+            memberships ??= firestore
+                .collection('group_members')
+                .where('groupId', isEqualTo: groupId)
+                .snapshots()
+                .listen((snapshot) {
+                  links = snapshot;
+                  publish();
+                }, onError: controller.addError);
+            publish();
+          },
+          onError: controller.addError,
+        );
       },
       onCancel: () async {
-        active = false;
-        generation++;
         await parent?.cancel();
-        await Future.wait(
-          members.values.map((subscription) => subscription.cancel()),
-        );
-        members.clear();
+        await memberships?.cancel();
       },
     );
     return controller.stream;
