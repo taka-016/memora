@@ -1,0 +1,12 @@
+{
+  "name": "memora-functions",
+  "private": true,
+  "main": "dist/index.js",
+  "engines": {"node": "22"},
+  "scripts": {"build": "tsc"},
+  "dependencies": {
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {"typescript": "^5.9.3"}
+}

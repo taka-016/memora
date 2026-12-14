@@ -71,3 +71,4 @@ node_modules/
 /timetree-notifications.report.json
 
 /services/mcp/cloud-run.*.local.yaml*
+/services/functions/dist/
