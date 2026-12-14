@@ -214,4 +214,4 @@ functions-retry-membership project:
 # 所属の保存と再試行を専用のFirestore・Authenticationエミュレーターで検証する
 functions-check:
   npm --prefix services/functions run build
-  firebase emulators:exec --config services/functions/firebase.test.json --project demo-membership --only firestore,auth 'node --test services/functions/test/*.test.js'
+  firebase emulators:exec --config services/functions/firebase.test.json --project demo-membership --only firestore,auth 'node --test --test-concurrency=1 services/functions/test/*.test.js'
