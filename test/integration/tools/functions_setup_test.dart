@@ -19,7 +19,7 @@ void main() {
     }
     Directory(file('services/functions').path).createSync(recursive: true);
     Directory(file('bin').path).createSync();
-    for (final tool in ['gcloud', 'firebase', 'npm']) {
+    for (final tool in ['gcloud', 'firebase', 'npm', 'sleep']) {
       final stub = file('bin/$tool')
         ..writeAsStringSync(r'''#!/bin/bash
 echo "${0##*/} $*" >> commands
@@ -29,6 +29,13 @@ case "$*" in
   'billing projects link '*) if [[ ! -e blocked ]]; then touch paid; fi ;;
   'iam service-accounts describe '*) test -e account ;;
   'iam service-accounts create '*) touch account ;;
+  'projects add-iam-policy-binding '*)
+    if [[ -e denied ]]; then echo PERMISSION_DENIED >&2; exit 1; fi
+    if [[ -e pending ]]; then
+      if [[ ! -e stalled ]]; then unlink pending; fi
+      echo 'INVALID_ARGUMENT: Service account memora-functions@test-project.iam.gserviceaccount.com does not exist.' >&2
+      exit 1
+    fi ;;
 esac
 ''');
       expect(Process.runSync('chmod', ['+x', stub.path]).exitCode, 0);
@@ -49,6 +56,28 @@ esac
     expect(await p.exitCode, fails ? isNonZero : 0, reason: await error);
     return file('commands').readAsStringSync();
   }
+
+  test('サービスアカウントの反映後に権限付与を再試行してデプロイする', () async {
+    file('pending').createSync();
+    final log = await run('functions-setup');
+    expect('roles/datastore.user'.allMatches(log).length, 2);
+    expect(log, contains('firebase deploy'));
+  });
+
+  test('サービスアカウントが反映されない場合は再試行を打ち切る', () async {
+    file('pending').createSync();
+    file('stalled').createSync();
+    final log = await run('functions-setup', fails: true);
+    expect('roles/datastore.user'.allMatches(log).length, greaterThan(1));
+    expect(log, isNot(contains('firebase deploy')));
+  });
+
+  test('権限不足なら再試行せずに停止する', () async {
+    file('denied').createSync();
+    final log = await run('functions-setup', fails: true);
+    expect('roles/datastore.user'.allMatches(log).length, 1);
+    expect(log, isNot(contains('firebase deploy')));
+  });
 
   test('請求先の紐づけ後も課金が無効ならデプロイしない', () async {
     file('blocked').createSync();
