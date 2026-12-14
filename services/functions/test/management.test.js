@@ -82,3 +82,25 @@ test('本人登録と招待受理は競合を防ぎ、更新前・期限切れ�
   }
   await assert.rejects(call('owner', 'saveMember', 'n', { displayName: '再利用' }));
 });
+
+test('追加権限と所有者を確認し、管理者自身の所属解除後は再編集を拒否する', async () => {
+  await call('other', 'registerMember', 'admin', { displayName: '管理者' });
+  await call('other', 'saveMember', 'child', { displayName: '家族' });
+  await auth.createUser({ uid: 'unrelated' });
+  await call('unrelated', 'registerMember', 'stranger', { displayName: '別の人' });
+  await assert.rejects(call('other', 'createGroup', 'private', group(link('stranger'))), denied);
+  assert.equal(await read('groups/private'), undefined);
+  await call('other', 'createGroup', 'new', group(link('child', true)));
+  assert.equal((await read('group_members/new:admin')).displayName, '管理者');
+  const { invitationCode } = await call('other', 'issueInvitation', 'child');
+  const registration = await auth.createUser({ uid: 'participant' });
+  await call(registration.uid, 'acceptInvitation', 'invitation', { invitationCode });
+  const onlyOwner = group(link('admin'));
+  await assert.rejects(call('participant', 'updateGroup', 'new', {
+    ...onlyOwner, ownerId: 'child',
+  }, 1), { code: 'invalid-argument' });
+  await call('participant', 'updateGroup', 'new', onlyOwner, 1);
+  assert.deepEqual(await groups('participant'), []);
+  assert.equal(await read('group_members/new:child'), undefined);
+  await assert.rejects(call('participant', 'updateGroup', 'new', onlyOwner, 2), denied);
+});
