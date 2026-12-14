@@ -1,5 +1,6 @@
+import { getApps, initializeApp } from 'firebase-admin/app';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
-import { membership } from './service';
+import { membershipService } from './service';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
@@ -16,6 +17,8 @@ export const checkFunctions = onCall((request) => {
   }
   return { ok: true };
 });
+
+const membership = membershipService(getApps()[0] ?? initializeApp());
 
 export const getMembershipOperation = onCall(request =>
   membership.result(request.auth, request.data));

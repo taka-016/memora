@@ -183,7 +183,7 @@ export class Membership {
 
   async apply(ref: DocumentReference) {
     const owner = randomUUID();
-    const uid = await this.db.runTransaction(async tx => {
+    const update = await this.db.runTransaction(async tx => {
       const pending = await tx.get(ref);
       if (!pending.exists) return;
       const uid: string = pending.get('uid');
@@ -192,23 +192,36 @@ export class Membership {
         throw new Error('所属を反映中です。');
       }
       tx.set(lock, { owner, expiresAt: Date.now() + 120000 });
-      return uid;
+      return { uid, operationId: pending.get('operationId') };
     });
-    if (!uid) return;
+    if (!update) return;
+    const { uid } = update;
     const lock = this.db.collection('membership_update_locks').doc(uid);
     let success = false;
     try {
       const ids = await this.db.runTransaction(tx => this.groups(tx, uid));
       const claims = await this.claims(uid, ids);
-      if ((await lock.get()).get('owner') !== owner) throw new Error('排他期限が切れました。');
+      await this.db.runTransaction(async tx => {
+        const lease = await tx.get(lock);
+        if (lease.get('owner') !== owner || lease.get('expiresAt') <= Date.now()) {
+          throw new Error('排他期限が切れました。');
+        }
+        tx.update(lock, { expiresAt: Date.now() + 120000 });
+      });
       await this.auth.setCustomUserClaims(uid, claims);
       success = true;
     } finally {
-      await this.db.runTransaction(async tx => {
-        if ((await tx.get(lock)).get('owner') !== owner) return;
+      const released = await this.db.runTransaction(async tx => {
+        if ((await tx.get(lock)).get('owner') !== owner) {
+          // 新しい処理が完了した後に古い反映が届いた場合も再計算する。
+          if (!(await tx.get(ref)).exists) tx.create(ref, update);
+          return false;
+        }
         if (success) tx.delete(ref);
         tx.delete(lock);
+        return true;
       });
+      if (!released) throw new Error('所属の再反映が必要です。');
     }
   }
 

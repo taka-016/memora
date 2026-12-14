@@ -209,7 +209,7 @@ functions-deploy project:
 # 未反映の所属を再処理する（対象プロジェクトのFirestoreとAuthenticationを更新できるADCが必要）
 functions-retry-membership project:
   npm --prefix services/functions run build
-  GCLOUD_PROJECT="$1" node services/functions/dist/retry_pending.js
+  node services/functions/dist/retry_pending.js "$1"
 
 # 所属の保存と再試行を専用のFirestore・Authenticationエミュレーターで検証する
 functions-check:
