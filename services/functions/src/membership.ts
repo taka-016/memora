@@ -7,24 +7,23 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 const LOCK_DURATION_MS = 120_000;
 
-type Caller = { uid: string; token: { email_verified?: boolean } } | undefined;
-type Input = {
+export type Caller = { uid: string; token: { email_verified?: boolean } } | undefined;
+export type Input = {
   operationId: string;
   targetId: string;
   changes: Record<string, unknown>;
   expectedVersion?: number;
 };
 
-type Plan = {
+export type Plan = {
   targetId: string;
   changes: { uid: string; add?: string[]; remove?: string[] }[];
   write(tx: Transaction): void;
 };
 
-type Action = {
+export type Action = {
   name: string;
   versionedCollection?: 'groups' | 'members';
-  // PR 3の各操作がこのトランザクションで権限と変更前後の所属を確認する。
   authorizeAndPlan(context: {
     uid: string;
     input: Input;
@@ -33,7 +32,7 @@ type Action = {
   }): Promise<Plan>;
 };
 
-function verifiedUid(caller: Caller) {
+export function verifiedUid(caller: Caller) {
   if (!caller?.uid) throw new HttpsError('unauthenticated', 'ログインしてください。');
   if (caller.token.email_verified !== true) {
     throw new HttpsError('permission-denied', 'メール確認が必要です。');
@@ -41,7 +40,7 @@ function verifiedUid(caller: Caller) {
   return caller.uid;
 }
 
-function checkId(id: string) {
+export function checkId(id: string) {
   if (typeof id !== 'string' || !id.trim() || id.includes('/') ||
     /^\.{1,2}$|^__.*__$/.test(id) || Buffer.byteLength(id) > 1500) {
     throw new HttpsError('invalid-argument', 'IDが不正です。');
