@@ -7,7 +7,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 
 const LOCK_DURATION_MS = 120_000;
 
-export type Caller = { uid: string; token: { email_verified?: boolean } } | undefined;
+export type Caller = { uid: string; token: { email_verified?: boolean; email?: string } } | undefined;
 export type Input = {
   operationId: string;
   targetId: string;

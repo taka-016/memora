@@ -12,7 +12,7 @@ class CreateMemberFromUserUseCase {
     final displayName = user.displayName?.trim();
     if (displayName == null ||
         displayName.isEmpty ||
-        displayName.contains('@')) {
+        displayName.toLowerCase() == user.loginId.trim().toLowerCase()) {
       return false;
     }
     try {

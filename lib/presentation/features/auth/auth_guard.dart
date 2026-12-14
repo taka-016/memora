@@ -63,7 +63,7 @@ class AuthGuard extends ConsumerWidget {
       switch (selectedOption) {
         case MemberCreationOption.createNew:
           if (!context.mounted) return;
-          final name = await _publicName(context);
+          final name = await _publicName(context, currentUser.loginId);
           if (name == null) continue;
           if (!context.mounted) return;
           await authNotifier.createNewMember(
@@ -87,7 +87,7 @@ class AuthGuard extends ConsumerWidget {
     }
   }
 
-  Future<String?> _publicName(BuildContext context) {
+  Future<String?> _publicName(BuildContext context, String loginId) {
     final form = GlobalKey<FormState>();
     var name = '';
     return showDialog<String>(
@@ -107,7 +107,9 @@ class AuthGuard extends ConsumerWidget {
             onChanged: (value) => name = value.trim(),
             validator: (_) {
               if (name.isEmpty) return '表示名を入力してください';
-              if (name.contains('@')) return 'メールアドレスを含まない表示名を入力してください';
+              if (name.toLowerCase() == loginId.trim().toLowerCase()) {
+                return 'ログイン用メールとは異なる表示名を入力してください';
+              }
               return null;
             },
           ),

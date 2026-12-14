@@ -36,28 +36,41 @@ class FirestoreCalendarGroupWatchQueryService
 
     controller = StreamController<GroupDto?>(
       onListen: () {
-        parent = firestore.collection('groups').doc(groupId).snapshots().listen(
-          (doc) {
-            group = doc;
-            if (!doc.exists) {
-              controller.add(null);
-              unawaited(memberships?.cancel());
-              memberships = null;
-              links = null;
-              return;
-            }
-            memberships ??= firestore
-                .collection('group_members')
-                .where('groupId', isEqualTo: groupId)
-                .snapshots()
-                .listen((snapshot) {
-                  links = snapshot;
-                  publish();
-                }, onError: controller.addError);
-            publish();
-          },
-          onError: controller.addError,
-        );
+        parent = firestore
+            .collection('groups')
+            .doc(groupId)
+            .snapshots()
+            .listen(
+              (doc) {
+                group = doc;
+                if (!doc.exists) {
+                  controller.add(null);
+                  unawaited(memberships?.cancel());
+                  memberships = null;
+                  links = null;
+                  return;
+                }
+                memberships ??= firestore
+                    .collection('group_members')
+                    .where('groupId', isEqualTo: groupId)
+                    .snapshots()
+                    .listen(
+                      (snapshot) {
+                        links = snapshot;
+                        publish();
+                      },
+                      onError: (Object error, StackTrace stack) {
+                        links = null;
+                        controller.addError(error, stack);
+                      },
+                    );
+                publish();
+              },
+              onError: (Object error, StackTrace stack) {
+                group = null;
+                controller.addError(error, stack);
+              },
+            );
       },
       onCancel: () async {
         await parent?.cancel();

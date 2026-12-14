@@ -27,9 +27,11 @@ function entityId(id: string) {
   return id;
 }
 
-function publicFields(data: DocumentData) {
+function publicFields(data: DocumentData, loginEmail?: string) {
   const { displayName, birthday = null, gender = null } = data;
-  valid(typeof displayName === 'string' && displayName.trim() && !displayName.includes('@'));
+  valid(typeof displayName === 'string' && displayName.trim());
+  const name = displayName.trim().toLowerCase();
+  valid(name !== loginEmail?.trim().toLowerCase() && name !== data.email?.trim().toLowerCase());
   return { displayName, birthday, gender };
 }
 
@@ -113,14 +115,14 @@ export class Management {
     return ref;
   }
 
-  private async member({ tx, uid, input, target }: Context, register: boolean): Promise<Plan> {
+  private async member({ tx, uid, input, target }: Context, register: boolean, loginEmail?: string): Promise<Plan> {
     const { targetId, changes } = input;
     const fields = memberFields(changes);
     if (!target) {
       const ref = await this.unused(tx, 'members', targetId);
       const registration = register ? await this.registration(tx, uid) : null;
       const ownerId = register ? null : await this.self(tx, uid);
-      publicFields(fields);
+      publicFields(fields, loginEmail);
       return { targetId, changes: [], write(tx) {
         if (registration) tx.create(registration, created());
         tx.create(ref, { ...fields, ownerId, accountId: register ? uid : null, version: 1, ...created() });
@@ -282,7 +284,7 @@ export class Management {
   save(caller: Caller, input: Input, name: 'registerMember' | 'saveMember' | 'deleteMember' |
     'acceptInvitation' | 'createGroup' | 'updateGroup' | 'deleteGroup') {
     const actions: Record<typeof name, Omit<Action, 'name'>> = {
-      registerMember: { authorizeAndPlan: ctx => this.member(ctx, true) },
+      registerMember: { authorizeAndPlan: ctx => this.member(ctx, true, caller?.token.email) },
       saveMember: {
         versionedCollection: input?.expectedVersion === undefined ? undefined : 'members',
         authorizeAndPlan: ctx => this.member(ctx, false),
