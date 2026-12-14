@@ -5,6 +5,8 @@ import type {
 } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
+const LOCK_DURATION_MS = 120_000;
+
 type Caller = { uid: string; token: { email_verified?: boolean } } | undefined;
 type Input = {
   operationId: string;
@@ -191,7 +193,7 @@ export class Membership {
       if ((await tx.get(lock)).get('expiresAt') > Date.now()) {
         throw new Error('所属を反映中です。');
       }
-      tx.set(lock, { owner, expiresAt: Date.now() + 120000 });
+      tx.set(lock, { owner, expiresAt: Date.now() + LOCK_DURATION_MS });
       return { uid, operationId: pending.get('operationId') };
     });
     if (!update) return;
@@ -206,7 +208,7 @@ export class Membership {
         if (lease.get('owner') !== owner || lease.get('expiresAt') <= Date.now()) {
           throw new Error('排他期限が切れました。');
         }
-        tx.update(lock, { expiresAt: Date.now() + 120000 });
+        tx.update(lock, { expiresAt: Date.now() + LOCK_DURATION_MS });
       });
       await this.auth.setCustomUserClaims(uid, claims);
       success = true;
