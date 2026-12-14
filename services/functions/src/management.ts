@@ -5,6 +5,8 @@ import {
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Action, Caller, checkId, Input, Membership, Plan, verifiedUid } from './membership';
 
+const INVITATION_DURATION_MS = 24 * 60 * 60 * 1000;
+
 type Context = Parameters<Action['authorizeAndPlan']>[0];
 const created = () => ({ createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
 const updated = (doc: DocumentSnapshot) => ({
@@ -186,7 +188,7 @@ export class Management {
     valid(typeof code === 'string' && /^[a-f0-9]{32}$/.test(code));
     const invitation = await tx.get(this.db.collection('member_invitations').doc(code));
     const issued = invitation.get('updatedAt') ?? invitation.get('createdAt');
-    requireAccess(issued instanceof Timestamp && Date.now() - issued.toMillis() <= 86400000 &&
+    requireAccess(issued instanceof Timestamp && Date.now() - issued.toMillis() <= INVITATION_DURATION_MS &&
       invitation.get('invitationCode') === code);
     const targetId = invitation.get('inviteeId');
     const member = await tx.get(this.db.collection('members').doc(targetId));
