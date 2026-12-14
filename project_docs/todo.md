@@ -6,11 +6,6 @@
 
 本節は5つのPRに分け、各PRを別スレッドで実装する。前のPRをマージしてから次に進み、本番の権限はPR 5の移行手順に沿って切り替える。対象は[ユーザーストーリー1〜5](user_stories.md)のオンライン操作と、所属に基づく記録の共同編集。MCPとFunctionsは個別にデプロイできるようにする。
 
-### PR 1. Cloud Functionsを単独でセットアップ・デプロイする
-
-- [MCPの初期設定](../scripts/cloud/setup_mcp.sh)とプロジェクト指定・請求先の確認と紐づけ・API有効化を共通化する。[justfile](../justfile) の `functions-setup` はBlazeプランを確認し、Cloud Functions、Cloud Build、Cloud Run、Artifact Registry、Eventarcなどの必要なAPIと、Firestore更新・Firebase Authenticationのユーザー管理に必要な権限を持つMCPとは別の実行サービスアカウントを準備する。CLI認証と権限があればMCPの設定やコンソール操作なしで再実行できるようにする。
-- [firebase.json](../firebase.json) に `services/functions/` を登録する。第2世代のCallable関数とFirestoreトリガーをTypeScriptでビルドできるようにする。初回設定の最後と `functions-deploy` でFirebase CLIからFunctionsだけを東京にデプロイする。最小インスタンス数は0、最大数は各関数2から開始し、Functions用イメージだけに自動削除を設定する。
-
 ### PR 2. 所属をカスタムクレームに反映し、失敗したアカウントだけ自動復旧する
 
 PR 3の各関数から共通で使える保存・反映処理と、再試行用のFirestoreトリガーを実装する。
