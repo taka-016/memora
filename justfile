@@ -205,3 +205,8 @@ functions-setup project:
 # Functionsだけをビルド・デプロイし、東京のFunctions用イメージを1日で自動削除する
 functions-deploy project:
   bash scripts/cloud/deploy_functions.sh "$1"
+
+# 未反映の所属を再処理する（対象プロジェクトのFirestoreとAuthenticationを更新できるADCが必要）
+functions-retry-membership project:
+  npm --prefix services/functions run build
+  GCLOUD_PROJECT="$1" node services/functions/dist/retry_pending.js
