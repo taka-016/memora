@@ -139,3 +139,49 @@ test('未反映文書の作成トリガーで復旧し、Callableで本人の反
     await auth.deleteUser('a');
   }
 });
+
+test('運用再処理は環境の既定値より引数のプロジェクトを優先する', async () => {
+  assert.ok(process.env.FIREBASE_AUTH_EMULATOR_HOST);
+  const { execFileSync } = require('node:child_process');
+  const { getAuth } = require('firebase-admin/auth');
+  const auth = getAuth();
+  failures.add('a');
+  await save();
+  await auth.createUser({ uid: 'a' });
+  try {
+    execFileSync(process.execPath, [require.resolve('../dist/retry_pending'), 'demo-membership'], {
+      env: { ...process.env, GOOGLE_CLOUD_PROJECT: 'demo-other',
+        FIREBASE_CONFIG: JSON.stringify({ projectId: 'demo-other' }) },
+    });
+    assert.deepEqual((await auth.getUser('a')).customClaims.groupIds, ['g']);
+    assert.ok((await pending.get()).empty);
+  } finally {
+    await auth.deleteUser('a');
+  }
+});
+
+test('反映前に排他期限が切れたら書き込まず、反映中に所有権を失ったら再試行に戻す', async () => {
+  failures.add('a');
+  await save();
+  const ref = (await pending.get()).docs[0].ref;
+  const lock = db.doc('membership_update_locks/a');
+  const expired = new Membership(db, {
+    async getUser() {
+      await lock.update({ expiresAt: 0 });
+      return {};
+    },
+    async setCustomUserClaims() { writes.push('a'); },
+  });
+  await assert.rejects(expired.apply(ref));
+  assert.deepEqual(writes, ['b']);
+  const replaced = new Membership(db, {
+    async getUser() { return {}; },
+    async setCustomUserClaims() {
+      await lock.set({ owner: 'other', expiresAt: Date.now() + 60000 });
+      await ref.delete();
+    },
+  });
+  await assert.rejects(replaced.apply(ref));
+  assert.equal((await lock.get()).get('owner'), 'other');
+  assert.equal((await ref.get()).get('uid'), 'a');
+});
