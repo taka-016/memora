@@ -41,7 +41,7 @@ function verifiedUid(caller: Caller) {
 
 function checkId(id: string) {
   if (typeof id !== 'string' || !id.trim() || id.includes('/') ||
-      /^\.{1,2}$|^__.*__$/.test(id) || Buffer.byteLength(id) > 1500) {
+    /^\.{1,2}$|^__.*__$/.test(id) || Buffer.byteLength(id) > 1500) {
     throw new HttpsError('invalid-argument', 'IDが不正です。');
   }
 }
@@ -65,7 +65,7 @@ export class Membership {
   constructor(
     private db: Firestore,
     private auth: Pick<Auth, 'getUser' | 'setCustomUserClaims'>,
-  ) {}
+  ) { }
 
   private operation(uid: string, id: string) {
     checkId(id);
@@ -98,17 +98,20 @@ export class Membership {
   }
 
   private async affected(tx: Transaction, plan: Plan) {
-    const updates = new Map<string, Set<string>>();
-    for (const {uid, add, remove} of plan.changes) {
+    const updates = new Map<string, { before: Set<string>; ids: Set<string> }>();
+    for (const { uid, add, remove } of plan.changes) {
       if (!uid) continue;
-      const ids = updates.get(uid) ?? await this.groups(tx, uid);
-      for (const id of remove ?? []) ids.delete(id);
-      for (const id of add ?? []) ids.add(id);
-      updates.set(uid, ids);
+      let update = updates.get(uid);
+      if (!update) {
+        const before = await this.groups(tx, uid);
+        update = { before, ids: new Set(before) };
+        updates.set(uid, update);
+      }
+      for (const id of remove ?? []) update.ids.delete(id);
+      for (const id of add ?? []) update.ids.add(id);
     }
     const affected: string[] = [];
-    for (const [uid, ids] of updates) {
-      const before = await this.groups(tx, uid);
+    for (const [uid, { before, ids }] of updates) {
       if (ids.size === before.size && [...ids].every(id => before.has(id))) continue;
       await this.claims(uid, ids);
       affected.push(uid);
@@ -121,8 +124,8 @@ export class Membership {
     const ref = this.operation(uid, input?.operationId);
     checkId(input.targetId);
     if (!input.changes || typeof input.changes !== 'object' || Array.isArray(input.changes) ||
-        (action.versionedCollection && (!Number.isSafeInteger(input.expectedVersion) ||
-          (input.expectedVersion ?? 0) < 1))) {
+      (action.versionedCollection && (!Number.isSafeInteger(input.expectedVersion) ||
+        (input.expectedVersion ?? 0) < 1))) {
       throw new HttpsError('invalid-argument', '変更内容または期待バージョンが不正です。');
     }
     const fingerprint = digest(action.name, input);
@@ -140,13 +143,13 @@ export class Membership {
       if (target && (!target.exists || target.get('version') !== input.expectedVersion)) {
         throw new HttpsError('aborted', '対象が変更されています。');
       }
-      const plan = await action.authorizeAndPlan({uid, input, tx, target});
+      const plan = await action.authorizeAndPlan({ uid, input, tx, target });
       const uids = await this.affected(tx, plan);
-      const saved = {operationId: input.operationId, targetId: plan.targetId, fingerprint, uids};
+      const saved = { operationId: input.operationId, targetId: plan.targetId, fingerprint, uids };
       plan.write(tx);
       tx.create(ref, saved);
       for (const account of uids) {
-        tx.create(this.pending(ref, account), {operationId: input.operationId, uid: account});
+        tx.create(this.pending(ref, account), { operationId: input.operationId, uid: account });
       }
       return saved;
     });
@@ -155,11 +158,11 @@ export class Membership {
     try {
       return await this.status(uid, ref, operation);
     } catch {
-      return {operationId: operation.operationId, targetId: operation.targetId, status: 'pending'};
+      return { operationId: operation.operationId, targetId: operation.targetId, status: 'pending' };
     }
   }
 
-  async result(caller: Caller, input: {operationId: string}) {
+  async result(caller: Caller, input: { operationId: string }) {
     const uid = verifiedUid(caller);
     const ref = this.operation(uid, input?.operationId);
     const operation = (await ref.get()).data() as Operation | undefined;
@@ -168,14 +171,14 @@ export class Membership {
   }
 
   private async status(uid: string, ref: DocumentReference, operation: Operation) {
-    const {operationId, targetId, uids} = operation;
+    const { operationId, targetId, uids } = operation;
     const pending = uids.length && (await this.db.getAll(...uids.map(id => this.pending(ref, id))))
       .some(doc => doc.exists);
-    if (pending) return {operationId, targetId, status: 'pending'};
-    const result = {operationId, targetId, status: 'completed'};
+    if (pending) return { operationId, targetId, status: 'pending' };
+    const result = { operationId, targetId, status: 'completed' };
     if (!uids.includes(uid)) return result;
     const user = await this.auth.getUser(uid);
-    return {...result, groupIds: user.customClaims?.groupIds};
+    return { ...result, groupIds: user.customClaims?.groupIds };
   }
 
   async apply(ref: DocumentReference) {
@@ -188,7 +191,7 @@ export class Membership {
       if ((await tx.get(lock)).get('expiresAt') > Date.now()) {
         throw new Error('所属を反映中です。');
       }
-      tx.set(lock, {owner, expiresAt: Date.now() + 120000});
+      tx.set(lock, { owner, expiresAt: Date.now() + 120000 });
       return uid;
     });
     if (!uid) return;
