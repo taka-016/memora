@@ -205,3 +205,13 @@ functions-setup project:
 # Functionsだけをビルド・デプロイし、東京のFunctions用イメージを1日で自動削除する
 functions-deploy project:
   bash scripts/cloud/deploy_functions.sh "$1"
+
+# 未反映の所属を再処理する（対象プロジェクトのFirestoreとAuthenticationを更新できるADCが必要）
+functions-retry-membership project:
+  npm --prefix services/functions run build
+  node services/functions/dist/retry_pending.js "$1"
+
+# 所属の保存と再試行を専用のFirestore・Authenticationエミュレーターで検証する
+functions-check:
+  npm --prefix services/functions run build
+  firebase emulators:exec --config services/functions/firebase.test.json --project demo-membership --only firestore,auth 'node --test services/functions/test/*.test.js'
