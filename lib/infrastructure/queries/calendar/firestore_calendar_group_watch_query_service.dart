@@ -34,6 +34,23 @@ class FirestoreCalendarGroupWatchQueryService
       );
     }
 
+    void watchMemberships() {
+      memberships ??= firestore
+          .collection('group_members')
+          .where('groupId', isEqualTo: groupId)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              links = snapshot;
+              publish();
+            },
+            onError: (Object error, StackTrace stack) {
+              links = null;
+              controller.addError(error, stack);
+            },
+          );
+    }
+
     controller = StreamController<GroupDto?>(
       onListen: () {
         parent = firestore
@@ -50,20 +67,7 @@ class FirestoreCalendarGroupWatchQueryService
                   links = null;
                   return;
                 }
-                memberships ??= firestore
-                    .collection('group_members')
-                    .where('groupId', isEqualTo: groupId)
-                    .snapshots()
-                    .listen(
-                      (snapshot) {
-                        links = snapshot;
-                        publish();
-                      },
-                      onError: (Object error, StackTrace stack) {
-                        links = null;
-                        controller.addError(error, stack);
-                      },
-                    );
+                watchMemberships();
                 publish();
               },
               onError: (Object error, StackTrace stack) {
