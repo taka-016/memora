@@ -117,3 +117,25 @@ test('排他中の反映は再試行対象に残し、期限後に退避済み�
   assert.deepEqual(claims.a.groupIds, []);
   assert.ok((await pending.get()).empty);
 });
+
+test('未反映文書の作成トリガーで復旧し、Callableで本人の反映結果を取得できる', async () => {
+  assert.ok(process.env.FIREBASE_AUTH_EMULATOR_HOST);
+  const { getAuth } = require('firebase-admin/auth');
+  const { getMembershipOperation, retryMembershipUpdate } = require('../dist/index');
+  failures.add('a');
+  await save();
+  const doc = (await pending.get()).docs[0];
+  const request = { auth: caller, data: { operationId: 'op' } };
+  assert.equal((await getMembershipOperation.run(request)).status, 'pending');
+  await assert.rejects(retryMembershipUpdate.run({ data: doc }));
+  const auth = getAuth();
+  await auth.createUser({ uid: 'a' });
+  try {
+    await retryMembershipUpdate.run({ data: doc });
+    assert.deepEqual(await getMembershipOperation.run(request), {
+      operationId: 'op', targetId: 'g', status: 'completed', groupIds: ['g'],
+    });
+  } finally {
+    await auth.deleteUser('a');
+  }
+});
