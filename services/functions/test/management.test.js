@@ -31,7 +31,7 @@ const group = (...members) => ({ name: '家族', color: '#123456', members });
 
 test('本人登録と招待受理は競合を防ぎ、更新前・期限切れの招待を拒否して全所属を反映する', async () => {
   await assert.rejects(call('owner', 'registerMember', 'm', { displayName: 'owner@example.org' }), { code: 'invalid-argument' });
-  await call('owner', 'registerMember', 'm', { displayName: '太郎' });
+  await call('owner', 'registerMember', 'm', { displayName: '太郎@東京' });
   await call('owner', 'saveMember', 'n', { displayName: '花子', email: 'private@example.org' });
   assert.equal((await read('members/n')).ownerId, 'm');
   assert.equal((await read('members/n')).accountId, null);
@@ -66,7 +66,7 @@ test('本人登録と招待受理は競合を防ぎ、更新前・期限切れ�
   assert.equal((await call('owner', 'getManagedMembers', 'm')).length, 1);
   await call('owner', 'updateGroup', 'g', group(link('n', true), link('m')), 1);
   assert.equal((await read('group_members/g:n')).orderIndex, 0);
-  assert.equal((await call('guest', 'getMemberDetail', 'm')).displayName, '太郎');
+  assert.equal((await call('guest', 'getMemberDetail', 'm')).displayName, '太郎@東京');
   await assert.rejects(call('guest', 'updateGroup', 'g', group(link('n')), 2));
   await call('guest', 'deleteGroup', 'g', {}, 2);
   assert.equal((await read('deleted_groups/g')).ownerId, 'm');

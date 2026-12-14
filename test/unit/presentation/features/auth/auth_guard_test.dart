@@ -113,10 +113,10 @@ void main() {
       await tester.tap(find.text('登録'));
       await tester.pump();
       expect(auth.registeredName, isNull);
-      await tester.enterText(find.byType(TextFormField), ' 太郎 ');
+      await tester.enterText(find.byType(TextFormField), ' 太郎@東京 ');
       await tester.tap(find.text('登録'));
       await tester.pump();
-      expect(auth.registeredName, '太郎');
+      expect(auth.registeredName, '太郎@東京');
     });
 
     testWidgets('招待承諾の確認中と確認失敗後も同じダイアログと入力を保持して再試行する', (tester) async {

@@ -25,12 +25,12 @@ void main() {
       const user = UserDto(
         id: 'user-id',
         loginId: 'test@example.com',
-        displayName: '太郎',
+        displayName: '太郎@東京',
         isVerified: true,
       );
       final expectedMember = Member(
         id: '',
-        displayName: '太郎',
+        displayName: '太郎@東京',
         accountId: user.id,
         email: user.loginId,
       );
@@ -57,7 +57,7 @@ void main() {
       const user = UserDto(
         id: 'user-id',
         loginId: 'test@example.com',
-        displayName: '太郎',
+        displayName: '太郎@東京',
         isVerified: true,
       );
 
