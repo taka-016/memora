@@ -11,7 +11,11 @@ void main() {
     File('justfile').copySync('${project.path}/justfile');
     final scripts = Directory('${project.path}/scripts/cloud')
       ..createSync(recursive: true);
-    for (final script in ['setup_mcp.sh', 'cleanup_mcp_images.sh']) {
+    for (final script in [
+      'setup_mcp.sh',
+      'cleanup_mcp_images.sh',
+      'common.sh',
+    ]) {
       File('scripts/cloud/$script').copySync('${scripts.path}/$script');
     }
 
