@@ -13,10 +13,25 @@ account="memora-functions@${project}.iam.gserviceaccount.com"
 if ! gcloud iam service-accounts describe "$account" --project "$project" >/dev/null 2>&1; then
   gcloud iam service-accounts create memora-functions --project "$project"
 fi
-gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$account" \
-  --role roles/datastore.user \
-  --condition="expression=resource.name == \"projects/$project/databases/(default)\",title=memora-functions-default" >/dev/null
-gcloud projects add-iam-policy-binding "$project" --member "serviceAccount:$account" \
-  --role roles/firebaseauth.admin --condition=None >/dev/null
+
+grant_role() {
+  local delay error
+  for delay in 1 2 4 8 16 32 0; do
+    if error="$(gcloud projects add-iam-policy-binding "$project" \
+      --member "serviceAccount:$account" --role "$1" --condition="$2" 2>&1 >/dev/null)"; then
+      return 0
+    fi
+    if [[ "$error" != *"Service account $account does not exist"* || "$delay" == 0 ]]; then
+      echo "$error" >&2
+      return 1
+    fi
+    echo "サービスアカウントの反映を待ち、${delay}秒後に権限付与を再試行します。" >&2
+    sleep "$delay"
+  done
+}
+
+grant_role roles/datastore.user \
+  "expression=resource.name == \"projects/$project/databases/(default)\",title=memora-functions-default"
+grant_role roles/firebaseauth.admin None
 
 just functions-deploy "$project"
