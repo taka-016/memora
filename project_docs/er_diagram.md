@@ -160,6 +160,7 @@ erDiagram
         string operationId "操作ID"
         string targetId "保存対象ID"
         string fingerprint "操作名と変更要求のハッシュ"
+        string invitationCode "招待発行時のみ"
         string[] uids "所属の反映対象UID一覧"
     }
     pending_membership_updates {
