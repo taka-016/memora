@@ -50,7 +50,9 @@ void main() {
     await tester.pump();
     await failure;
     expect(await fixture.source.load(), isEmpty);
-    await fixture.dispose();
+    final closing=fixture.dispose();
+    await tester.pump();
+    await closing;
   });
 
   test('通知の読み込みは現在の利用者の所属だけを取得する', () async {
@@ -189,7 +191,9 @@ void main() {
       cancellation.complete();
       await fixture.flush();
       verifyNever(fixture.watcher.execute('old', period: anyNamed('period')));
-      await fixture.dispose();
+      final closing=fixture.dispose();
+    await tester.pump();
+    await closing;
     });
   }
 
@@ -201,7 +205,9 @@ void main() {
     await fixture.flush();
     expect(fixture.eventStreams['g']!.hasListener, isFalse);
     expect(await fixture.source.load(), isEmpty);
-    await fixture.dispose();
+    final closing=fixture.dispose();
+    await tester.pump();
+    await closing;
   });
 
   test('退避済みグループの所属が残っていても予定を購読しない', () async {
