@@ -34,11 +34,17 @@ class _RetryAuth extends FakeAuthNotifier {
   }
 }
 
-class _InvitationAuth extends FakeAuthNotifier {
-  _InvitationAuth()
+class _MemberSelectionAuth extends FakeAuthNotifier {
+  _MemberSelectionAuth()
     : super(const AuthState.unauthenticated(memberSelectionRequiredMessage));
   Completer<bool> ready = Completer<bool>();
   final codes = <String>[];
+  String? registeredName;
+  @override
+  Future<void> createNewMember(UserDto user) async {
+    registeredName = user.displayName;
+  }
+
   @override
   Future<bool> acceptInvitation(
     String invitationCode, {
@@ -71,7 +77,7 @@ void main() {
       );
     }
 
-    testWidgets('招待承諾の確認中と確認失敗後も同じダイアログと入力を保持して再試行する', (tester) async {
+    Future<_MemberSelectionAuth> showSelection(WidgetTester tester) async {
       const user = UserDto(
         id: 'user',
         loginId: 'test@example.com',
@@ -79,7 +85,7 @@ void main() {
       );
       final current = MockGetCurrentUserUseCase();
       when(current.execute()).thenAnswer((_) async => user);
-      final auth = _InvitationAuth();
+      final auth = _MemberSelectionAuth();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -94,6 +100,27 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      return auth;
+    }
+
+    testWidgets('本人登録ではメールを公開せず本人が入力した表示名を使う', (tester) async {
+      final auth = await showSelection(tester);
+      await tester.tap(find.text('新規作成'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(auth.registeredName, isNull);
+      await tester.enterText(find.byType(TextFormField), 'test@example.com');
+      await tester.tap(find.text('登録'));
+      await tester.pump();
+      expect(auth.registeredName, isNull);
+      await tester.enterText(find.byType(TextFormField), ' 太郎@東京 ');
+      await tester.tap(find.text('登録'));
+      await tester.pump();
+      expect(auth.registeredName, '太郎@東京');
+    });
+
+    testWidgets('招待承諾の確認中と確認失敗後も同じダイアログと入力を保持して再試行する', (tester) async {
+      final auth = await showSelection(tester);
       await tester.tap(find.text('招待コード入力'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

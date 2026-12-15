@@ -62,7 +62,13 @@ class AuthGuard extends ConsumerWidget {
 
       switch (selectedOption) {
         case MemberCreationOption.createNew:
-          await authNotifier.createNewMember(currentUser);
+          if (!context.mounted) return;
+          final name = await _publicName(context, currentUser.loginId);
+          if (name == null) continue;
+          if (!context.mounted) return;
+          await authNotifier.createNewMember(
+            currentUser.copyWith(displayName: name),
+          );
           return;
         case MemberCreationOption.useInvitationCode:
           if (!context.mounted) return;
@@ -79,6 +85,49 @@ class AuthGuard extends ConsumerWidget {
           return;
       }
     }
+  }
+
+  Future<String?> _publicName(BuildContext context, String loginId) {
+    final form = GlobalKey<FormState>();
+    var name = '';
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('グループで使う表示名'),
+        scrollable: true,
+        content: Form(
+          key: form,
+          child: TextFormField(
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '表示名',
+              helperText: '所属するグループのメンバーに表示されます',
+              helperMaxLines: 2,
+            ),
+            onChanged: (value) => name = value.trim(),
+            validator: (_) {
+              if (name.isEmpty) return '表示名を入力してください';
+              if (name.toLowerCase() == loginId.trim().toLowerCase()) {
+                return 'ログイン用メールとは異なる表示名を入力してください';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('戻る'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(context, name);
+            },
+            child: const Text('登録'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<bool> _handleInvitationCodeInput(

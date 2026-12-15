@@ -10,10 +10,8 @@ void main() {
     final firestore = MockFirebaseFirestore();
     final groups = MockCollectionReference<Map<String, dynamic>>();
     final groupMembers = MockCollectionReference<Map<String, dynamic>>();
-    final members = MockCollectionReference<Map<String, dynamic>>();
     when(firestore.collection('groups')).thenReturn(groups);
     when(firestore.collection('group_members')).thenReturn(groupMembers);
-    when(firestore.collection('members')).thenReturn(members);
     final memberships = MockQuery<Map<String, dynamic>>();
     final memberGroups = MockQuerySnapshot<Map<String, dynamic>>();
     when(groupMembers.where('memberId', isEqualTo: '本人'))
@@ -46,15 +44,9 @@ void main() {
             'groupId': 'a',
             'memberId': id,
             'orderIndex': position,
+            'displayName': 'メンバー$position',
           });
           membershipDocuments.add(membership);
-          final memberReference = MockDocumentReference<Map<String, dynamic>>();
-          final member = MockDocumentSnapshot<Map<String, dynamic>>();
-          when(members.doc(id)).thenReturn(memberReference);
-          when(memberReference.get(any)).thenAnswer((_) async => member);
-          when(member.exists).thenReturn(true);
-          when(member.id).thenReturn(id);
-          when(member.data()).thenReturn({'displayName': 'メンバー$position'});
         }
       }
       when(result.docs).thenReturn(membershipDocuments);
