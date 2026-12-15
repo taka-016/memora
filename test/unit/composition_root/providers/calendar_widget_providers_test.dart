@@ -1,3 +1,6 @@
+import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
+import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -36,9 +39,11 @@ void main() {
   late ProviderContainer container;
   late CalendarWidgetSelection current;
   late Future<Set<AndroidWidgetKind>> Function() widgetKinds;
+  Set<String>? allowed;
   final month = DateTime(2026, 11);
   final today = DateTime(2026, 12, 1);
   setUp(() {
+    allowed = null;
     selection = MockGetCalendarWidgetSelectionUsecase();
     cache = MockGetAndroidWidgetCalendarCacheUsecase();
     storage = MockHomeWidgetCalendarCacheStorage();
@@ -79,6 +84,10 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
+        cachedMembershipProvider.overrideWithValue(() async => allowed),
+        onlineCalendarCacheOwnerProvider.overrideWithValue(
+          () => current.ownerId,
+        ),
         calendarWidgetSupportedProvider.overrideWithValue(true),
         loadInstalledAndroidWidgetKindsProvider.overrideWithValue(
           () => widgetKinds(),
@@ -90,6 +99,17 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+  });
+  test('残る所属の照会に失敗しても解除済みの予定は先にウィジェットから外す', () async {
+    allowed = {'a'};
+    const previous = '["online","online:a",["a","removed"]]';
+    when(storage.loadScope()).thenAnswer((_) async => previous);
+    when(selection.execute()).thenThrow(TestException());
+    await expectLater(
+      container.read(refreshCalendarWidgetProvider)(null),
+      throwsA(isA<TestException>()),
+    );
+    verify(storage.setScopeIfCurrent(previous, current.cacheScope)).called(1);
   });
   test('定期更新では各カレンダーウィジェットを今日へ移動して今月の予定を取得する', () async {
     activeStorage = const HomeWidgetCalendarCacheStorage();

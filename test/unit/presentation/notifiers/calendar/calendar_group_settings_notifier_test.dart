@@ -1,3 +1,5 @@
+import 'package:memora/composition_root/providers/calendar_widget_providers.dart';
+
 import 'dart:async';
 
 import 'package:memora/presentation/notifiers/backup/offline_backup_notifier.dart';
@@ -263,7 +265,9 @@ void main() {
     expect(widgetUpdates, 1);
   });
 
+  var restrictions = 0;
   Future<_StartupCommonData> startWithUnconfirmedGroups() async {
+    restrictions = 0;
     container.dispose();
     storage.value = CalendarGroupSettings(visibleGroupIds: {'a', 'b'});
     widgetScope = '["online","online:self",["a"]]';
@@ -278,6 +282,9 @@ void main() {
         calendarSettingsMemberIdProvider.overrideWithValue('self'),
         calendarGroupSettingsStorageProvider.overrideWithValue(storage),
         startupCommonDataOwnerProvider.overrideWithValue('online:self'),
+        restrictCalendarWidgetScopeProvider.overrideWithValue(() async {
+          restrictions++;
+        }),
         startupCommonDataNotifierProvider.overrideWith(() => common),
       ],
     );
@@ -288,6 +295,13 @@ void main() {
     return common;
   }
 
+  test('所属を再取得中でもトークンに合わせてウィジェットの表示範囲を絞る', () async {
+    await startWithUnconfirmedGroups();
+    final before = restrictions;
+    groups(['b']);
+    await pumpEventQueue();
+    expect(restrictions, greaterThan(before));
+  });
   test('起動時の未確認の所属でウィジェットの表示対象を上書きしない', () async {
     final common = await startWithUnconfirmedGroups();
     expect(
