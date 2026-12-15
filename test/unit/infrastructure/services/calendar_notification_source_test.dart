@@ -33,26 +33,25 @@ import 'calendar_notification_source_test.mocks.dart';
   MockSpec<GetCalendarEventsUsecase>(),
 ])
 void main() {
-  testWidgets('所属がキャッシュだけなら通知取得を打ち切りサーバー受信で復旧する', (tester) async {
-    final fixture = _NotificationFixture(ids: []);
+  test('所属がキャッシュだけなら通知取得を打ち切りサーバー受信で復旧する', () async {
+    final fixture = _NotificationFixture(
+      ids: [],
+      initialTimeout: Duration.zero,
+    );
+    addTearDown(fixture.dispose);
     fixture.subscription = fixture.source.changes().listen(
       (_) {},
       onError: (Object _) {},
     );
-    await tester.pump();
+    await fixture.flush();
     final cache = _memberships([]);
     when(cache.metadata).thenReturn(_Metadata(true));
     fixture.membership.add(cache);
-    final result = fixture.source.load();
-    final failure = expectLater(result, throwsA(isA<TimeoutException>()));
-    await tester.pump(const Duration(seconds: 30));
+    await fixture.flush();
+    await expectLater(fixture.source.load(), throwsA(isA<TimeoutException>()));
     fixture.publishMembership();
-    await tester.pump();
-    await failure;
+    await fixture.flush();
     expect(await fixture.source.load(), isEmpty);
-    final closing = fixture.dispose();
-    await tester.pump();
-    await closing;
   });
 
   test('通知の読み込みは現在の利用者の所属だけを取得する', () async {
@@ -371,7 +370,10 @@ void main() {
 }
 
 class _NotificationFixture {
-  _NotificationFixture({this.ids = const ['g']}) {
+  _NotificationFixture({
+    this.ids = const ['g'],
+    Duration initialTimeout = const Duration(seconds: 30),
+  }) {
     const member = MemberDto(id: 'm', accountId: 'uid', displayName: '本人');
     when(current.execute()).thenAnswer((_) async => member);
     when(groups.execute(member)).thenAnswer(
@@ -418,6 +420,7 @@ class _NotificationFixture {
       groups: groups,
       events: events,
       watchEvents: watcher,
+      initialTimeout: initialTimeout,
       claims: () =>
           Stream.value({'g', 'other', 'retained', 'new', 'old', 'archived'}),
       firestore: firestore,
