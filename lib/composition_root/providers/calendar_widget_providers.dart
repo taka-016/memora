@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
+
 import 'dart:io';
 
 import 'package:memora/composition_root/providers/calendar_itinerary_providers.dart';
@@ -37,6 +41,41 @@ final getCalendarWidgetSelectionUsecaseProvider =
 
 final calendarWidgetSupportedProvider = Provider<bool>(
   (ref) => Platform.isAndroid,
+);
+// サーバーの再取得前は公開済みの範囲から解除分だけを除く。
+final restrictCalendarWidgetScopeProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    if (!ref.read(calendarWidgetSupportedProvider) ||
+        ref.read(appModeProvider) != AppMode.online) {
+      return;
+    }
+    final storage = ref.read(calendarWidgetCacheStorageProvider);
+    final previous = await storage.loadScope();
+    if (previous == null || !ref.mounted) return;
+    final owner = ref.read(onlineCalendarCacheOwnerProvider)();
+    if (owner == null) return;
+    final Object? scope;
+    try {
+      scope = jsonDecode(previous);
+    } on FormatException {
+      return;
+    }
+    if (scope case ['online', final String account, final List ids]
+        when account == owner) {
+      final allowed = await ref.read(cachedMembershipProvider)();
+      if (allowed == null ||
+          !ref.mounted ||
+          ref.read(onlineCalendarCacheOwnerProvider)() != owner) {
+        return;
+      }
+      final kept = ids.whereType<String>().where(allowed.contains).toList();
+      if (kept.length == ids.length) return;
+      await storage.setScopeIfCurrent(
+        previous,
+        CalendarWidgetSelection.encodeScope(AppMode.online, owner, kept),
+      );
+    }
+  },
 );
 final calendarWidgetCacheStorageProvider =
     Provider<HomeWidgetCalendarCacheStorage>(
@@ -130,6 +169,8 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
     final request = ++generation;
     final storage = ref.read(calendarWidgetCacheStorageProvider);
     Future<void> refresh() async {
+      if (!ref.mounted || request != generation) return;
+      await ref.read(restrictCalendarWidgetScopeProvider)();
       if (!ref.mounted || request != generation) return;
       final previousScope = await storage.loadScope();
       final selectionUsecase = ref.read(

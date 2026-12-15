@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/calendar_widget_providers.dart';
 import 'package:memora/presentation/notifiers/startup/startup_common_data_notifier.dart';
 import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
 
@@ -76,7 +77,11 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
   CalendarGroupSettingsState build() {
     CalendarGroupSettingsState? lastUsable;
     listenSelf((_, next) {
-      if (!next.canUseSettings || !_groupsConfirmed) return;
+      if (!next.canUseSettings) return;
+      if (!_groupsConfirmed) {
+        unawaited(_restrictWidgetScope());
+        return;
+      }
       final previous = lastUsable;
       lastUsable = next;
       final groupsChanged =
@@ -183,6 +188,14 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
   bool get _groupsConfirmed =>
       !_usesCommonData ||
       ref.read(startupCommonDataNotifierProvider).groupsConfirmed;
+
+  Future<void> _restrictWidgetScope() async {
+    try {
+      await ref.read(restrictCalendarWidgetScopeProvider)();
+    } catch (error, stack) {
+      logger.w('ウィジェットの所属確認に失敗しました', error: error, stackTrace: stack);
+    }
+  }
 
   Future<void> _refreshWidget({bool groupsChanged = false}) async {
     try {
