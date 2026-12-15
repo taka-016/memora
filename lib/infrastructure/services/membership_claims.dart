@@ -57,23 +57,26 @@ Stream<Set<String>> watchMemberships(
     final results = <int, Set<String>>{};
     for (final (i, query) in queries.indexed) {
       subscriptions.add(
-        query.snapshots().listen(
-          (snapshot) {
-            if (current != generation) return;
-            results[i] = snapshot.docs
-                .map((doc) => doc.data()['groupId'] as String)
-                .where(ids.contains)
-                .toSet();
-            if (results.length == queries.length) {
-              output.add(results.values.expand((v) => v).toSet());
-            }
-          },
-          onError: (Object e, StackTrace stack) {
-            if (current != generation) return;
-            results.remove(i);
-            output.addError(e, stack);
-          },
-        ),
+        query
+            .snapshots(includeMetadataChanges: true)
+            .listen(
+              (snapshot) {
+                if (current != generation) return;
+                if (snapshot.metadata.isFromCache) return;
+                results[i] = snapshot.docs
+                    .map((doc) => doc.data()['groupId'] as String)
+                    .where(ids.contains)
+                    .toSet();
+                if (results.length == queries.length) {
+                  output.add(results.values.expand((v) => v).toSet());
+                }
+              },
+              onError: (Object e, StackTrace stack) {
+                if (current != generation) return;
+                results.remove(i);
+                output.addError(e, stack);
+              },
+            ),
       );
     }
   }

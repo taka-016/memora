@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/presentation/notifiers/group/group_mutation_coordinator.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +37,13 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
   }
 
   Future<bool> refreshGroups() {
-    return _runExclusiveOperation(execute: _refreshGroups);
+    return _runExclusiveOperation(
+      execute: () async {
+        final refresh = ref.read(refreshMembershipProvider);
+        if (refresh != null) await refresh();
+        if (ref.mounted) await _refreshGroups();
+      },
+    );
   }
 
   Future<bool> createGroup(GroupDto group) {

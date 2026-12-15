@@ -57,7 +57,23 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
           .read(startupCommonDataStorageProvider)
           .load(owner);
       if (!_current(generation)) return;
-      if (cached != null) state = StartupCommonDataState(data: cached);
+      if (cached != null) {
+        final ids = await ref.read(cachedMembershipProvider)();
+        if (!_current(generation)) return;
+        state = StartupCommonDataState(
+          data: ids == null
+              ? cached
+              : StartupCommonData(
+                  groups: cached.groups
+                      ?.where((group) => ids.contains(group.id))
+                      .toList(),
+                  labels: {
+                    for (final entry in cached.labels.entries)
+                      if (ids.contains(entry.key)) entry.key: entry.value,
+                  },
+                ),
+        );
+      }
     } catch (_) {
       // 読み出せないキャッシュは使わず、通常の初回取得へ進む。
     }

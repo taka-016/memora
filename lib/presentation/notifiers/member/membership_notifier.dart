@@ -50,6 +50,7 @@ class MembershipNotifier extends _$MembershipNotifier {
             }
             break;
           } catch (_) {
+            operation.stopWaiting();
             break;
           }
           if (timer.elapsed + const Duration(seconds: 1) >= limit) break;

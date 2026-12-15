@@ -1,3 +1,5 @@
+import 'package:memora/infrastructure/services/membership_claims.dart';
+import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
 import 'package:memora/presentation/notifiers/app_availability/app_availability_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -64,6 +66,12 @@ class AppCompositionRoot {
 
   List<Override> get overrides => [
     appModeProvider.overrideWithValue(mode),
+    if (mode == AppMode.online) ...[
+      cachedMembershipProvider.overrideWithValue(currentGroupIds),
+      refreshMembershipProvider.overrideWithValue(() async {
+        await currentGroupIds(force: true);
+      }),
+    ],
     appClockProvider.overrideWithValue(services.clock),
     androidWidgetCacheStorageProvider.overrideWithValue(
       const HomeWidgetAndroidWidgetCacheStorage(),

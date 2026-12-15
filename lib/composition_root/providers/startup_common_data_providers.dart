@@ -24,3 +24,8 @@ final startupCommonDataSourceProvider = Provider<StartupCommonDataSource>(
   (ref) =>
       FirestoreStartupCommonDataSource(ref.watch(firebaseFirestoreProvider)),
 );
+
+final cachedMembershipProvider = Provider<Future<Set<String>?> Function()>(
+  (ref) =>
+      () async => null,
+);

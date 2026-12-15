@@ -23,3 +23,7 @@ final appClockProvider = Provider<AppClock>((ref) {
     AppMode.offline => const SystemAppClock(),
   };
 });
+
+final refreshMembershipProvider = Provider<Future<void> Function()?>(
+  (ref) => null,
+);

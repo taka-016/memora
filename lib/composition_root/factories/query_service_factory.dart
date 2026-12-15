@@ -239,6 +239,7 @@ class QueryServiceFactory {
     }
     if (T == GroupQueryService) {
       return FirestoreGroupQueryService(
+        options: const GetOptions(source: Source.server),
         firestore: ref.watch(firebaseFirestoreProvider),
       ) as T;
     }

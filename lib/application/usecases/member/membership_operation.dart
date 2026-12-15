@@ -33,8 +33,13 @@ class MembershipOperation {
   final Future<Set<String>> Function() refresh;
   bool saved = false;
   bool _sent = false;
+  int _attempt = 0;
+  void stopWaiting() {
+    _attempt++;
+  }
 
   Future<Map<String, dynamic>?> check() async {
+    final attempt = ++_attempt;
     dynamic response;
     if (!_sent) {
       _sent = true;
@@ -46,16 +51,18 @@ class MembershipOperation {
         // 応答が失われた場合も、保存の有無を先に確認する。
       }
     }
+    if (attempt != _attempt) return null;
     if (response == null) {
       try {
         response = await call('getMembershipOperation', {
           'operationId': input['operationId'],
         });
       } on OperationMissing {
-        if (saved) return null;
+        if (saved || attempt != _attempt) return null;
         response = await call(name, input);
       }
     }
+    if (attempt != _attempt) return null;
     saved = true;
     final result = Map<String, dynamic>.from(response as Map);
     if (result['status'] != 'completed') return null;

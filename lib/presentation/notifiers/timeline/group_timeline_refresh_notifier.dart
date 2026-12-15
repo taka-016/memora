@@ -24,7 +24,13 @@ class GroupTimelineRefreshNotifier extends Notifier<GroupTimelineRefreshState> {
   }
 
   Future<void> refreshManually(MemberDto currentMember) async {
-    await _refresh(currentMember);
+    try {
+      await ref.read(refreshMembershipProvider)?.call();
+    } catch (_) {
+      // 通信失敗時は表示中の所属を維持する。
+      return;
+    }
+    if (ref.mounted) await _refresh(currentMember);
   }
 
   Future<bool> refreshOnResume(MemberDto currentMember) async {
