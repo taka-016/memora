@@ -1,3 +1,5 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
+import 'package:memora/infrastructure/services/management_functions.dart';
 import 'package:memora/infrastructure/services/firestore_account_member_source.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
@@ -7,13 +9,13 @@ import 'package:memora/infrastructure/mappers/member/firestore_member_mapper.dar
 import 'package:memora/application/queries/order_by.dart';
 
 class FirestoreMemberQueryService implements MemberQueryService {
-  final FirebaseFirestore _firestore;
+  final ManagementCall call;
 
   FirestoreMemberQueryService({
     FirebaseFirestore? firestore,
     FirestoreAccountMemberSource? accountMember,
-  }) : _firestore = firestore ?? FirebaseFirestore.instance,
-       _accountMember =
+    this.call = callManagement,
+  }) : _accountMember =
            accountMember ??
            FirestoreAccountMemberSource(
              firestore ?? FirebaseFirestore.instance,
@@ -29,20 +31,15 @@ class FirestoreMemberQueryService implements MemberQueryService {
 
   @override
   Future<MemberDto?> getMemberById(String memberId) async {
-    try {
-      final doc = await _firestore.collection('members').doc(memberId).get();
-      if (doc.exists) {
-        return FirestoreMemberMapper.fromFirestore(doc);
-      }
-      return null;
-    } catch (e, stack) {
-      logger.e(
-        'FirestoreMemberQueryService.getMemberById: ${e.toString()}',
-        error: e,
-        stackTrace: stack,
-      );
-      rethrow;
-    }
+    return _member(await call('getMemberDetail', {'targetId': memberId}));
+  }
+
+  MemberDto _member(dynamic row) {
+    final data = Map<String, dynamic>.from(row as Map);
+    final birthday = data['birthday'] as int?;
+    if (birthday != null)
+      data['birthday'] = DateTime.fromMillisecondsSinceEpoch(birthday);
+    return FirestoreMemberMapper.fromFields(data['id'] as String, data);
   }
 
   @override
@@ -67,28 +64,16 @@ class FirestoreMemberQueryService implements MemberQueryService {
     String ownerId, {
     List<OrderBy>? orderBy,
   }) async {
-    try {
-      Query<Map<String, dynamic>> query = _firestore
-          .collection('members')
-          .where('ownerId', isEqualTo: ownerId);
-
-      if (orderBy != null && orderBy.isNotEmpty) {
-        for (final order in orderBy) {
-          query = query.orderBy(order.field, descending: order.descending);
-        }
-      }
-
-      final snapshot = await query.get();
-      return snapshot.docs
-          .map((doc) => FirestoreMemberMapper.fromFirestore(doc))
-          .toList();
-    } catch (e, stack) {
-      logger.e(
-        'FirestoreMemberQueryService.getMembersByOwnerId: ${e.toString()}',
-        error: e,
-        stackTrace: stack,
-      );
-      rethrow;
+    final rows = await call('getManagedMembers', {});
+    final result = (rows as List).map(_member).toList();
+    for (final order in orderBy ?? const <OrderBy>[]) {
+      if (order.field == 'displayName')
+        result.sort(
+          (a, b) =>
+              a.displayName.compareTo(b.displayName) *
+              (order.descending ? -1 : 1),
+        );
     }
+    return result;
   }
 }

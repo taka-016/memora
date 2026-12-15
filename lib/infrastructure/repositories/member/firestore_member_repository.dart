@@ -1,61 +1,45 @@
-import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
-import 'package:memora/infrastructure/services/firestore_version_check.dart';
-import 'package:memora/infrastructure/repositories/firestore_write_context.dart';
-import 'package:memora/infrastructure/services/firestore_deleted_parent_store.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:memora/domain/repositories/member/member_repository.dart';
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/domain/entities/member/member.dart';
-import 'package:memora/infrastructure/mappers/member/firestore_member_mapper.dart';
+import 'package:memora/domain/repositories/member/member_repository.dart';
+import 'package:uuid/uuid.dart';
 
 class FirestoreMemberRepository implements MemberRepository {
-  final FirebaseFirestore _firestore;
-
-  FirestoreMemberRepository({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
-
+  FirestoreMemberRepository(this.save);
+  final ManagementSave save;
+  Map<String, dynamic> _changes(Member member) => {
+    'displayName': member.displayName,
+    'email': member.email,
+    'phoneNumber': member.phoneNumber,
+    'birthday': member.birthday?.millisecondsSinceEpoch,
+    'gender': member.gender,
+    'type': member.type,
+    'hiraganaFirstName': member.hiraganaFirstName,
+    'hiraganaLastName': member.hiraganaLastName,
+    'kanjiFirstName': member.kanjiFirstName,
+    'kanjiLastName': member.kanjiLastName,
+    'firstName': member.firstName,
+    'lastName': member.lastName,
+  };
   @override
   Future<void> saveMember(Member member) async {
-    final batch = _firestore.batch();
-    final ref = _firestore.collection('members').doc();
-    batch.set(ref, FirestoreMemberMapper.toCreateFirestore(member));
-    final accountId = member.accountId;
-    if (accountId != null) {
-      batch.set(
-        _firestore.collection('member_account_registrations').doc(accountId),
-        FirestoreWriteMetadata.forCreate(),
-      );
-    }
-    await batch.commit();
+    await save(
+      member.accountId != null && member.ownerId == null
+          ? 'registerMember'
+          : 'saveMember',
+      const Uuid().v4(),
+      _changes(member),
+      null,
+    );
   }
 
   @override
   Future<void> updateMember(Member member) async {
-    await _firestore
-        .collection('members')
-        .doc(member.id)
-        .update(FirestoreMemberMapper.toUpdateFirestore(member));
+    if (member.version == null) throw const SaveRejected('更新前のバージョンが必要です');
+    await save('saveMember', member.id, _changes(member), member.version);
   }
 
   @override
   Future<void> deleteMember(String memberId, {int? expectedVersion}) async {
-    final source = _firestore.collection('members').doc(memberId);
-    await _firestore.runTransaction<void>((transaction) async {
-      final snapshot = await transaction.get(source);
-      final data = snapshot.data();
-      FirestoreVersionCheck.requireMatch(data, expectedVersion);
-      final context = FirestoreTransactionWriteContext(
-        firestore: _firestore,
-        transaction: transaction,
-      );
-      FirestoreDeletedParentStore(context).saveMember(memberId, data!);
-      context.delete(source);
-      final accountId = data['accountId'] as String?;
-      if (accountId != null) {
-        context.delete(
-          _firestore.collection('member_account_registrations').doc(accountId),
-        );
-      }
-      await context.commit();
-    });
+    await save('deleteMember', memberId, {}, expectedVersion);
   }
 }

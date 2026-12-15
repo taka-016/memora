@@ -1,3 +1,5 @@
+import 'package:memora/infrastructure/services/management_functions.dart';
+import 'package:memora/presentation/notifiers/member/membership_notifier.dart';
 import 'package:memora/domain/repositories/shopping_list_repository.dart';
 import 'package:memora/infrastructure/shopping_list/firestore_shopping_list_store.dart';
 import 'package:memora/infrastructure/shopping_list/sqlite_shopping_list_store.dart';
@@ -187,20 +189,30 @@ class RepositoryFactory {
         firestore: ref.watch(firebaseFirestoreProvider),
       ) as T;
     }
-    if (T == MemberRepository) {
-      return FirestoreMemberRepository() as T;
+    Future<Map<String, dynamic>> save(
+      String name,
+      String id,
+      Map<String, dynamic> changes,
+      int? version,
+    ) {
+      final operation = managementOperation(
+        name,
+        id,
+        changes,
+        version,
+        ref.read(ensureAppAvailableForMutationProvider),
+      );
+      return ref.read(membershipNotifierProvider.notifier).run(operation);
     }
-    if (T == GroupRepository) {
-      return FirestoreGroupRepository(
-        firestore: ref.watch(firebaseFirestoreProvider),
-      ) as T;
-    }
+
+    if (T == MemberRepository) return FirestoreMemberRepository(save) as T;
+    if (T == GroupRepository) return FirestoreGroupRepository(save) as T;
+    if (T == MemberInvitationRepository)
+      return FirestoreMemberInvitationRepository(save) as T;
     if (T == MemberEventRepository) {
       return FirestoreMemberEventRepository() as T;
     }
-    if (T == MemberInvitationRepository) {
-      return FirestoreMemberInvitationRepository() as T;
-    }
+
     if (T == GroupEventRepository) {
       return FirestoreGroupEventRepository() as T;
     }

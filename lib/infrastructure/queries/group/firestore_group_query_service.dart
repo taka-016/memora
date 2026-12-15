@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/services/membership_claims.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/group/group_member_dto.dart';
 import 'package:memora/application/queries/group/group_query_service.dart';
@@ -10,9 +11,13 @@ import 'package:memora/infrastructure/mappers/group/firestore_group_member_mappe
 class FirestoreGroupQueryService implements GroupQueryService {
   final FirebaseFirestore _firestore;
 
-  FirestoreGroupQueryService({FirebaseFirestore? firestore, this._options})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirestoreGroupQueryService({
+    FirebaseFirestore? firestore,
+    this._options,
+    this.groupIds = currentGroupIds,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
+  final Future<Set<String>> Function() groupIds;
   final GetOptions? _options;
 
   @override
@@ -30,7 +35,7 @@ class FirestoreGroupQueryService implements GroupQueryService {
   Future<Set<String>> getGroupIdsByMemberId(String memberId) async {
     final memberships = await _membershipsForMember(memberId);
     final groupIds = <String>{};
-    for (final membership in memberships.docs) {
+    for (final membership in memberships) {
       final groupId = membership.data()['groupId'] as String;
       if (await groupExists(groupId)) groupIds.add(groupId);
     }
@@ -94,6 +99,7 @@ class FirestoreGroupQueryService implements GroupQueryService {
     List<OrderBy>? membersOrderBy,
   }) async {
     try {
+      if (!(await groupIds()).contains(groupId)) return null;
       final groupSnapshot = await _firestore
           .collection('groups')
           .doc(groupId)
@@ -128,7 +134,7 @@ class FirestoreGroupQueryService implements GroupQueryService {
   }) async {
     final memberships = await _membershipsForMember(memberId);
     final groups = <GroupDto>[];
-    for (final membership in memberships.docs) {
+    for (final membership in memberships) {
       final data = membership.data();
       final id = data['groupId'] as String;
       final doc = await _firestore.collection('groups').doc(id).get(_options);
@@ -143,12 +149,14 @@ class FirestoreGroupQueryService implements GroupQueryService {
     return groups;
   }
 
-  Future<QuerySnapshot<Map<String, dynamic>>> _membershipsForMember(
-    String memberId,
-  ) => _firestore
-      .collection('group_members')
-      .where('memberId', isEqualTo: memberId)
-      .get(_options);
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>
+  _membershipsForMember(String memberId) async {
+    final ids = await groupIds();
+    return [
+      for (final query in membershipQueries(_firestore, memberId, ids))
+        ...(await query.get(_options)).docs,
+    ];
+  }
 
   List<GroupDto> _sortGroups(List<GroupDto> groups, List<OrderBy>? orderBy) {
     if (orderBy == null || orderBy.isEmpty) {

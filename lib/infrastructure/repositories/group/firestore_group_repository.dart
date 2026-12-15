@@ -1,109 +1,48 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/domain/entities/group/group.dart';
-import 'package:memora/domain/entities/group/group_member.dart';
 import 'package:memora/domain/repositories/group/group_repository.dart';
-import 'package:memora/infrastructure/mappers/group/firestore_group_mapper.dart';
-import 'package:memora/infrastructure/mappers/group/firestore_group_member_mapper.dart';
-import 'package:memora/infrastructure/services/firestore_account_member_source.dart';
-import 'package:memora/infrastructure/services/firestore_version_check.dart';
+import 'package:uuid/uuid.dart';
 
 class FirestoreGroupRepository implements GroupRepository {
-  FirestoreGroupRepository({
-    FirebaseFirestore? firestore,
-    FirestoreAccountMemberSource? accountMember,
-  }) : _firestore = firestore ?? FirebaseFirestore.instance,
-       _accountMember =
-           accountMember ??
-           FirestoreAccountMemberSource(
-             firestore ?? FirebaseFirestore.instance,
-           );
-
-  final FirebaseFirestore _firestore;
-  final FirestoreAccountMemberSource _accountMember;
-
+  FirestoreGroupRepository(this.save);
+  final ManagementSave save;
+  Map<String, dynamic> _changes(Group group) => {
+    'name': group.name,
+    'memo': group.memo,
+    'color': group.color,
+    'textColor': group.textColor,
+    'members': [
+      for (final member in group.members)
+        {
+          'memberId': member.memberId,
+          'isAdministrator': member.isAdministrator,
+          'color': member.color,
+          'textColor': member.textColor,
+        },
+    ],
+  };
   @override
   Future<String> saveGroup(Group group) async {
-    final self = await _accountMember.current();
-    if (self == null) throw StateError('本人の登録が必要です');
-    final ref = _firestore.collection('groups').doc();
-    final members = {for (final m in group.members) m.memberId: m};
-    members.putIfAbsent(
-      self.id,
-      () => GroupMember(groupId: ref.id, memberId: self.id),
+    final result = await save(
+      'createGroup',
+      const Uuid().v4(),
+      _changes(group),
+      null,
     );
-    final created = group.copyWith(
-      id: ref.id,
-      ownerId: self.id,
-      members: members.values.toList(),
-    );
-    await _firestore.runTransaction<void>((tx) async {
-      tx.set(ref, FirestoreGroupMapper.toCreateFirestore(created));
-      for (final member in members.values) {
-        tx.set(
-          _membership(ref.id, member.memberId),
-          FirestoreGroupMemberMapper.toCreateFirestore(
-            member.copyWith(groupId: ref.id),
-          ),
-        );
-      }
-    });
-    return ref.id;
+    return result['targetId'] as String;
   }
 
   @override
   Future<void> updateGroup(Group group) async {
-    final before = {for (final m in group.originalMembers) m.memberId: m};
-    final after = {for (final m in group.members) m.memberId: m};
-    if (before.containsKey(group.ownerId) &&
-        !after.containsKey(group.ownerId)) {
-      throw StateError('所有者の所属は解除できません');
-    }
-    final ids = {...before.keys, ...after.keys};
-    await _firestore.runTransaction<void>((tx) async {
-      final ref = _firestore.collection('groups').doc(group.id);
-      FirestoreVersionCheck.requireMatch(
-        (await tx.get(ref)).data(),
-        group.version,
-      );
-      final changed = ids.where((id) => before[id] != after[id]).toList();
-      tx.update(ref, FirestoreGroupMapper.toUpdateFirestore(group));
-      for (final id in changed) {
-        final member = after[id];
-        if (member == null) {
-          tx.delete(_membership(group.id, id));
-        } else if (before.containsKey(id)) {
-          tx.update(
-            _membership(group.id, id),
-            FirestoreGroupMemberMapper.toUpdateFirestore(member),
-          );
-        } else {
-          tx.set(
-            _membership(group.id, id),
-            FirestoreGroupMemberMapper.toCreateFirestore(member),
-          );
-        }
-      }
-    });
+    await save('updateGroup', group.id, _changes(group), group.version);
   }
 
   @override
   Future<void> deleteGroup(String groupId, {int? expectedVersion}) async {
-    final source = _firestore.collection('groups').doc(groupId);
-    await _firestore.runTransaction<void>((tx) async {
-      final data = (await tx.get(source)).data();
-      FirestoreVersionCheck.requireMatch(data, expectedVersion);
-      tx.set(_firestore.collection('deleted_groups').doc(groupId), data!);
-      tx.delete(source);
-    });
+    await save('deleteGroup', groupId, {}, expectedVersion);
   }
-
-  DocumentReference<Map<String, dynamic>> _membership(
-    String groupId,
-    String memberId,
-  ) => _firestore.collection('group_members').doc('$groupId:$memberId');
 
   @override
-  Future<void> deleteGroupMembersByMemberId(String memberId) async {
-    throw UnsupportedError('所属はグループの更新で解除してください');
-  }
+  Future<void> deleteGroupMembersByMemberId(String memberId) =>
+      throw UnsupportedError('オンラインでは所属だけを一括削除できません');
 }

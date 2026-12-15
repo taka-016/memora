@@ -16,6 +16,7 @@ export type Input = {
 };
 
 export type Plan = {
+  invitationCode?: string;
   targetId: string;
   changes: { uid: string; add?: string[]; remove?: string[] }[];
   write(tx: Transaction): void;
@@ -56,6 +57,7 @@ function digest(...values: unknown[]) {
 }
 
 type Operation = {
+  invitationCode?: string;
   operationId: string;
   targetId: string;
   fingerprint: string;
@@ -146,7 +148,7 @@ export class Membership {
       }
       const plan = await action.authorizeAndPlan({ uid, input, tx, target });
       const uids = await this.affected(tx, plan);
-      const saved = { operationId: input.operationId, targetId: plan.targetId, fingerprint, uids };
+      const saved = { ...(plan.invitationCode ? { invitationCode: plan.invitationCode } : {}), operationId: input.operationId, targetId: plan.targetId, fingerprint, uids };
       plan.write(tx);
       tx.create(ref, saved);
       for (const account of uids) {
@@ -176,7 +178,7 @@ export class Membership {
     const pending = uids.length && (await this.db.getAll(...uids.map(id => this.pending(ref, id))))
       .some(doc => doc.exists);
     if (pending) return { operationId, targetId, status: 'pending' };
-    const result = { operationId, targetId, status: 'completed' };
+    const result = { ...(operation.invitationCode ? { invitationCode: operation.invitationCode } : {}), operationId, targetId, status: 'completed' };
     if (!uids.includes(uid)) return result;
     const user = await this.auth.getUser(uid);
     return { ...result, groupIds: user.customClaims?.groupIds };

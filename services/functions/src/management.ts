@@ -169,7 +169,7 @@ export class Management {
         const member = await tx.get(this.db.collection('members').doc(inviteeId));
         requireAccess(inviteeId !== inviterId && member.get('ownerId') === inviterId && !member.get('accountId'));
         const old = await tx.get(this.invitations(inviteeId));
-        return { targetId: inviteeId, changes: [], write: tx => {
+        return { invitationCode: code, targetId: inviteeId, changes: [], write: tx => {
           for (const doc of old.docs) tx.delete(doc.ref);
           tx.create(this.db.collection('member_invitations').doc(code), {
             inviterId, inviteeId, invitationCode: code, version: 1, ...created(),

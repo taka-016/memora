@@ -6,10 +6,13 @@ import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 
 class FirestoreMemberMapper {
   static MemberDto fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final data = doc.data() ?? {};
+    return fromFields(doc.id, doc.data() ?? {});
+  }
+
+  static MemberDto fromFields(String id, Map<String, dynamic> data) {
     return MemberDto(
       version: data['version'] as int?,
-      id: doc.id,
+      id: id,
       accountId: data['accountId'] as String?,
       ownerId: data['ownerId'] as String?,
       hiraganaFirstName: data['hiraganaFirstName'] as String?,

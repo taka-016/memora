@@ -25,6 +25,9 @@ class DvcAvailablePoints {
     String uid,
     Map<String, Object?> arguments,
   ) async {
+    if (arguments.containsKey('groupId')) {
+      throw const FormatException('グループ名で指定してください。');
+    }
     final name = arguments['groupName'];
     final yearMonth = arguments['yearMonth'];
     if (name != null && name is! String) {

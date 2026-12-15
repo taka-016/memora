@@ -1,3 +1,4 @@
+import 'package:memora/presentation/features/member/membership_notice.dart';
 import 'package:memora/presentation/notifiers/startup/startup_common_data_notifier.dart';
 import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
 import 'package:memora/presentation/notifiers/timeline/group_timeline_group_selection_notifier.dart';
@@ -101,7 +102,7 @@ class MyApp extends ConsumerWidget {
     ref.watch(calendarGroupSettingsNotifierProvider);
     return MaterialApp.router(
       builder: (context, child) => StartupBackgroundRegistrationNotice(
-        child: child ?? const SizedBox.shrink(),
+        child: MembershipNotice(child: child ?? const SizedBox.shrink()),
       ),
       routerConfig: ref.watch(appRouterConfigProvider),
       title: ref.watch(appDisplayNameProvider),

@@ -36,7 +36,6 @@ import 'package:memora/application/queries/dvc/dvc_point_usage_query_service.dar
 import 'package:memora/application/queries/group/group_event_query_service.dart';
 import 'package:memora/application/queries/group/group_query_service.dart';
 import 'package:memora/application/queries/member/member_event_query_service.dart';
-import 'package:memora/application/queries/member/member_invitation_query_service.dart';
 import 'package:memora/application/queries/member/member_query_service.dart';
 import 'package:memora/application/queries/trip/itinerary_item_query_service.dart';
 import 'package:memora/application/queries/trip/location_query_service.dart';
@@ -49,7 +48,6 @@ import 'package:memora/infrastructure/queries/dvc/firestore_dvc_point_usage_quer
 import 'package:memora/infrastructure/queries/group/firestore_group_event_query_service.dart';
 import 'package:memora/infrastructure/queries/group/firestore_group_query_service.dart';
 import 'package:memora/infrastructure/queries/member/firestore_member_event_query_service.dart';
-import 'package:memora/infrastructure/queries/member/firestore_member_invitation_query_service.dart';
 import 'package:memora/infrastructure/queries/member/firestore_member_query_service.dart';
 import 'package:memora/infrastructure/queries/trip/firestore_itinerary_item_query_service.dart';
 import 'package:memora/infrastructure/queries/trip/firestore_location_query_service.dart';
@@ -101,11 +99,6 @@ final memberEventQueryServiceProvider = Provider<MemberEventQueryService>((
 ) {
   return QueryServiceFactory.create<MemberEventQueryService>(ref: ref);
 });
-
-final memberInvitationQueryServiceProvider =
-    Provider<MemberInvitationQueryService>((ref) {
-      return QueryServiceFactory.create<MemberInvitationQueryService>(ref: ref);
-    });
 
 final dvcPointContractQueryServiceProvider =
     Provider<DvcPointContractQueryService>((ref) {
@@ -202,12 +195,6 @@ class QueryServiceFactory {
           return SqliteMemberQueryService(ref.watch(offlineDatabaseProvider))
               as T;
         }
-        if (T == MemberInvitationQueryService) {
-          throw const FeatureUnavailableException(
-            AppFeature.invitations,
-            'この機能はオンラインモードで利用できます。',
-          );
-        }
         if (T == LocationQueryService) {
           throw const FeatureUnavailableException(
             AppFeature.maps,
@@ -285,9 +272,6 @@ class QueryServiceFactory {
     }
     if (T == MemberEventQueryService) {
       return FirestoreMemberEventQueryService() as T;
-    }
-    if (T == MemberInvitationQueryService) {
-      return FirestoreMemberInvitationQueryService() as T;
     }
     if (T == DvcPointContractQueryService) {
       return FirestoreDvcPointContractQueryService() as T;

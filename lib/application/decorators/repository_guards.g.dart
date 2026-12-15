@@ -10,7 +10,6 @@ import 'package:memora/domain/entities/group/group.dart';
 import 'package:memora/domain/entities/group/group_event.dart';
 import 'package:memora/domain/entities/member/member.dart';
 import 'package:memora/domain/entities/member/member_event.dart';
-import 'package:memora/domain/entities/member/member_invitation.dart';
 import 'package:memora/domain/entities/shopping_list_item.dart';
 import 'package:memora/domain/entities/trip/trip_entry.dart';
 import 'package:memora/domain/repositories/calendar/calendar_event_repository.dart';
@@ -412,33 +411,15 @@ class GuardedMemberInvitationRepository implements MemberInvitationRepository {
   final MemberInvitationRepository _delegate;
   final Future<void> Function() _ensureAvailable;
   @override
-  Future<void> acceptInvitation(
-    Member member,
-    List<MemberInvitation> invitations,
-  ) async {
+  Future<void> acceptInvitation(String invitationCode) async {
     await _ensureAvailable();
-    return await _delegate.acceptInvitation(member, invitations);
+    return await _delegate.acceptInvitation(invitationCode);
   }
 
   @override
-  Future<void> saveMemberInvitation(MemberInvitation memberInvitation) async {
+  Future<String> issueInvitation(String inviteeId) async {
     await _ensureAvailable();
-    return await _delegate.saveMemberInvitation(memberInvitation);
-  }
-
-  @override
-  Future<void> updateMemberInvitation(MemberInvitation memberInvitation) async {
-    await _ensureAvailable();
-    return await _delegate.updateMemberInvitation(memberInvitation);
-  }
-
-  @override
-  Future<void> deleteMemberInvitation(String id, {int? expectedVersion}) async {
-    await _ensureAvailable();
-    return await _delegate.deleteMemberInvitation(
-      id,
-      expectedVersion: expectedVersion,
-    );
+    return await _delegate.issueInvitation(inviteeId);
   }
 }
 
