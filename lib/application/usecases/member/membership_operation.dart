@@ -63,8 +63,9 @@ class MembershipOperation {
     if (ids != null) {
       final expected = ids.cast<String>().toSet();
       final actual = await refresh();
-      if (actual.length != expected.length || !actual.containsAll(expected))
+      if (actual.length != expected.length || !actual.containsAll(expected)) {
         return null;
+      }
     }
     return result;
   }

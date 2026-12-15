@@ -7,8 +7,9 @@ Future<Set<String>> currentGroupIds({bool force = false}) async {
   final user = FirebaseAuth.instance.currentUser;
   if (user == null) throw StateError('ログインしてください');
   final token = await user.getIdTokenResult(force);
-  if (FirebaseAuth.instance.currentUser?.uid != user.uid)
+  if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
     throw StateError('利用者が変わりました');
+  }
   final ids = token.claims?['groupIds'] as List?;
   return ids?.cast<String>().toSet() ?? {};
 }
@@ -63,8 +64,9 @@ Stream<Set<String>> watchMemberships(
                 .map((doc) => doc.data()['groupId'] as String)
                 .where(ids.contains)
                 .toSet();
-            if (results.length == queries.length)
+            if (results.length == queries.length) {
               output.add(results.values.expand((v) => v).toSet());
+            }
           },
           onError: (Object e, StackTrace stack) {
             if (current != generation) return;

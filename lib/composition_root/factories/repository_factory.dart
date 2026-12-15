@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/infrastructure/services/management_functions.dart';
 import 'package:memora/presentation/notifiers/member/membership_notifier.dart';
 import 'package:memora/domain/repositories/shopping_list_repository.dart';
@@ -91,6 +92,26 @@ final dvcPointUsageRepositoryProvider = Provider<DvcPointUsageRepository>((
   ref,
 ) {
   return RepositoryFactory.create<DvcPointUsageRepository>(ref: ref);
+});
+
+final managementSaveProvider = Provider<ManagementSave>((ref) {
+  Future<Map<String, dynamic>> save(
+    String name,
+    String id,
+    Map<String, dynamic> changes,
+    int? version,
+  ) {
+    final operation = managementOperation(
+      name,
+      id,
+      changes,
+      version,
+      ref.read(ensureAppAvailableForMutationProvider),
+    );
+    return ref.read(membershipNotifierProvider.notifier).run(operation);
+  }
+
+  return save;
 });
 
 class RepositoryFactory {
@@ -189,26 +210,17 @@ class RepositoryFactory {
         firestore: ref.watch(firebaseFirestoreProvider),
       ) as T;
     }
-    Future<Map<String, dynamic>> save(
-      String name,
-      String id,
-      Map<String, dynamic> changes,
-      int? version,
-    ) {
-      final operation = managementOperation(
-        name,
-        id,
-        changes,
-        version,
-        ref.read(ensureAppAvailableForMutationProvider),
-      );
-      return ref.read(membershipNotifierProvider.notifier).run(operation);
+    if (T == MemberRepository) {
+      return FirestoreMemberRepository(ref.watch(managementSaveProvider)) as T;
     }
-
-    if (T == MemberRepository) return FirestoreMemberRepository(save) as T;
-    if (T == GroupRepository) return FirestoreGroupRepository(save) as T;
-    if (T == MemberInvitationRepository)
-      return FirestoreMemberInvitationRepository(save) as T;
+    if (T == GroupRepository) {
+      return FirestoreGroupRepository(ref.watch(managementSaveProvider)) as T;
+    }
+    if (T == MemberInvitationRepository) {
+      return FirestoreMemberInvitationRepository(
+        ref.watch(managementSaveProvider),
+      ) as T;
+    }
     if (T == MemberEventRepository) {
       return FirestoreMemberEventRepository() as T;
     }

@@ -37,8 +37,9 @@ class FirestoreMemberQueryService implements MemberQueryService {
   MemberDto _member(dynamic row) {
     final data = Map<String, dynamic>.from(row as Map);
     final birthday = data['birthday'] as int?;
-    if (birthday != null)
+    if (birthday != null) {
       data['birthday'] = DateTime.fromMillisecondsSinceEpoch(birthday);
+    }
     return FirestoreMemberMapper.fromFields(data['id'] as String, data);
   }
 
@@ -67,12 +68,13 @@ class FirestoreMemberQueryService implements MemberQueryService {
     final rows = await call('getManagedMembers', {});
     final result = (rows as List).map(_member).toList();
     for (final order in orderBy ?? const <OrderBy>[]) {
-      if (order.field == 'displayName')
+      if (order.field == 'displayName') {
         result.sort(
           (a, b) =>
               a.displayName.compareTo(b.displayName) *
               (order.descending ? -1 : 1),
         );
+      }
     }
     return result;
   }

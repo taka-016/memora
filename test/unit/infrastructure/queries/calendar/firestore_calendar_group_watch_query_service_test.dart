@@ -7,7 +7,7 @@ import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/infrastructure/queries/calendar/firestore_calendar_group_watch_query_service.dart';
 
 import '../../../../helpers/test_exception.dart';
-import '../../repositories/group/firestore_group_repository_test.mocks.dart';
+import '../group/firestore_group_query_service_test.mocks.dart';
 
 void main() {
   test('初回とメンバー変更は受信データを使い全員を再取得せず所属変更と解除を反映する', () async {

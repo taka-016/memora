@@ -13,7 +13,7 @@ void main() {
       names.add(name);
       expect(id, 'g');
       expect(version, 3);
-      if (name == 'updateGroup')
+      if (name == 'updateGroup') {
         expect(changes['members'], [
           {
             'memberId': 'm',
@@ -22,6 +22,7 @@ void main() {
             'isAdministrator': true,
           },
         ]);
+      }
       return {};
     });
     await repo.updateGroup(

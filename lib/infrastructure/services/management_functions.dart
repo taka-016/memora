@@ -9,8 +9,9 @@ Future<dynamic> callManagement(String name, Map<String, dynamic> data) async {
     final functions = FirebaseFunctions.instanceFor(region: 'asia-northeast1');
     return (await functions.httpsCallable(name).call(data)).data;
   } on FirebaseFunctionsException catch (e) {
-    if (name == 'getMembershipOperation' && e.code == 'not-found')
+    if (name == 'getMembershipOperation' && e.code == 'not-found') {
       throw const OperationMissing();
+    }
     if (const {
       'invalid-argument',
       'permission-denied',
@@ -36,8 +37,9 @@ MembershipOperation managementOperation(
 ) {
   final uid = FirebaseAuth.instance.currentUser?.uid;
   void checkUser() {
-    if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid)
+    if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) {
       throw const SaveRejected('利用者が変わりました');
+    }
   }
 
   var sent = false;
@@ -47,7 +49,7 @@ MembershipOperation managementOperation(
       'operationId': const Uuid().v4(),
       'targetId': id,
       'changes': changes,
-      if (version != null) 'expectedVersion': version,
+      'expectedVersion': ?version,
     },
     call: (method, data) async {
       if (method == name) {

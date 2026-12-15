@@ -70,8 +70,9 @@ class MembershipNotifier extends _$MembershipNotifier {
       _busy = false;
       if (ref.mounted &&
           state != MembershipState.failed &&
-          state != MembershipState.completed)
+          state != MembershipState.completed) {
         state = MembershipState.idle;
+      }
     }
   }
 }

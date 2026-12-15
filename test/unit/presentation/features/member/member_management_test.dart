@@ -398,8 +398,8 @@ void main() {
         ),
       ).thenAnswer((_) async => managedMembers);
 
-      when(mockMemberInvitationRepository.issueInvitation("managed-member-1"))
-          .thenAnswer((_) async => "code");
+      when(mockMemberInvitationRepository.issueInvitation('managed-member-1'))
+          .thenAnswer((_) async => 'code');
 
       // Act
       await tester.pumpWidget(createApp());
@@ -421,7 +421,7 @@ void main() {
       expect(find.text('閉じる'), findsOneWidget);
 
       // 招待の保存処理が呼ばれることを確認
-      verify(mockMemberInvitationRepository.issueInvitation("managed-member-1"))
+      verify(mockMemberInvitationRepository.issueInvitation('managed-member-1'))
           .called(1);
     });
 
@@ -486,7 +486,7 @@ void main() {
       final editContext = tester.element(find.byType(MemberEditModal));
       Navigator.of(editContext).pop();
       await tester.pumpAndSettle();
-      invitationCompleter.complete("code");
+      invitationCompleter.complete('code');
       await tester.pumpAndSettle();
 
       expect(find.text('招待コード'), findsNothing);

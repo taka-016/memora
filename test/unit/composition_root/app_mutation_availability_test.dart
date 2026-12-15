@@ -27,6 +27,7 @@ import '../../helpers/test_exception.dart';
 import '../presentation/notifiers/app_availability/app_availability_notifier_test.mocks.dart';
 
 void main() {
+  final updates = <String>[];
   late FirestoreTransactionStore store;
   late MockCheckAppAvailabilityUsecase check;
   late ProviderContainer container;
@@ -34,12 +35,24 @@ void main() {
 
   setUp(() async {
     store = FirestoreTransactionStore();
-    store.rows['groups/g'] = {'name': '変更前', 'version': 1};
+    updates.clear();
     check = MockCheckAppAvailabilityUsecase();
     container = ProviderContainer(
       overrides: [
         appModeProvider.overrideWithValue(AppMode.online),
         firebaseFirestoreProvider.overrideWithValue(store.firestore),
+        managementSaveProvider.overrideWithValue((
+          name,
+          id,
+          changes,
+          version,
+        ) async {
+          expectSync(name, 'updateGroup');
+          expectSync(id, 'g');
+          expectSync(version, 1);
+          updates.add(changes['name'] as String);
+          return {};
+        }),
         checkAppAvailabilityUsecaseProvider.overrideWithValue(check),
       ],
     );
@@ -90,13 +103,13 @@ void main() {
       transactionStarted = true;
     });
     await tester.pump();
-    expect(store.rows['groups/g']!['name'], '変更前');
+    expect(updates, isEmpty);
     expect(transactionStarted, isFalse);
     pending.complete(AppAvailability.available);
     await tester.pump();
     await saving;
     await transaction;
-    expect(store.rows['groups/g']!['name'], '変更後');
+    expect(updates, ['変更後']);
     expect(transactionStarted, isTrue);
     await container.read(writeTransactionProvider).run<void>((_) async {});
     verify(check.execute()).called(1);
@@ -122,7 +135,7 @@ void main() {
         throwsA(isA<ApplicationValidationException>()),
       );
       expect(entered, isFalse);
-      expect(store.rows['groups/g']!['name'], '変更前');
+      expect(updates, isEmpty);
     });
   }
 
@@ -138,7 +151,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
     await failure;
-    expect(store.rows['groups/g']!['name'], '変更前');
+    expect(updates, isEmpty);
     when(check.execute()).thenAnswer((_) async => AppAvailability.available);
     final retry = container
         .read(appAvailabilityNotifierProvider.notifier)
@@ -146,7 +159,7 @@ void main() {
     await tester.pump();
     await retry;
     await container.read(groupRepositoryProvider).updateGroup(group);
-    expect(store.rows['groups/g']!['name'], '変更後');
+    expect(updates, ['変更後']);
   });
   testWidgets('ログインも確認を待ち利用不可ならSDKへ渡さない', (tester) async {
     final auth = MockFirebaseAuth();
