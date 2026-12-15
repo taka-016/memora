@@ -298,6 +298,7 @@ void main() {
     container.read(startupCommonDataNotifierProvider);
     await source.started.future;
     container.updateOverrides([
+      cachedMembershipProvider.overrideWithValue(() async => claims),
       startupCommonDataOwnerProvider.overrideWithValue('a2'),
       startupCommonDataMemberIdProvider.overrideWithValue('m2'),
       startupCommonDataSourceProvider.overrideWithValue(source),
@@ -309,6 +310,7 @@ void main() {
       isNull,
     );
     container.updateOverrides([
+      cachedMembershipProvider.overrideWithValue(() async => claims),
       startupCommonDataOwnerProvider.overrideWithValue(null),
       startupCommonDataMemberIdProvider.overrideWithValue('m2'),
       startupCommonDataSourceProvider.overrideWithValue(source),
