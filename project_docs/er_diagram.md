@@ -79,9 +79,6 @@ erDiagram
         string memo
     }
     group_members {
-        string displayName "Firestoreのみ、メンバー退避時に削除"
-        timestamp birthday "Firestoreのみ、メンバー退避時に削除"
-        string gender "Firestoreのみ、メンバー退避時に削除"
         timestamp createdAt "作成日時、SQLiteはcreated_at"
         timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string textColor "#RRGGBB、未指定時は自動判定"
@@ -154,23 +151,6 @@ erDiagram
         string inviteeId FK "NOT NULL"
         string inviterId FK "NOT NULL"
         string invitationCode "NOT NULL"
-    }
-    membership_operations {
-        string id PK "呼び出し元UIDと操作IDのハッシュ"
-        string operationId "操作ID"
-        string targetId "保存対象ID"
-        string fingerprint "操作名と変更要求のハッシュ"
-        string[] uids "所属の反映対象UID一覧"
-    }
-    pending_membership_updates {
-        string id PK "membership_operationsの文書IDと対象UIDのハッシュ"
-        string operationId "操作ID"
-        string uid FK "未反映の対象UID"
-    }
-    membership_update_locks {
-        string id PK, FK "対象UID"
-        string owner "ロックを取得した処理のUUID"
-        integer expiresAt "排他期限（Unix時刻、ミリ秒）"
     }
     dvc_point_contracts {
         timestamp createdAt "作成日時、SQLiteはcreated_at"
@@ -283,15 +263,11 @@ erDiagram
     groups ||--o{ shopping_list_items : "id → groupId"
     calendar_labels ||--o{ calendar_events : "id → labelId"
     calendar_events ||--o{ calendar_event_overrides : "id → eventId"
-    membership_operations ||--o{ pending_membership_updates : "操作ごとの未反映アカウント"
-    externally_managed_accounts ||--o{ pending_membership_updates : "id → uid"
-    externally_managed_accounts ||--o| membership_update_locks : "id → id"
     externally_managed_accounts ||--|| members : "id → accountId"
 ```
 
 ## 図の補足
 
-- `membership_operations`（保存結果）、`pending_membership_updates`（未反映の所属）、`membership_update_locks`（アカウントごとのロック）はオンライン版専用のFirestoreコレクション。
 - 図は共通の業務モデルを示す。SQLiteの物理定義・制約・インデックスは[`offline_schema.drift`](../lib/infrastructure/database/offline_schema.drift)を参照。
 - `app_settings/availability`はオンライン専用の利用停止設定。文書が未作成なら`minimumBuildNumber: 0`・`isMaintenance: false`として扱う。SQLiteやオフラインバックアップには含めない。
 - オンライン版の本人のメンバー情報は `members.accountId` で取得する。所属グループと管理者設定は `group_members` に保持する。

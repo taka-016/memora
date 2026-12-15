@@ -198,10 +198,22 @@ class FirestoreGroupQueryService implements GroupQueryService {
         .where('groupId', isEqualTo: groupId)
         .get(_options);
 
-    final members = groupMembersSnapshot.docs
-        .map(FirestoreGroupMemberMapper.fromFirestore)
-        .whereType<GroupMemberDto>()
-        .toList();
+    final List<GroupMemberDto> members = [];
+
+    for (final doc in groupMembersSnapshot.docs) {
+      final memberId = doc.data()['memberId'] as String;
+      final memberSnapshot = await _firestore
+          .collection('members')
+          .doc(memberId)
+          .get(_options);
+
+      if (memberSnapshot.exists) {
+        members.add(
+          FirestoreGroupMemberMapper.fromFirestore(doc, memberSnapshot),
+        );
+      }
+    }
+
     return _sortMembers(members, orderBy);
   }
 

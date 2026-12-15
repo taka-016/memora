@@ -9,16 +9,10 @@ class CreateMemberFromUserUseCase {
   CreateMemberFromUserUseCase(this._memberRepository);
 
   Future<bool> execute(UserDto user) async {
-    final displayName = user.displayName?.trim();
-    if (displayName == null ||
-        displayName.isEmpty ||
-        displayName.toLowerCase() == user.loginId.trim().toLowerCase()) {
-      return false;
-    }
     try {
       final newMember = Member(
         id: '',
-        displayName: displayName,
+        displayName: user.loginId,
         accountId: user.id,
         email: user.loginId,
       );

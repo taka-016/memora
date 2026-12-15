@@ -10,34 +10,56 @@ import 'firestore_group_member_mapper_test.mocks.dart';
 @GenerateMocks([DocumentSnapshot])
 void main() {
   group('FirestoreGroupMemberMapper', () {
-    test('所属から年表の表示項目だけを取得する', () {
+    test('groupMemberDocとmemberDocからGroupMemberDtoへ変換できる', () {
       final groupMemberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
       when(groupMemberDoc.data()).thenReturn({
         'groupId': 'group001',
         'isAdministrator': true,
         'orderIndex': 2.9,
-        'memberId': 'member001',
-        'gender': '男性',
+      });
+
+      final memberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
+      when(memberDoc.id).thenReturn('member001');
+      when(memberDoc.data()).thenReturn({
         'displayName': '山田太郎',
         'birthday': Timestamp.fromDate(DateTime(2000, 1, 1)),
         'email': 'taro@example.com',
       });
 
-      final result = FirestoreGroupMemberMapper.fromFirestore(groupMemberDoc)!;
+      final result = FirestoreGroupMemberMapper.fromFirestore(
+        groupMemberDoc,
+        memberDoc,
+      );
+
       expect(result.memberId, 'member001');
       expect(result.groupId, 'group001');
       expect(result.isAdministrator, true);
       expect(result.orderIndex, 2);
       expect(result.displayName, '山田太郎');
       expect(result.birthday, DateTime(2000, 1, 1));
-      expect(result.email, isNull);
-      expect(result.gender, '男性');
+      expect(result.email, 'taro@example.com');
     });
 
-    test('退避後の所属は表示対象に含めない', () {
-      final doc = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(doc.data()).thenReturn({'memberId': 'deleted'});
-      expect(FirestoreGroupMemberMapper.fromFirestore(doc), isNull);
+    test('Firestoreの欠損値をデフォルトで変換できる', () {
+      final groupMemberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
+      when(groupMemberDoc.data()).thenReturn({});
+
+      final memberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
+      when(memberDoc.id).thenReturn('member002');
+      when(memberDoc.data()).thenReturn({});
+
+      final result = FirestoreGroupMemberMapper.fromFirestore(
+        groupMemberDoc,
+        memberDoc,
+      );
+
+      expect(result.memberId, 'member002');
+      expect(result.groupId, '');
+      expect(result.isAdministrator, false);
+      expect(result.orderIndex, 0);
+      expect(result.displayName, '');
+      expect(result.birthday, isNull);
+      expect(result.email, isNull);
     });
 
     test('GroupMemberを新規作成用FirestoreのMapへ変換できる', () {
