@@ -20,9 +20,19 @@ void main() {
     when(firestore.collection(any)).thenReturn(collection);
     when(collection.where('memberId', isEqualTo: 'm')).thenReturn(query);
     when(collection.doc('g')).thenReturn(group);
+    when(
+      query.where(
+        'groupId',
+        whereIn: ['g', 'other', 'retained', 'new', 'old', 'archived'],
+      ),
+    ).thenReturn(query);
     when(query.snapshots()).thenAnswer((_) => permissions.stream);
     when(group.snapshots()).thenAnswer((_) => groups.stream);
-    final source = DeviceCalendarMembershipSource(firestore: firestore);
+    final source = DeviceCalendarMembershipSource(
+      claims: () =>
+          Stream.value({'g', 'other', 'retained', 'new', 'old', 'archived'}),
+      firestore: firestore,
+    );
     var updates = 0;
     final subscription = source.changes('m').listen((_) {
       updates++;

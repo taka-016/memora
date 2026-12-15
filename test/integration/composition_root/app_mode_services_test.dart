@@ -101,7 +101,6 @@ void main() {
       authServiceProvider,
       memberInvitationRepositoryProvider,
       locationQueryServiceProvider,
-      memberInvitationQueryServiceProvider,
     ]) {
       expect(
         () => container.read(provider),

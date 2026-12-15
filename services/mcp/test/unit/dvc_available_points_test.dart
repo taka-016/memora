@@ -3,6 +3,23 @@ import 'package:memora_mcp/dvc_available_points.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('任意のグループID指定を拒否し、解除後は同じ名前でも取得しない', () async {
+    var active = true;
+    final tool = DvcAvailablePoints(
+      (_) async => active ? {'g': '家族'} : {},
+      (_) async => fail('記録は取得しない'),
+    );
+    await expectLater(
+      tool.execute('uid', {'yearMonth': '2026-06', 'groupId': 'outside'}),
+      throwsFormatException,
+    );
+    active = false;
+    expect(
+      await tool.execute('uid', {'yearMonth': '2026-06', 'groupName': '家族'}),
+      isNull,
+    );
+  });
+
   test('指定されたグループと年月の契約別利用可能数を返す', () async {
     final tool = DvcAvailablePoints(
       (uid) async {

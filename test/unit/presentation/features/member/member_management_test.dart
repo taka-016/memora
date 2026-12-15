@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
-import 'package:memora/application/dtos/member/member_invitation_dto.dart';
-import 'package:memora/application/queries/member/member_invitation_query_service.dart';
 import 'package:memora/application/queries/member/member_query_service.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
@@ -33,7 +31,6 @@ import 'member_management_test.mocks.dart';
   MemberEventRepository,
   MemberInvitationRepository,
   MemberQueryService,
-  MemberInvitationQueryService,
 ])
 void main() {
   late MockMemberRepository mockMemberRepository;
@@ -41,7 +38,6 @@ void main() {
   late MockMemberEventRepository mockMemberEventRepository;
   late MockMemberInvitationRepository mockMemberInvitationRepository;
   late MockMemberQueryService mockMemberQueryService;
-  late MockMemberInvitationQueryService mockMemberInvitationQueryService;
   late MemberDto testMember;
   late List<Override> providerOverrides;
 
@@ -51,7 +47,6 @@ void main() {
     mockMemberEventRepository = MockMemberEventRepository();
     mockMemberInvitationRepository = MockMemberInvitationRepository();
     mockMemberQueryService = MockMemberQueryService();
-    mockMemberInvitationQueryService = MockMemberInvitationQueryService();
     testMember = MemberDto(
       id: 'test-member-id',
       accountId: 'test-account-id',
@@ -84,9 +79,6 @@ void main() {
         mockMemberInvitationRepository,
       ),
       memberQueryServiceProvider.overrideWithValue(mockMemberQueryService),
-      memberInvitationQueryServiceProvider.overrideWithValue(
-        mockMemberInvitationQueryService,
-      ),
       currentMemberNotifierProvider.overrideWith(
         () => FakeCurrentMemberNotifier.loaded(testMember),
       ),
@@ -406,11 +398,8 @@ void main() {
         ),
       ).thenAnswer((_) async => managedMembers);
 
-      when(mockMemberInvitationQueryService.getByInviteeId('managed-member-1'))
-          .thenAnswer((_) async => null);
-
-      when(mockMemberInvitationRepository.saveMemberInvitation(any))
-          .thenAnswer((_) async {});
+      when(mockMemberInvitationRepository.issueInvitation("managed-member-1"))
+          .thenAnswer((_) async => "code");
 
       // Act
       await tester.pumpWidget(createApp());
@@ -432,7 +421,7 @@ void main() {
       expect(find.text('閉じる'), findsOneWidget);
 
       // 招待の保存処理が呼ばれることを確認
-      verify(mockMemberInvitationRepository.saveMemberInvitation(any))
+      verify(mockMemberInvitationRepository.issueInvitation("managed-member-1"))
           .called(1);
     });
 
@@ -451,7 +440,7 @@ void main() {
           orderBy: anyNamed('orderBy'),
         ),
       ).thenAnswer((_) async => managedMembers);
-      when(mockMemberInvitationQueryService.getByInviteeId('managed-member-1'))
+      when(mockMemberInvitationRepository.issueInvitation('managed-member-1'))
           .thenThrow(TestException('招待生成失敗'));
 
       await tester.pumpWidget(createApp());
@@ -477,17 +466,15 @@ void main() {
           displayName: 'Managed User 1',
         ),
       ];
-      final invitationCompleter = Completer<MemberInvitationDto?>();
+      final invitationCompleter = Completer<String>();
       when(
         mockMemberQueryService.getMembersByOwnerId(
           testMember.id,
           orderBy: anyNamed('orderBy'),
         ),
       ).thenAnswer((_) async => managedMembers);
-      when(mockMemberInvitationQueryService.getByInviteeId('managed-member-1'))
+      when(mockMemberInvitationRepository.issueInvitation('managed-member-1'))
           .thenAnswer((_) => invitationCompleter.future);
-      when(mockMemberInvitationRepository.saveMemberInvitation(any))
-          .thenAnswer((_) async {});
 
       await tester.pumpWidget(createApp());
       await tester.pumpAndSettle();
@@ -499,7 +486,7 @@ void main() {
       final editContext = tester.element(find.byType(MemberEditModal));
       Navigator.of(editContext).pop();
       await tester.pumpAndSettle();
-      invitationCompleter.complete(null);
+      invitationCompleter.complete("code");
       await tester.pumpAndSettle();
 
       expect(find.text('招待コード'), findsNothing);

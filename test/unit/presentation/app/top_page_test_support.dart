@@ -27,7 +27,6 @@ import 'package:memora/application/queries/dvc/dvc_point_usage_query_service.dar
 import 'package:memora/application/queries/group/group_event_query_service.dart';
 import 'package:memora/application/queries/group/group_query_service.dart';
 import 'package:memora/application/queries/member/member_event_query_service.dart';
-import 'package:memora/application/queries/member/member_invitation_query_service.dart';
 import 'package:memora/application/queries/member/member_query_service.dart';
 import 'package:memora/application/queries/trip/location_query_service.dart';
 import 'package:memora/application/queries/trip/trip_entry_query_service.dart';
@@ -172,7 +171,6 @@ class _FakeAndroidWidgetCacheStorage implements AndroidWidgetCacheStorage {
   MemberRepository,
   MemberEventRepository,
   MemberInvitationRepository,
-  MemberInvitationQueryService,
   LocationQueryService,
 ])
 class TopPageTestContext {
@@ -198,7 +196,6 @@ class TopPageTestContext {
   late MockMemberRepository mockMemberRepository;
   late MockMemberEventRepository mockMemberEventRepository;
   late MockMemberInvitationRepository mockMemberInvitationRepository;
-  late MockMemberInvitationQueryService mockMemberInvitationQueryService;
   late MockLocationQueryService mockLocationQueryService;
 
   void setUpContext() {
@@ -221,7 +218,6 @@ class TopPageTestContext {
     mockMemberRepository = MockMemberRepository();
     mockMemberEventRepository = MockMemberEventRepository();
     mockMemberInvitationRepository = MockMemberInvitationRepository();
-    mockMemberInvitationQueryService = MockMemberInvitationQueryService();
     mockLocationQueryService = MockLocationQueryService();
     when(mockLocationQueryService.getLatestTripLocation(any))
         .thenAnswer((_) async => null);
@@ -276,10 +272,6 @@ class TopPageTestContext {
         orderBy: anyNamed('orderBy'),
       ),
     ).thenAnswer((_) async => []);
-    when(mockMemberInvitationQueryService.getByInvitationCode(any))
-        .thenAnswer((_) async => null);
-    when(mockMemberInvitationQueryService.getByInviteeId(any))
-        .thenAnswer((_) async => null);
     when(mockDvcPointContractRepository.deleteDvcPointContract(any))
         .thenAnswer((_) async {});
     when(mockDvcPointContractRepository.deleteDvcPointContractsByGroupId(any))
@@ -324,12 +316,6 @@ class TopPageTestContext {
         .thenAnswer((_) async {});
     when(mockMemberEventRepository.saveMemberEvent(any))
         .thenAnswer((_) async => 'member-event-1');
-    when(mockMemberInvitationRepository.deleteMemberInvitation(any))
-        .thenAnswer((_) async {});
-    when(mockMemberInvitationRepository.saveMemberInvitation(any))
-        .thenAnswer((_) async {});
-    when(mockMemberInvitationRepository.updateMemberInvitation(any))
-        .thenAnswer((_) async {});
 
     testMember = MemberDto(
       id: 'admin1',
@@ -521,9 +507,6 @@ class TopPageTestContext {
       ),
       memberInvitationRepositoryProvider.overrideWithValue(
         mockMemberInvitationRepository,
-      ),
-      memberInvitationQueryServiceProvider.overrideWithValue(
-        mockMemberInvitationQueryService,
       ),
     ];
   }

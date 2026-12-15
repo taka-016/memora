@@ -1,13 +1,10 @@
 import 'package:memora/infrastructure/services/firestore_account_member_source.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memora/application/dtos/member/member_dto.dart';
-import 'package:memora/application/queries/order_by.dart';
 import 'package:memora/infrastructure/queries/member/firestore_member_query_service.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
-import '../../../../helpers/test_exception.dart';
 import 'firestore_member_query_service_test.mocks.dart';
 
 @GenerateMocks([
@@ -48,80 +45,29 @@ void main() {
       );
     });
 
-    test('メンバー一覧を取得しorderByを適用する', () async {
-      final mockQuery = MockQuery<Map<String, dynamic>>();
-      final mockSnapshot = MockQuerySnapshot<Map<String, dynamic>>();
-      final mockDoc = MockQueryDocumentSnapshot<Map<String, dynamic>>();
-
-      when(mockMembersCollection.where('ownerId', isEqualTo: 'self'))
-          .thenReturn(mockQuery);
-      when(mockQuery.orderBy('displayName', descending: false))
-          .thenReturn(mockQuery);
-      when(mockQuery.get()).thenAnswer((_) async => mockSnapshot);
-      when(mockSnapshot.docs).thenReturn([mockDoc]);
-      when(mockDoc.id).thenReturn('member001');
-      when(mockDoc.data()).thenReturn({'displayName': '山田太郎'});
-
-      final result = await service.getMembers(
-        orderBy: const [OrderBy('displayName', descending: false)],
+    test('管理対象と詳細は関数の結果から誕生日とバージョンを復元する', () async {
+      final service = FirestoreMemberQueryService(
+        firestore: mockFirestore,
+        accountMember: accountMember,
+        call: (name, data) async {
+          final row = {
+            'id': 'm',
+            'birthday': 123,
+            'version': 3,
+            'displayName': '家族',
+          };
+          if (name == 'getManagedMembers') return [row];
+          expect(name, 'getMemberDetail');
+          expect(data['targetId'], 'm');
+          return row;
+        },
       );
-
-      expect(result, hasLength(1));
-      expect(result.first.displayName, '山田太郎');
-      verify(mockMembersCollection.where('ownerId', isEqualTo: 'self'))
-          .called(1);
-      verify(mockQuery.orderBy('displayName', descending: false)).called(1);
-    });
-
-    test('メンバー一覧取得で例外が発生した場合は取得失敗を伝える', () async {
-      when(mockMembersCollection.where('ownerId', isEqualTo: 'self'))
-          .thenThrow(TestException('Firestore error'));
-
-      await expectLater(service.getMembers(), throwsA(isA<TestException>()));
-    });
-
-    test('メンバーIDでメンバーを取得する', () async {
-      const memberId = 'member123';
-      final mockDocRef = MockDocumentReference<Map<String, dynamic>>();
-      final mockDocSnapshot = MockDocumentSnapshot<Map<String, dynamic>>();
-
-      when(mockMembersCollection.doc(memberId)).thenReturn(mockDocRef);
-      when(mockDocRef.get()).thenAnswer((_) async => mockDocSnapshot);
-      when(mockDocSnapshot.exists).thenReturn(true);
-      when(mockDocSnapshot.id).thenReturn(memberId);
-      when(mockDocSnapshot.data()).thenReturn({'displayName': '鈴木花子'});
-
-      final result = await service.getMemberById(memberId);
-
-      expect(result, isNotNull);
-      expect(result, isA<MemberDto>());
-      expect(result!.displayName, '鈴木花子');
-    });
-
-    test('メンバーIDで取得時に存在しない場合はnullを返す', () async {
-      const memberId = 'member404';
-      final mockDocRef = MockDocumentReference<Map<String, dynamic>>();
-      final mockDocSnapshot = MockDocumentSnapshot<Map<String, dynamic>>();
-
-      when(mockMembersCollection.doc(memberId)).thenReturn(mockDocRef);
-      when(mockDocRef.get()).thenAnswer((_) async => mockDocSnapshot);
-      when(mockDocSnapshot.exists).thenReturn(false);
-
-      final result = await service.getMemberById(memberId);
-
-      expect(result, isNull);
-    });
-
-    test('メンバーIDで取得時に例外が発生した場合は取得失敗を伝える', () async {
-      when(mockMembersCollection.doc(any))
-          .thenThrow(TestException('Firestore error'));
-
-      await expectLater(
-        service.getMemberById('member001'),
-        throwsA(isA<TestException>()),
+      expect(
+        (await service.getMembers()).single.birthday?.millisecondsSinceEpoch,
+        123,
       );
+      expect((await service.getMemberById('m'))?.version, 3);
     });
-
     test('アカウントIDに一致するメンバーを取得する', () async {
       final query = MockQuery<Map<String, dynamic>>();
       final snapshot = MockQuerySnapshot<Map<String, dynamic>>();
@@ -160,44 +106,5 @@ void main() {
         }
       });
     }
-
-    test('オーナーIDでメンバー一覧を取得する', () async {
-      const ownerId = 'owner001';
-      final mockQuery = MockQuery<Map<String, dynamic>>();
-      final mockSnapshot = MockQuerySnapshot<Map<String, dynamic>>();
-      final mockDoc = MockQueryDocumentSnapshot<Map<String, dynamic>>();
-
-      when(mockMembersCollection.where('ownerId', isEqualTo: ownerId))
-          .thenReturn(mockQuery);
-      when(mockQuery.orderBy('displayName', descending: true))
-          .thenReturn(mockQuery);
-      when(mockQuery.get()).thenAnswer((_) async => mockSnapshot);
-      when(mockSnapshot.docs).thenReturn([mockDoc]);
-      when(mockDoc.id).thenReturn('member010');
-      when(mockDoc.data()).thenReturn({'displayName': '佐藤次郎'});
-
-      final result = await service.getMembersByOwnerId(
-        ownerId,
-        orderBy: const [OrderBy('displayName', descending: true)],
-      );
-
-      expect(result, hasLength(1));
-      expect(result.first.displayName, '佐藤次郎');
-      verify(mockQuery.orderBy('displayName', descending: true)).called(1);
-    });
-
-    test('オーナーIDでの取得時に例外が発生した場合は取得失敗を伝える', () async {
-      when(
-        mockMembersCollection.where(
-          'ownerId',
-          isEqualTo: anyNamed('isEqualTo'),
-        ),
-      ).thenThrow(TestException('Firestore error'));
-
-      await expectLater(
-        service.getMembersByOwnerId('owner001'),
-        throwsA(isA<TestException>()),
-      );
-    });
   });
 }

@@ -39,15 +39,38 @@ void main() {
       mockDocumentReference = MockDocumentReference<Map<String, dynamic>>();
       mockDocumentSnapshot = MockDocumentSnapshot<Map<String, dynamic>>();
 
-      service = FirestoreGroupQueryService(firestore: mockFirestore);
+      service = FirestoreGroupQueryService(
+        firestore: mockFirestore,
+        groupIds: () async => {
+          'owned',
+          'admin',
+          'normal',
+          'deleted',
+          'group123',
+        },
+      );
     });
 
+    test('トークンに所属がなければFirestoreを照会しない', () async {
+      final empty = FirestoreGroupQueryService(
+        firestore: mockFirestore,
+        groupIds: () async => <String>{},
+      );
+      expect(await empty.getGroupsWithMembersByMemberId('self'), isEmpty);
+      verifyZeroInteractions(mockFirestore);
+    });
     test('所属から表示グループを取得し所有者・管理者のグループを抽出する', () async {
       when(mockFirestore.collection('groups')).thenReturn(mockGroupsCollection);
       when(mockFirestore.collection('group_members'))
           .thenReturn(mockGroupMembersCollection);
       when(mockGroupMembersCollection.where('memberId', isEqualTo: 'self'))
           .thenReturn(mockQuery);
+      when(
+        mockQuery.where(
+          'groupId',
+          whereIn: ['owned', 'admin', 'normal', 'deleted', 'group123'],
+        ),
+      ).thenReturn(mockQuery);
       when(mockQuery.get()).thenAnswer((_) async => mockQuerySnapshot);
       final links = <QueryDocumentSnapshot<Map<String, dynamic>>>[];
       for (final (id, owner, admin, exists) in [

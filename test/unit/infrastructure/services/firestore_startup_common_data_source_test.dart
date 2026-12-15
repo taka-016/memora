@@ -16,6 +16,8 @@ void main() {
     final memberGroups = MockQuerySnapshot<Map<String, dynamic>>();
     when(groupMembers.where('memberId', isEqualTo: '本人'))
         .thenReturn(memberships);
+    when(memberships.where('groupId', whereIn: ['b', 'a']))
+        .thenReturn(memberships);
     when(memberships.get(any)).thenAnswer((_) async => memberGroups);
     final links = [
       for (final id in ['b', 'a']) _membership(id),
@@ -51,7 +53,10 @@ void main() {
       }
       when(result.docs).thenReturn(membershipDocuments);
     }
-    final source = FirestoreStartupCommonDataSource(firestore);
+    final source = FirestoreStartupCommonDataSource(
+      firestore,
+      groupIds: () async => {'b', 'a'},
+    );
     final loaded = await source.loadGroups('本人');
     expect(loaded.map((group) => group.id), ['a', 'b']);
     expect(loaded.first.members.map((member) => member.memberId), [

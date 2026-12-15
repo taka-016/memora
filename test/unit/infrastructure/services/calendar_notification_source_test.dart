@@ -253,6 +253,12 @@ void main() {
     when(firestore.collection(any)).thenReturn(collection);
     when(collection.where('memberId', isEqualTo: 'm')).thenReturn(query);
     when(collection.where('ownerId', isEqualTo: 'm')).thenReturn(query);
+    when(
+      query.where(
+        'groupId',
+        whereIn: ['g', 'other', 'retained', 'new', 'old', 'archived'],
+      ),
+    ).thenReturn(query);
     when(query.snapshots()).thenAnswer((_) => membership.stream);
     when(collection.doc('g')).thenReturn(group);
     when(group.snapshots(includeMetadataChanges: true))
@@ -291,6 +297,8 @@ void main() {
       groups: groups,
       events: events,
       clock: FixedAppClock(DateTime(2026, 11, 10, 15)),
+      claims: () =>
+          Stream.value({'g', 'other', 'retained', 'new', 'old', 'archived'}),
       firestore: firestore,
     );
     final sub = source.changes().listen((_) {}, onError: (Object _) {});
@@ -351,6 +359,12 @@ class _NotificationFixture {
     );
     when(firestore.collection(any)).thenReturn(collection);
     when(collection.where('memberId', isEqualTo: 'm')).thenReturn(query);
+    when(
+      query.where(
+        'groupId',
+        whereIn: ['g', 'other', 'retained', 'new', 'old', 'archived'],
+      ),
+    ).thenReturn(query);
     when(query.snapshots()).thenAnswer((_) => membership.stream);
 
     when(collection.doc(any)).thenAnswer((invocation) {
@@ -380,6 +394,8 @@ class _NotificationFixture {
       groups: groups,
       events: events,
       watchEvents: watcher,
+      claims: () =>
+          Stream.value({'g', 'other', 'retained', 'new', 'old', 'archived'}),
       firestore: firestore,
       clock: clock,
     );

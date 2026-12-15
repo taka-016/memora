@@ -41,6 +41,8 @@ test('本人登録と招待受理は競合を防ぎ、更新前・期限切れ�
   const issue = () => call('owner', 'issueInvitation', 'n');
   const accept = (code, uid = 'guest') => call(uid, 'acceptInvitation', 'invitation', { invitationCode: code });
   const first = await issue();
+  const recovered = await functions.getMembershipOperation.run({auth: {uid: 'owner', token: {email_verified: true}}, data: {operationId: first.operationId}});
+  assert.equal(recovered.invitationCode, first.invitationCode);
   const second = await issue();
   await assert.rejects(accept(first.invitationCode));
   await db.doc('member_invitations/' + second.invitationCode).update({ updatedAt: new Date(0) });

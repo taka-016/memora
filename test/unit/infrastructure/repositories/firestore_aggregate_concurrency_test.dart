@@ -5,7 +5,6 @@ import 'package:memora/domain/entities/trip/task.dart';
 import 'package:memora/domain/repositories/trip/trip_entry_repository.dart';
 import 'package:memora/infrastructure/transactions/firestore_write_transaction.dart';
 import 'package:memora/infrastructure/repositories/trip/firestore_trip_entry_repository.dart';
-import 'package:memora/infrastructure/repositories/group/firestore_group_repository.dart';
 import 'package:memora/infrastructure/repositories/dvc/firestore_dvc_point_contract_repository.dart';
 
 import '../../../helpers/firestore_transaction_store.dart';
@@ -35,15 +34,6 @@ void main() {
       await expectLater(
         FirestoreTripEntryRepository(firestore: store.firestore)
             .deleteTripEntry('t1', expectedVersion: expected),
-        throwsA(getConflict()),
-      );
-      expect(store.rows, before);
-    });
-    test('グループの期待値$expectedでは退避も所属変更もしない', () async {
-      final before = Map.of(store.rows);
-      await expectLater(
-        FirestoreGroupRepository(firestore: store.firestore)
-            .deleteGroup('g1', expectedVersion: expected),
         throwsA(getConflict()),
       );
       expect(store.rows, before);
@@ -90,17 +80,6 @@ void main() {
       throwsA(isA<TestException>()),
     );
     expect(store.rows, before);
-  });
-
-  test('グループはバージョンを含めて退避し所属とDVC契約を保持する', () async {
-    await FirestoreGroupRepository(firestore: store.firestore)
-        .deleteGroup('g1', expectedVersion: 3);
-    expect(store.rows['deleted_groups/g1'], {'version': 3, 'name': '家族'});
-    expect(store.rows.keys, isNot(contains('groups/g1')));
-    expect(
-      store.rows.keys,
-      containsAll(['group_members/m1', 'dvc_point_contracts/c1']),
-    );
   });
 
   test('DVC契約削除の再試行でも期待値を維持する', () async {
