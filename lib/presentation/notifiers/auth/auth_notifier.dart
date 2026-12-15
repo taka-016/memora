@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/application/models/app_capabilities.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
@@ -176,6 +177,8 @@ class AuthNotifier extends Notifier<AuthState> {
       } else {
         await _signOutWithError('メンバー作成に失敗しました。');
       }
+    } on MembershipDeferred catch (e) {
+      await _signOutWithError(e.toString());
     } catch (e, stack) {
       logger.e(
         'AuthNotifier.createNewMember: ${e.toString()}',
@@ -199,6 +202,8 @@ class AuthNotifier extends Notifier<AuthState> {
         return false;
       }
       return await _setAuthenticatedStateFromCurrentUser();
+    } on MembershipDeferred {
+      rethrow;
     } catch (e, stack) {
       logger.e(
         'AuthNotifier.acceptInvitation: ${e.toString()}',

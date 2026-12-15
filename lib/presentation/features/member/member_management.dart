@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/application/models/app_capabilities.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
@@ -100,6 +101,9 @@ class MemberManagement extends HookConsumerWidget {
             }
             showSnackBar(successMessage);
             return true;
+          } on MembershipDeferred catch (e) {
+            if (context.mounted) showSnackBar(e.toString());
+            return false;
           } catch (e) {
             if (context.mounted) {
               showSnackBar('$failureMessage: $e');
@@ -185,6 +189,9 @@ class MemberManagement extends HookConsumerWidget {
               ),
             );
             return true;
+          } on MembershipDeferred catch (e) {
+            if (context.mounted) showSnackBar(e.toString());
+            return false;
           } catch (e, stack) {
             logger.e(
               'MemberManagement.handleMemberInvite: ${e.toString()}',

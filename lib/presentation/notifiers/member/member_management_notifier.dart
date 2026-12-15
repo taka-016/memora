@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/presentation/notifiers/member/member_mutation_coordinator.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,6 +82,8 @@ class MemberManagementNotifier extends AsyncNotifier<MemberManagementState> {
       execute: () async {
         try {
           await execute();
+        } on MembershipDeferred {
+          rethrow;
         } catch (e, stack) {
           if (!ref.mounted) {
             return;

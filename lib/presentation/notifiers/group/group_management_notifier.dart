@@ -1,3 +1,5 @@
+import 'package:memora/presentation/notifiers/timeline/group_timeline_group_selection_notifier.dart';
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/presentation/notifiers/group/group_mutation_coordinator.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
@@ -23,6 +25,19 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
 
   @override
   Future<GroupManagementState> build() async {
+    ref.listen(groupTimelineGroupSelectionNotifierProvider, (_, next) {
+      final current = state.value;
+      if (current == null ||
+          next.memberId != _currentMember.id ||
+          next.status != GroupTimelineGroupSelectionStatus.loaded) {
+        return;
+      }
+      final ids = next.groups.map((g) => g.id).toSet();
+      final retained = current.groups.where((g) => ids.contains(g.id)).toList();
+      if (retained.length != current.groups.length) {
+        state = AsyncData(GroupManagementState(groups: retained));
+      }
+    });
     try {
       final groups = await _getManagedGroupsWithMembers();
       return GroupManagementState(groups: groups);
@@ -86,6 +101,8 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
       execute: () async {
         try {
           await execute();
+        } on MembershipDeferred {
+          rethrow;
         } catch (e, stack) {
           if (!ref.mounted) {
             return;

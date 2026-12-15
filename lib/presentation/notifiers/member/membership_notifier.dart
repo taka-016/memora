@@ -10,6 +10,7 @@ enum MembershipState { idle, saving, failed, unknown, pending, completed }
 @Riverpod(keepAlive: true)
 class MembershipNotifier extends _$MembershipNotifier {
   Completer<bool>? _decision;
+  final _deferred = <String, MembershipOperation>{};
   bool _busy = false;
   @override
   MembershipState build() {
@@ -28,6 +29,9 @@ class MembershipNotifier extends _$MembershipNotifier {
   Future<Map<String, dynamic>> run(MembershipOperation operation) async {
     if (_busy) throw const SaveRejected('前の操作を確認中です');
     _busy = true;
+    _deferred.removeWhere((_, pending) => pending.uid != operation.uid);
+    final key = operation.requestKey;
+    operation = _deferred.remove(key) ?? operation;
     try {
       while (ref.mounted) {
         state = MembershipState.saving;
@@ -64,9 +68,8 @@ class MembershipNotifier extends _$MembershipNotifier {
             : MembershipState.unknown;
         if (!await decision.future) break;
       }
-      throw SaveRejected(
-        operation.saved ? '保存済みです。所属の反映を後で確認してください' : '保存結果を確認できませんでした',
-      );
+      if (ref.mounted) _deferred[key] = operation;
+      throw MembershipDeferred(operation.saved);
     } finally {
       _busy = false;
       if (ref.mounted &&

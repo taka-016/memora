@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/domain/repositories/member/member_invitation_repository.dart';
 
 class AcceptInvitationUseCase {
@@ -7,6 +8,8 @@ class AcceptInvitationUseCase {
     try {
       await _repository.acceptInvitation(invitationCode);
       return true;
+    } on MembershipDeferred {
+      rethrow;
     } catch (_) {
       return false;
     }

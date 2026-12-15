@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/presentation/notifiers/app_availability/app_availability_notifier.dart';
 import 'package:memora/composition_root/providers/account_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,10 +142,16 @@ class AuthGuard extends ConsumerWidget {
       barrierDismissible: false,
       builder: (context) => InvitationCodeInputDialog(
         onSubmit: (invitationCode) async {
-          final accepted = await ref
-              .read(authNotifierProvider.notifier)
-              .acceptInvitation(invitationCode, userId: currentUser.id);
-          if (accepted) return null;
+          try {
+            final accepted = await ref
+                .read(authNotifierProvider.notifier)
+                .acceptInvitation(invitationCode, userId: currentUser.id);
+            if (accepted) return null;
+          } on MembershipDeferred catch (e) {
+            return e.saved
+                ? '招待は受理済みです。確定を押して所属の反映を再確認してください。'
+                : '受理結果が未確認です。同じコードで再確認してください。';
+          }
           if (!ref.read(appAvailabilityNotifierProvider).canUseApp) {
             return '利用状況を確認できないため承諾できません。再確認してから再試行してください。';
           }

@@ -24,7 +24,9 @@ class DeviceCalendarNotificationSource implements CalendarNotificationSource {
     this.firestore,
     this.claims = membershipClaims,
     this.watchEvents,
+    this.initialTimeout = const Duration(seconds: 30),
   });
+  final Duration initialTimeout;
   final WatchCalendarEventsUsecase? watchEvents;
   Future<List<CalendarEventDto>> Function()? _watchedLoad;
   final AppClock clock;
@@ -193,7 +195,7 @@ class DeviceCalendarNotificationSource implements CalendarNotificationSource {
           await updateGroups(ids);
         }
       }
-      await ready.future;
+      await ready.future.timeout(initialTimeout);
       if (failure != null) throw failure!;
       if (closed) throw StateError('通知の監視は終了しています');
       return [for (final id in existing) ...?received[id]];

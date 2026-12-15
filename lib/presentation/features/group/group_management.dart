@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -72,6 +73,9 @@ class GroupManagement extends HookConsumerWidget {
             }
             showSnackBar(successMessage);
             return true;
+          } on MembershipDeferred catch (e) {
+            if (context.mounted) showSnackBar(e.toString());
+            return false;
           } catch (e) {
             if (context.mounted) {
               showSnackBar('$failureMessage: $e');

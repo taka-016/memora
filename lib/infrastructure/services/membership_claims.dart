@@ -42,6 +42,7 @@ Stream<Set<String>> watchMemberships(
   late StreamController<Set<String>> output;
   StreamSubscription<Set<String>>? tokens;
   final subscriptions = <StreamSubscription<dynamic>>[];
+  Set<String>? previous;
   var generation = 0;
   void replace(Set<String> ids) {
     final current = ++generation;
@@ -50,8 +51,14 @@ Stream<Set<String>> watchMemberships(
     }
     subscriptions.clear();
     if (ids.isEmpty) {
+      previous = {};
       output.add({});
       return;
+    }
+    final retained = previous?.intersection(ids);
+    if (retained != null && retained.length != previous!.length) {
+      previous = retained;
+      output.add(retained);
     }
     final queries = membershipQueries(firestore, memberId, ids).toList();
     final results = <int, Set<String>>{};
@@ -68,7 +75,8 @@ Stream<Set<String>> watchMemberships(
                     .where(ids.contains)
                     .toSet();
                 if (results.length == queries.length) {
-                  output.add(results.values.expand((v) => v).toSet());
+                  previous = results.values.expand((v) => v).toSet();
+                  output.add(previous!);
                 }
               },
               onError: (Object e, StackTrace stack) {

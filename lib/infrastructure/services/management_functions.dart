@@ -51,6 +51,7 @@ MembershipOperation managementOperation(
       'changes': changes,
       'expectedVersion': ?version,
     },
+    uid: uid,
     call: (method, data) async {
       if (method == name) {
         if (sent) await ensureAvailable();

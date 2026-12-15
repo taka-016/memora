@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/member/membership_operation.dart';
 import 'package:memora/application/dtos/account/user_dto.dart';
 import 'package:memora/domain/entities/member/member.dart';
 import 'package:memora/domain/repositories/member/member_repository.dart';
@@ -25,6 +26,8 @@ class CreateMemberFromUserUseCase {
 
       await _memberRepository.saveMember(newMember);
       return true;
+    } on MembershipDeferred {
+      rethrow;
     } catch (e, stack) {
       logger.e(
         'CreateMemberFromUserUseCase.execute: ${e.toString()}',

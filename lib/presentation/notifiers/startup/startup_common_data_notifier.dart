@@ -60,24 +60,12 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
       if (cached != null) {
         final ids = await ref.read(cachedMembershipProvider)();
         if (!_current(generation)) return;
-        state = StartupCommonDataState(
-          data: ids == null
-              ? cached
-              : StartupCommonData(
-                  groups: cached.groups
-                      ?.where((group) => ids.contains(group.id))
-                      .toList(),
-                  labels: {
-                    for (final entry in cached.labels.entries)
-                      if (ids.contains(entry.key)) entry.key: entry.value,
-                  },
-                ),
-        );
+        state = StartupCommonDataState(data: cached.retainGroups(ids));
       }
     } catch (_) {
       // 読み出せないキャッシュは使わず、通常の初回取得へ進む。
     }
-    if (_current(generation)) unawaited(_refresh(generation));
+    if (_current(generation)) unawaited(_refresh(generation, initial: true));
   }
 
   Future<void> refresh() async {
@@ -93,8 +81,8 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
     if (_current(generation)) await _refresh(generation);
   }
 
-  Future<void> _refresh(int generation) async {
-    await _loadGroups();
+  Future<void> _refresh(int generation, {bool initial = false}) async {
+    await _loadGroups(initial: initial);
     if (!_current(generation) || !state.groupsConfirmed) return;
     await Future.wait([
       for (final group in state.data.groups!)
@@ -147,7 +135,7 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
     }
   }
 
-  Future<void> _loadGroups() {
+  Future<void> _loadGroups({bool initial = false}) {
     if (_groupsRequest != null) return _groupsRequest!;
     final owner = ref.read(startupCommonDataOwnerProvider);
     final member = ref.read(startupCommonDataMemberIdProvider);
@@ -157,15 +145,30 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
       data: state.data,
       labelErrors: state.labelErrors,
     );
-    final operation = _fetchGroups(owner, member, generation).whenComplete(() {
-      if (_current(generation)) _groupsRequest = null;
-    });
+    final operation = _fetchGroups(owner, member, generation, initial)
+        .whenComplete(() {
+          if (_current(generation)) _groupsRequest = null;
+        });
     _groupsRequest = operation;
     return operation;
   }
 
-  Future<void> _fetchGroups(String owner, String member, int generation) async {
+  Future<void> _fetchGroups(
+    String owner,
+    String member,
+    int generation,
+    bool initial,
+  ) async {
     try {
+      final claimed = initial
+          ? null
+          : await ref.read(cachedMembershipProvider)();
+      if (!_current(generation)) return;
+      final previous = state.data;
+      if (claimed != null &&
+          previous.groups?.any((g) => !claimed.contains(g.id)) == true) {
+        state = StartupCommonDataState(data: previous.retainGroups(claimed));
+      }
       final groups = await ref
           .read(startupCommonDataSourceProvider)
           .loadGroups(member);

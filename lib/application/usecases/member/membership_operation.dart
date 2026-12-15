@@ -1,3 +1,14 @@
+import 'dart:convert';
+
+class MembershipDeferred implements Exception {
+  const MembershipDeferred(this.saved);
+  final bool saved;
+  @override
+  String toString() => saved
+      ? '保存済みです。入力を変えずにもう一度操作すると反映状況を確認できます。'
+      : '保存結果が未確認です。同じ内容で再確認してください。';
+}
+
 typedef ManagementSave = Future<Map<String, dynamic>> Function(
   String name,
   String id,
@@ -24,10 +35,27 @@ class MembershipOperation {
   MembershipOperation(
     this.name,
     this.input, {
+    this.uid,
     required this.call,
     required this.refresh,
   });
+  final String? uid;
   final String name;
+  // 作成時に採番する対象IDは、同じ入力を再試行するたびに変わる。
+  String get requestKey {
+    final creates =
+        name == 'createGroup' ||
+        name == 'registerMember' ||
+        (name == 'saveMember' && input['expectedVersion'] == null);
+    return jsonEncode([
+      uid,
+      name,
+      if (!creates) input['targetId'],
+      input['expectedVersion'],
+      input['changes'],
+    ]);
+  }
+
   final Map<String, dynamic> input;
   final ManagementCall call;
   final Future<Set<String>> Function() refresh;

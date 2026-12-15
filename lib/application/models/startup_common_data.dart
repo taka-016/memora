@@ -11,6 +11,15 @@ class StartupCommonData {
            entry.key: List<CalendarLabelDto>.unmodifiable(entry.value),
        });
 
+  StartupCommonData retainGroups(Set<String>? ids) => ids == null
+      ? this
+      : StartupCommonData(
+          groups: groups?.where((g) => ids.contains(g.id)).toList(),
+          labels: {
+            for (final entry in labels.entries)
+              if (ids.contains(entry.key)) entry.key: entry.value,
+          },
+        );
   final List<GroupDto>? groups;
   final Map<String, List<CalendarLabelDto>> labels;
 }
