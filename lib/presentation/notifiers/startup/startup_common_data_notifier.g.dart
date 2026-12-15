@@ -43,7 +43,7 @@ final class StartupCommonDataNotifierProvider
 }
 
 String _$startupCommonDataNotifierHash() =>
-    r'af79f6a22c2fbf591204d96dd0c8eef9e3097069';
+    r'd570a8ba6bd776e29666e7866a8a9ba21e37e605';
 
 abstract class _$StartupCommonDataNotifier
     extends $Notifier<StartupCommonDataState> {

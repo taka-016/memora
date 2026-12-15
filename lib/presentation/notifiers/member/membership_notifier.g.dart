@@ -42,7 +42,7 @@ final class MembershipNotifierProvider
 }
 
 String _$membershipNotifierHash() =>
-    r'1a35cc33b35e4592351336affc57c04954d8eeaf';
+    r'6cd42cba4b849e843881fc180394cfa07539dd36';
 
 abstract class _$MembershipNotifier extends $Notifier<MembershipState> {
   MembershipState build();
