@@ -24,12 +24,17 @@ void main() {
     late _CountingGroupQueryService queryService;
     late _MutableAppClock clock;
     late ProviderContainer container;
+    var refreshes = 0;
 
     setUp(() {
+      refreshes = 0;
       queryService = _CountingGroupQueryService(const [group]);
       clock = _MutableAppClock(DateTime.utc(2026, 8, 28, 12));
       container = ProviderContainer(
         overrides: [
+          refreshMembershipProvider.overrideWithValue(() async {
+            refreshes++;
+          }),
           groupQueryServiceProvider.overrideWithValue(queryService),
           appClockProvider.overrideWithValue(clock),
         ],
@@ -54,6 +59,7 @@ void main() {
       await notifier.refreshManually(member);
       final thirdRowsRefreshKey = container.read(timelineRowsRefreshProvider);
 
+      expect(refreshes, 2);
       expect(queryService.callCount, 2);
       expect(secondRowsRefreshKey, isNot(same(firstRowsRefreshKey)));
       expect(thirdRowsRefreshKey, isNot(same(secondRowsRefreshKey)));
@@ -68,6 +74,7 @@ void main() {
       clock.advance(const Duration(seconds: 30));
       expect(await notifier.refreshOnResume(member), isFalse);
 
+      expect(refreshes, 0);
       expect(queryService.callCount, 1);
     });
 

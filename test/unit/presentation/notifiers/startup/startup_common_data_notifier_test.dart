@@ -58,14 +58,17 @@ class _Source implements StartupCommonDataSource {
 }
 
 void main() {
+  Set<String>? claims;
   late _Storage storage;
   late _Source source;
   late ProviderContainer container;
   setUp(() {
+    claims = null;
     storage = _Storage();
     source = _Source();
     container = ProviderContainer(
       overrides: [
+        cachedMembershipProvider.overrideWithValue(() async => claims),
         startupCommonDataOwnerProvider.overrideWithValue('a1'),
         startupCommonDataMemberIdProvider.overrideWithValue('m1'),
         startupCommonDataSourceProvider.overrideWithValue(source),
@@ -74,6 +77,22 @@ void main() {
     );
   });
   tearDown(() => container.dispose());
+
+  test('トークンに含まれないグループとラベルは最新取得前にも表示しない', () async {
+    claims = {};
+    storage.values['a1'] = StartupCommonData(
+      groups: [oldGroup],
+      labels: {
+        'g1': [label],
+      },
+    );
+    container.read(startupCommonDataNotifierProvider);
+    await source.started.future;
+    final data = container.read(startupCommonDataNotifierProvider).data;
+    expect(data.groups, isEmpty);
+    expect(data.labels, isEmpty);
+    source.groups.complete([]);
+  });
 
   test('起動時にキャッシュを復元し、裏の最新取得を共有して確認済みなら再取得しない', () async {
     storage.values['a1'] = StartupCommonData(

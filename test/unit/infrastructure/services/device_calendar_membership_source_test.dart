@@ -26,7 +26,8 @@ void main() {
         whereIn: ['g', 'other', 'retained', 'new', 'old', 'archived'],
       ),
     ).thenReturn(query);
-    when(query.snapshots()).thenAnswer((_) => permissions.stream);
+    when(query.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => permissions.stream);
     when(group.snapshots()).thenAnswer((_) => groups.stream);
     final source = DeviceCalendarMembershipSource(
       claims: () =>
@@ -41,6 +42,12 @@ void main() {
     final link = MockQueryDocumentSnapshot();
     when(link.data()).thenReturn({'groupId': 'g'});
     final membership = MockQuerySnapshot();
+    when(membership.metadata).thenReturn(_Metadata(true));
+    when(membership.docs).thenReturn([]);
+    permissions.add(membership);
+    await pumpEventQueue();
+    expect(updates, 0);
+    when(membership.metadata).thenReturn(_Metadata(false));
     when(membership.docs).thenReturn([link]);
     permissions.add(membership);
     await pumpEventQueue();
@@ -54,4 +61,12 @@ void main() {
     expect(groups.hasListener, isFalse);
     expect(updates, greaterThan(first + 1));
   });
+}
+
+class _Metadata implements SnapshotMetadata {
+  _Metadata(this.isFromCache);
+  @override
+  final bool isFromCache;
+  @override
+  bool get hasPendingWrites => false;
 }

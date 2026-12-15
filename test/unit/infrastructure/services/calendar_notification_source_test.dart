@@ -259,7 +259,8 @@ void main() {
         whereIn: ['g', 'other', 'retained', 'new', 'old', 'archived'],
       ),
     ).thenReturn(query);
-    when(query.snapshots()).thenAnswer((_) => membership.stream);
+    when(query.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => membership.stream);
     when(collection.doc('g')).thenReturn(group);
     when(group.snapshots(includeMetadataChanges: true))
         .thenAnswer((_) => Stream.value(groupDoc));
@@ -365,7 +366,8 @@ class _NotificationFixture {
         whereIn: ['g', 'other', 'retained', 'new', 'old', 'archived'],
       ),
     ).thenReturn(query);
-    when(query.snapshots()).thenAnswer((_) => membership.stream);
+    when(query.snapshots(includeMetadataChanges: true))
+        .thenAnswer((_) => membership.stream);
 
     when(collection.doc(any)).thenAnswer((invocation) {
       final id = invocation.positionalArguments.single as String;
@@ -458,6 +460,7 @@ class _NotificationFixture {
 QuerySnapshot<Map<String, dynamic>> _memberships(List<String> ids) {
   final snapshot = fs.MockQuerySnapshot();
   final docs = [for (final id in ids) _membership(id)];
+  when(snapshot.metadata).thenReturn(_Metadata(false));
   when(snapshot.docs).thenReturn(docs);
   return snapshot;
 }
