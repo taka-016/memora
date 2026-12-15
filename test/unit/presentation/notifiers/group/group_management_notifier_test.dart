@@ -113,6 +113,20 @@ void main() {
   }
 
   group('GroupManagementNotifier', () {
+    test('共通データで所属解除を確認すると管理画面からも除く', () async {
+      await startNotifier();
+      container
+          .read(groupTimelineGroupSelectionNotifierProvider.notifier)
+          .setLoadedGroups(memberId: currentMember.id, groups: []);
+      await container.pump();
+      expect(
+        container
+            .read(groupManagementNotifierProvider(currentMember))
+            .requireValue
+            .groups,
+        isEmpty,
+      );
+    });
     test('削除後は年表リセット・ウィジェット・一覧・共通データの順に更新しウィジェット失敗でも成功する', () async {
       final notifier = await startNotifier();
       container

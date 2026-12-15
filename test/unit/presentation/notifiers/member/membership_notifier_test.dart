@@ -8,6 +8,38 @@ import 'package:memora/presentation/notifiers/member/membership_notifier.dart';
 import '../../../../helpers/test_exception.dart';
 
 void main() {
+  test('保存済みで閉じた後の同じ作成操作は元の操作IDで結果を確認する', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(membershipNotifierProvider.notifier);
+    final calls = <String>[];
+    MembershipOperation create(String id) => MembershipOperation(
+      'createGroup',
+      {
+        'targetId': id,
+        'operationId': id,
+        'changes': {'name': '家族'},
+      },
+      call: (name, data) async {
+        calls.add('$name:${data['operationId']}');
+        return {
+          'status': 'completed',
+          'groupIds': ['g'],
+        };
+      },
+      refresh: () async {
+        if (calls.length == 1) throw TestException();
+        return {'g'};
+      },
+    );
+    final original = notifier.run(create('one'));
+    await pumpEventQueue();
+    notifier.close();
+    await expectLater(original, throwsA(isA<MembershipDeferred>()));
+    await notifier.run(create('two'));
+    expect(calls, ['createGroup:one', 'getMembershipOperation:one']);
+  });
+
   testWidgets('確認を閉じた後の遅延応答では未保存でも送信しない', (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -29,7 +61,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 30));
     notifier.close();
-    await expectLater(result, throwsA(isA<SaveRejected>()));
+    await expectLater(result, throwsA(isA<MembershipDeferred>()));
     waiting.completeError(const OperationMissing());
     await tester.pump();
     expect(writes, 1);
@@ -101,6 +133,6 @@ void main() {
       MembershipState.unknown,
     );
     notifier.close();
-    await expectLater(unknown, throwsA(isA<SaveRejected>()));
+    await expectLater(unknown, throwsA(isA<MembershipDeferred>()));
   });
 }

@@ -33,6 +33,26 @@ import 'calendar_notification_source_test.mocks.dart';
   MockSpec<GetCalendarEventsUsecase>(),
 ])
 void main() {
+  testWidgets('所属がキャッシュだけなら通知取得を打ち切りサーバー受信で復旧する', (tester) async {
+    final fixture = _NotificationFixture(ids: []);
+    fixture.subscription = fixture.source.changes().listen(
+      (_) {},
+      onError: (Object _) {},
+    );
+    await tester.pump();
+    final cache = _memberships([]);
+    when(cache.metadata).thenReturn(_Metadata(true));
+    fixture.membership.add(cache);
+    final result = fixture.source.load();
+    final failure = expectLater(result, throwsA(isA<TimeoutException>()));
+    await tester.pump(const Duration(seconds: 30));
+    fixture.publishMembership();
+    await tester.pump();
+    await failure;
+    expect(await fixture.source.load(), isEmpty);
+    await fixture.dispose();
+  });
+
   test('通知の読み込みは現在の利用者の所属だけを取得する', () async {
     final member = MockGetCurrentMemberUseCase();
     final groups = MockGetGroupsWithMembersUsecase();

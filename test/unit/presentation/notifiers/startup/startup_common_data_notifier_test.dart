@@ -78,6 +78,26 @@ void main() {
   });
   tearDown(() => container.dispose());
 
+  test('更新後の所属取得が失敗してもトークンから外れたグループだけは取り除く', () async {
+    const other = GroupDto(id: 'g2', ownerId: 'm1', name: '友人', members: []);
+    storage.values['a1'] = StartupCommonData(
+      groups: [oldGroup, other],
+      labels: {
+        'g1': [label],
+      },
+    );
+    final notifier = container.read(startupCommonDataNotifierProvider.notifier);
+    await source.started.future;
+    source.groups.completeError(TestException());
+    await container.pump();
+    claims = {'g2'};
+    await notifier.refreshAfterChange();
+    final state = container.read(startupCommonDataNotifierProvider);
+    expect(state.error, isNotEmpty);
+    expect(state.data.groups, [other]);
+    expect(state.data.labels, isEmpty);
+  });
+
   test('トークンに含まれないグループとラベルは最新取得前にも表示しない', () async {
     claims = {};
     storage.values['a1'] = StartupCommonData(

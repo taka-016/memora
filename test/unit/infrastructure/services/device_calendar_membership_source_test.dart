@@ -13,7 +13,10 @@ void main() {
     final collection = MockCollectionReference();
     final query = MockQuery();
     final group = MockDocumentReference();
-    final permissions = StreamController<QuerySnapshot<Map<String, dynamic>>>();
+    final permissions =
+        StreamController<QuerySnapshot<Map<String, dynamic>>>.broadcast();
+    final tokens = StreamController<Set<String>>();
+    addTearDown(tokens.close);
     final groups = StreamController<DocumentSnapshot<Map<String, dynamic>>>();
     addTearDown(permissions.close);
     addTearDown(groups.close);
@@ -30,8 +33,7 @@ void main() {
         .thenAnswer((_) => permissions.stream);
     when(group.snapshots()).thenAnswer((_) => groups.stream);
     final source = DeviceCalendarMembershipSource(
-      claims: () =>
-          Stream.value({'g', 'other', 'retained', 'new', 'old', 'archived'}),
+      claims: () => tokens.stream,
       firestore: firestore,
     );
     var updates = 0;
@@ -39,6 +41,9 @@ void main() {
       updates++;
     });
     addTearDown(subscription.cancel);
+    when(query.where('groupId', whereIn: ['other'])).thenReturn(query);
+    tokens.add({'g', 'other', 'retained', 'new', 'old', 'archived'});
+    await pumpEventQueue();
     final link = MockQueryDocumentSnapshot();
     when(link.data()).thenReturn({'groupId': 'g'});
     final membership = MockQuerySnapshot();
@@ -55,8 +60,7 @@ void main() {
     groups.add(MockDocumentSnapshot());
     await pumpEventQueue();
     expect(updates, greaterThan(first));
-    when(membership.docs).thenReturn([]);
-    permissions.add(membership);
+    tokens.add({'other'});
     await pumpEventQueue();
     expect(groups.hasListener, isFalse);
     expect(updates, greaterThan(first + 1));
