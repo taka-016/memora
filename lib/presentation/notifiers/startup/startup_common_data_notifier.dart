@@ -40,8 +40,9 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
     final owner = ref.watch(startupCommonDataOwnerProvider);
     final member = ref.watch(startupCommonDataMemberIdProvider);
     ref.listen(membershipChangesProvider, (_, next) {
-      if (next.hasValue && owner != null && member != null)
+      if (next.hasValue && owner != null && member != null) {
         unawaited(refreshAfterChange());
+      }
     });
     final generation = ++_generation;
     _groupsRequest = null;
