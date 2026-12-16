@@ -107,7 +107,7 @@ void main() {
     addTearDown(scoped.dispose);
     StartupCommonData data() =>
         scoped.read(startupCommonDataNotifierProvider).data;
-    data();
+    scoped.listen(startupCommonDataNotifierProvider, (_, _) {});
     await source.started.future;
     expect(data().groups, [oldGroup]);
     expect(data().labels.keys, ['g1']);
