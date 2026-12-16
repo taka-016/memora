@@ -1,0 +1,30 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { projectMemberships, claimsFor, changedMembers } = require('../dist/membership');
+
+test('有効な所属を重複なく整列し、未紐づけと所属なしも差分だけ補正する', () => {
+  const members = [
+    { id: 'a', accountId: 'u', groupCount: 1 },
+    { id: 'b' }, { id: 'c' }, { id: 'd', groupCount: 0 },
+  ];
+  const links = ['z', 'deleted', 'x', 'z'].map(groupId => ({ memberId: 'a', groupId }));
+  links.push({ memberId: 'b', groupId: 'z' }, { memberId: 'gone', groupId: 'x' });
+  const result = projectMemberships(members, new Set(['x', 'z']), links);
+  assert.deepEqual([...result.counts], [['a', 2], ['b', 1], ['c', 0]]);
+  assert.deepEqual([...result.accounts], [['u', { memberId: 'a', groupIds: ['x', 'z'] }]]);
+});
+
+test('解除時は本人と所属だけを消し、再登録時は新しい本人を使う', () => {
+  const old = { role: 'user', memberId: 'a', groupIds: ['x'] };
+  assert.deepEqual(claimsFor(old), { role: 'user', groupIds: [] });
+  const next = { memberId: 'b', groupIds: [] };
+  assert.deepEqual(claimsFor(old, next), { role: 'user', ...next });
+  assert.throws(() => claimsFor({ role: 'あ'.repeat(340) }, next), /1000/);
+});
+
+test('所属の付け替えでは変更前後を対象にし、表示や管理者の変更は無視する', () => {
+  const link = { memberId: 'a', groupId: 'x' };
+  assert.deepEqual(changedMembers(link, { ...link, color: 1, isAdmin: true }), []);
+  assert.deepEqual(changedMembers(link, { ...link, memberId: 'b' }), ['a', 'b']);
+  assert.deepEqual(changedMembers(link), ['a']);
+});
