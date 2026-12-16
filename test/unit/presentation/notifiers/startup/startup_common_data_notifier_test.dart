@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_event_input_notifier.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_mutation_coordinator.dart';
 import 'package:memora/composition_root/providers/android_widget_providers.dart';
@@ -58,6 +59,13 @@ class _Source implements StartupCommonDataSource {
 }
 
 void main() {
+  late StreamController<Set<String>> changes;
+  setUp(() {
+    changes = StreamController<Set<String>>();
+    addTearDown(() {
+      unawaited(changes.close());
+    });
+  });
   late _Storage storage;
   late _Source source;
   late ProviderContainer container;
@@ -75,6 +83,45 @@ void main() {
   });
   tearDown(() => container.dispose());
 
+  test('起動時と所属解除時に最新取得が失敗しても対象外のグループとラベルを表示しない', () async {
+    storage.values['a1'] = StartupCommonData(
+      groups: [
+        oldGroup,
+        oldGroup.copyWith(id: 'g2'),
+      ],
+      labels: {
+        'g1': [label],
+        'g2': [],
+      },
+    );
+    final scoped = ProviderContainer(
+      overrides: [
+        startupCommonDataOwnerProvider.overrideWithValue('a1'),
+        startupCommonDataMemberIdProvider.overrideWithValue('m1'),
+        startupCommonDataSourceProvider.overrideWithValue(source),
+        startupCommonDataStorageProvider.overrideWithValue(storage),
+        membershipChangesProvider.overrideWith((ref) => changes.stream),
+        currentGroupIdsProvider.overrideWithValue((member) async => {'g1'}),
+      ],
+    );
+    addTearDown(scoped.dispose);
+    StartupCommonData data() =>
+        scoped.read(startupCommonDataNotifierProvider).data;
+    data();
+    await source.started.future;
+    expect(data().groups, [oldGroup]);
+    expect(data().labels.keys, ['g1']);
+    final previous = source.groups;
+    source.groups = Completer();
+    changes.add({'g2'});
+    await pumpEventQueue();
+    previous.complete([oldGroup]);
+    source.groups.completeError(TestException('通信失敗'));
+    await pumpEventQueue();
+    expect(data().groups, isEmpty);
+    expect(data().labels, isEmpty);
+    expect(scoped.read(startupCommonDataNotifierProvider).error, isNotEmpty);
+  });
   test('起動時にキャッシュを復元し、裏の最新取得を共有して確認済みなら再取得しない', () async {
     storage.values['a1'] = StartupCommonData(
       groups: [oldGroup],
