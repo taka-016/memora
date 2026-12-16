@@ -74,5 +74,5 @@ test('認証一覧の取得失敗は取得元と原因を残す', async () => {
   await assert.rejects(reconcile({
     async read() { return projectMemberships([], new Set(), []); },
     async *users() { throw new Error('接続失敗'); },
-  }), { message: /Authentication/, cause: { message: '接続失敗' } });
+  }), { message: /Authentication/, cause: new Error('接続失敗') });
 });
