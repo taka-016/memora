@@ -58,3 +58,21 @@ test('取得失敗時に所属を消さず再試行に回す', async () => {
   }, ['a'], ['u']), /取得失敗/);
   assert.equal(saved, false);
 });
+
+test('容量超過は対象を記録し、他のアカウントを再試行しない', async t => {
+  const { reconcile } = require('../dist/reconcile');
+  const log = t.mock.method(console, 'error', () => {});
+  await reconcile({
+    async read() { return projectMemberships([], new Set(), []); },
+    async saveClaims() { claimsFor({ role: 'あ'.repeat(340) }); },
+  }, [], ['too-large']);
+  assert.match(log.mock.calls[0].arguments[0].message, /too-large/);
+});
+
+test('認証一覧の取得失敗は取得元と原因を残す', async () => {
+  const { reconcile } = require('../dist/reconcile');
+  await assert.rejects(reconcile({
+    async read() { return projectMemberships([], new Set(), []); },
+    async *users() { throw new Error('接続失敗'); },
+  }), { message: /Authentication/, cause: { message: '接続失敗' } });
+});
