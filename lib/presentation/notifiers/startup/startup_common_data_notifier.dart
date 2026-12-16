@@ -40,8 +40,14 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
     final owner = ref.watch(startupCommonDataOwnerProvider);
     final member = ref.watch(startupCommonDataMemberIdProvider);
     ref.listen(membershipChangesProvider, (_, next) {
-      if (next.hasValue && owner != null && member != null) {
-        unawaited(refreshAfterChange());
+      final ids = next.asData?.value;
+      if (ids != null && owner != null && member != null) {
+        final generation = ++_generation;
+        _groupsRequest = null;
+        _initializing = null;
+        _labelRequests.clear();
+        state = StartupCommonDataState(data: _restrict(state.data, ids));
+        unawaited(_refresh(generation));
       }
     });
     final generation = ++_generation;
@@ -50,20 +56,37 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
     _initializing = null;
     ref.onDispose(() => _generation++);
     if (owner != null && member != null) {
-      _initializing = Future.microtask(() => _initialize(owner, generation));
+      _initializing = Future.microtask(
+        () => _initialize(owner, member, generation),
+      );
     }
     return StartupCommonDataState();
   }
 
   bool _current(int generation) => ref.mounted && generation == _generation;
 
-  Future<void> _initialize(String owner, int generation) async {
+  StartupCommonData _restrict(StartupCommonData data, Set<String> ids) =>
+      StartupCommonData(
+        groups: data.groups?.where((g) => ids.contains(g.id)).toList(),
+        labels: {
+          for (final entry in data.labels.entries)
+            if (ids.contains(entry.key)) entry.key: entry.value,
+        },
+      );
+
+  Future<void> _initialize(String owner, String member, int generation) async {
     try {
       final cached = await ref
           .read(startupCommonDataStorageProvider)
           .load(owner);
       if (!_current(generation)) return;
-      if (cached != null) state = StartupCommonDataState(data: cached);
+      if (cached != null) {
+        final loadIds = ref.read(currentGroupIdsProvider);
+        final data = loadIds == null
+            ? cached
+            : _restrict(cached, await loadIds(member));
+        if (_current(generation)) state = StartupCommonDataState(data: data);
+      }
     } catch (_) {
       // 読み出せないキャッシュは使わず、通常の初回取得へ進む。
     }

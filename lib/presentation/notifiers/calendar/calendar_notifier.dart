@@ -35,7 +35,13 @@ class CalendarNotifier extends _$CalendarNotifier {
   @override
   CalendarState build(String groupId) {
     ref.listen(membershipChangesProvider, (_, next) {
-      if (next.hasValue) unawaited(load());
+      final ids = next.asData?.value;
+      if (ids == null) return;
+      if (!ids.contains(groupId)) {
+        ref.invalidateSelf();
+        return;
+      }
+      unawaited(load());
     });
     _series = const [];
     _quarters.clear();

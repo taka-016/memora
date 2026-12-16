@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:flutter/foundation.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -24,11 +24,19 @@ MembershipSync firebaseMembershipSync() => MembershipSync(
   },
 );
 
-Stream<String> membershipChanges() => FirebaseAuth.instance
+Stream<Set<String>> membershipChanges() => FirebaseAuth.instance
     .idTokenChanges()
     .asyncMap((user) async {
       final claims = (await user?.getIdTokenResult())?.claims;
-      return jsonEncode([user?.uid, claims?['memberId'], claims?['groupIds']]);
+      return (
+        user?.uid,
+        claims?['memberId'],
+        Set<String>.unmodifiable(
+          (claims?['groupIds'] as List?)?.whereType<String>() ??
+              const <String>[],
+        ),
+      );
     })
-    .distinct()
-    .skip(1);
+    .distinct((a, b) => a.$1 == b.$1 && a.$2 == b.$2 && setEquals(a.$3, b.$3))
+    .skip(1)
+    .map((value) => value.$3);
