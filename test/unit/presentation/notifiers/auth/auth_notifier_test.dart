@@ -1,3 +1,5 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
+import 'package:memora/application/services/membership_sync.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
 import 'package:memora/composition_root/providers/account_providers.dart';
@@ -61,6 +63,13 @@ void main() {
 
       return ProviderContainer(
         overrides: [
+          membershipSyncProvider.overrideWithValue(
+            MembershipSync(
+              registration: () async => ('m', <String>{}),
+              refresh: () async => {},
+              timeout: Duration.zero,
+            ),
+          ),
           observeAuthStateChangesUseCaseProvider.overrideWithValue(
             mockObserveAuthStateChangesUseCase,
           ),
@@ -500,7 +509,7 @@ void main() {
       verify(mockCreateMemberFromUserUseCase.execute(userDto)).called(1);
     });
 
-    test('acceptInvitationが成功した場合authenticated状態になる', () async {
+    test('招待受理後に反映待ちでも認証を完了し再保存しない', () async {
       const user = UserDto(
         id: 'user123',
         loginId: 'test@example.com',
@@ -525,6 +534,7 @@ void main() {
       );
 
       expect(result, true);
+      expect(notifier.state.message, contains('反映待ち'));
       expect(notifier.state.status, AuthStatus.authenticated);
       verify(mockAcceptInvitationUseCase.execute(invitationCode, user.id))
           .called(1);

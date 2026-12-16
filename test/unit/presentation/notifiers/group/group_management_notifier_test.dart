@@ -1,3 +1,5 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
+import 'package:memora/application/services/membership_sync.dart';
 import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
 import 'package:memora/presentation/notifiers/startup/startup_common_data_notifier.dart';
 import 'package:memora/presentation/notifiers/timeline/group_timeline_group_selection_notifier.dart';
@@ -64,7 +66,9 @@ void main() {
   late List<String> widgetUpdates;
   var failWidgetRefresh = false;
 
+  var refreshes = 0;
   setUp(() {
+    refreshes = 0;
     getGroupsUsecase = MockGetManagedGroupsWithMembersUsecase();
     createGroupUsecase = MockCreateGroupUsecase();
     updateGroupUsecase = MockUpdateGroupUsecase();
@@ -74,6 +78,19 @@ void main() {
     relatedUpdates = [];
     container = ProviderContainer(
       overrides: [
+        membershipSyncProvider.overrideWithValue(
+          MembershipSync(
+            registration: () async => ('member-1', <String>{}),
+            refresh: () async {
+              refreshes++;
+              return {
+                'memberId': 'member-1',
+                'groupIds': ['new'],
+              };
+            },
+            timeout: const Duration(milliseconds: 100),
+          ),
+        ),
         startupCommonDataOwnerProvider.overrideWithValue('account'),
         startupCommonDataNotifierProvider.overrideWith(
           () => _StartupCommonDataNotifier(relatedUpdates),
@@ -113,6 +130,17 @@ void main() {
   }
 
   group('GroupManagementNotifier', () {
+    test('グループ作成後に本人の所属を確認し他人だけの編集では再取得しない', () async {
+      final notifier = await startNotifier();
+      when(createGroupUsecase.execute(createdGroup))
+          .thenAnswer((_) async => 'new');
+      when(updateGroupUsecase.execute(updatedGroup)).thenAnswer((_) async {});
+      expect(await notifier.createGroup(createdGroup), isTrue);
+      expect(refreshes, 1);
+      expect(await notifier.updateGroup(updatedGroup), isTrue);
+      expect(refreshes, 1);
+    });
+
     test('削除後は年表リセット・ウィジェット・一覧・共通データの順に更新しウィジェット失敗でも成功する', () async {
       final notifier = await startNotifier();
       container
