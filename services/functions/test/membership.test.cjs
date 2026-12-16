@@ -28,3 +28,33 @@ test('所属の付け替えでは変更前後を対象にし、表示や管理�
   assert.deepEqual(changedMembers(link, { ...link, memberId: 'b' }), ['a', 'b']);
   assert.deepEqual(changedMembers(link), ['a']);
 });
+
+test('日次補正は全ページを処理し、同時変更で古くなった反映を再計算する', async () => {
+  const { reconcile } = require('../dist/reconcile');
+  const writes = [];
+  let group = 'x';
+  const store = {
+    async read() {
+      return projectMemberships([{ id: 'a', accountId: 'u', groupCount: 1 }],
+        new Set([group]), [{ memberId: 'a', groupId: group }]);
+    },
+    async *users() { yield 'u'; yield 'removed'; },
+    async saveClaims(uid, value) {
+      writes.push([uid, value?.groupIds]);
+      group = 'y';
+    },
+  };
+  await reconcile(store);
+  assert.deepEqual(writes.filter(([id]) => id === 'u'), [['u', ['x']], ['u', ['y']]]);
+  assert.ok(writes.some(([id, value]) => id === 'removed' && value === undefined));
+});
+
+test('取得失敗時に所属を消さず再試行に回す', async () => {
+  const { reconcile } = require('../dist/reconcile');
+  let saved = false;
+  await assert.rejects(reconcile({
+    async read() { throw new Error('取得失敗'); },
+    async saveClaims() { saved = true; },
+  }, ['a'], ['u']), /取得失敗/);
+  assert.equal(saved, false);
+});
