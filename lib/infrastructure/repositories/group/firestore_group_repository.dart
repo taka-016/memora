@@ -1,3 +1,4 @@
+import 'package:memora/domain/exceptions/validation_exception.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/domain/entities/group/group.dart';
 import 'package:memora/domain/entities/group/group_member.dart';
@@ -37,6 +38,7 @@ class FirestoreGroupRepository implements GroupRepository {
       members: members.values.toList(),
     );
     await _firestore.runTransaction<void>((tx) async {
+      await _checkLimit(tx, members.keys);
       tx.set(ref, FirestoreGroupMapper.toCreateFirestore(created));
       for (final member in members.values) {
         tx.set(
@@ -65,6 +67,7 @@ class FirestoreGroupRepository implements GroupRepository {
         (await tx.get(ref)).data(),
         group.version,
       );
+      await _checkLimit(tx, after.keys.where((id) => !before.containsKey(id)));
       final changed = ids.where((id) => before[id] != after[id]).toList();
       tx.update(ref, FirestoreGroupMapper.toUpdateFirestore(group));
       for (final id in changed) {
@@ -95,6 +98,18 @@ class FirestoreGroupRepository implements GroupRepository {
       tx.set(_firestore.collection('deleted_groups').doc(groupId), data!);
       tx.delete(source);
     });
+  }
+
+  Future<void> _checkLimit(Transaction tx, Iterable<String> ids) async {
+    for (final id in ids) {
+      final data = (await tx.get(_firestore.collection('members').doc(id)))
+          .data();
+      if ((data?['groupCount'] as int? ?? 0) >= 10) {
+        throw ValidationException(
+          '${data?['displayName'] ?? id}さんが所属できるグループは10件までです。',
+        );
+      }
+    }
   }
 
   DocumentReference<Map<String, dynamic>> _membership(
