@@ -11,6 +11,7 @@ import 'package:memora/application/usecases/location/get_current_location_usecas
 import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/composition_root/providers/location_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:memora/core/models/coordinate.dart';
@@ -63,7 +64,10 @@ void main() {
   late MockGetCurrentLocationUsecase currentLocation;
   late _LocationQuery locations;
 
+  late StreamController<String> changes;
   setUp(() {
+    changes = StreamController<String>.broadcast();
+    addTearDown(changes.close);
     groups = MockGetGroupsWithMembersUsecase();
     currentLocation = MockGetCurrentLocationUsecase();
     locations = _LocationQuery();
@@ -71,6 +75,7 @@ void main() {
     when(currentLocation.executeIfPermitted()).thenAnswer((_) async => null);
     container = ProviderContainer(
       overrides: [
+        membershipChangesProvider.overrideWith((ref) => changes.stream),
         currentMemberNotifierProvider.overrideWith(
           () => FakeCurrentMemberNotifier.loaded(currentMember),
         ),
@@ -91,6 +96,17 @@ void main() {
     await notifier.loadGroups();
     return notifier;
   }
+
+  test('地図表示中に所属が変わると解除されたグループを一覧と選択から外す', () async {
+    await start();
+    expect(container.read(provider).selectedGroup, firstGroup);
+    when(groups.execute(currentMember)).thenAnswer((_) async => [secondGroup]);
+    changes.add('変更');
+    await container.pump();
+    await container.pump();
+    expect(container.read(provider).groups, [secondGroup]);
+    expect(container.read(provider).selectedGroup, secondGroup);
+  });
 
   test('所属グループが1件なら自動選択し地図の表示範囲が決まってから訪問場所を取得する', () async {
     final notifier = await start();
