@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/presentation/notifiers/app_availability/app_availability_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -63,6 +64,7 @@ class AppCompositionRoot {
   }
 
   List<Override> get overrides => [
+    if (mode == AppMode.online) ...onlineMembershipOverrides,
     appModeProvider.overrideWithValue(mode),
     appClockProvider.overrideWithValue(services.clock),
     androidWidgetCacheStorageProvider.overrideWithValue(

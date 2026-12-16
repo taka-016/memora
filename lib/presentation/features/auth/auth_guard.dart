@@ -17,6 +17,12 @@ class AuthGuard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(authNotifierProvider, (_, next) {
+      if (next.isAuthenticated && next.message.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.message)));
+      }
+    });
     final authState = ref.watch(authNotifierProvider);
 
     if (authState.isLoading || authState.hasInitializationError) {

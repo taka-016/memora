@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/application/models/app_capabilities.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
@@ -236,7 +237,12 @@ class AuthNotifier extends Notifier<AuthState> {
         await _signOutWithError('認証情報の取得に失敗しました。再度ログインしてください。');
         return false;
       }
-      state = AuthState.authenticated(currentUser);
+      final generation = _authStateChangeGeneration;
+      final ready =
+          await ref.read(membershipSyncProvider)?.waitForRegistration() ?? true;
+      if (!_isLatestAuthStateChange(generation)) return true;
+      state = AuthState.authenticated(currentUser)
+          .copyWith(message: ready ? '' : membershipPendingMessage);
       return true;
     } catch (e, stack) {
       logger.e(

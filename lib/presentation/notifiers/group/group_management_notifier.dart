@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/presentation/notifiers/group/group_mutation_coordinator.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,9 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
 
   @override
   Future<GroupManagementState> build() async {
+    ref.listen(membershipChangesProvider, (_, next) {
+      if (next.hasValue && !_isOperationInProgress) ref.invalidateSelf();
+    });
     try {
       final groups = await _getManagedGroupsWithMembers();
       return GroupManagementState(groups: groups);
@@ -44,7 +48,11 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
       operationName: 'createGroup',
       execute: () => ref
           .read(groupMutationCoordinatorProvider)
-          .createGroup(group, refreshGroups: _refreshGroups),
+          .createGroup(
+            group,
+            memberId: _currentMember.id,
+            refreshGroups: _refreshGroups,
+          ),
     );
   }
 
@@ -53,7 +61,11 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
       operationName: 'updateGroup',
       execute: () => ref
           .read(groupMutationCoordinatorProvider)
-          .updateGroup(group, refreshGroups: _refreshGroups),
+          .updateGroup(
+            group,
+            memberId: _currentMember.id,
+            refreshGroups: _refreshGroups,
+          ),
     );
   }
 
@@ -64,6 +76,7 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
           .read(groupMutationCoordinatorProvider)
           .deleteGroup(
             groupId,
+            memberId: _currentMember.id,
             expectedVersion: expectedVersion,
             refreshGroups: _refreshGroups,
           ),
@@ -79,6 +92,8 @@ class GroupManagementNotifier extends AsyncNotifier<GroupManagementState> {
       execute: () async {
         try {
           await execute();
+        } on MembershipPending {
+          rethrow;
         } catch (e, stack) {
           if (!ref.mounted) {
             return;

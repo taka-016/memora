@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/presentation/notifiers/calendar/calendar_notifications_notifier.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
@@ -33,6 +34,9 @@ class CalendarNotifier extends _$CalendarNotifier {
 
   @override
   CalendarState build(String groupId) {
+    ref.listen(membershipChangesProvider, (_, next) {
+      if (next.hasValue) unawaited(load());
+    });
     _series = const [];
     _quarters.clear();
     _receivedLabels = null;
