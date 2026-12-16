@@ -67,8 +67,10 @@ void main() {
   var failWidgetRefresh = false;
 
   var refreshes = 0;
+  var online = false;
   setUp(() {
     refreshes = 0;
+    online = false;
     getGroupsUsecase = MockGetManagedGroupsWithMembersUsecase();
     createGroupUsecase = MockCreateGroupUsecase();
     updateGroupUsecase = MockUpdateGroupUsecase();
@@ -78,18 +80,20 @@ void main() {
     relatedUpdates = [];
     container = ProviderContainer(
       overrides: [
-        membershipSyncProvider.overrideWithValue(
-          MembershipSync(
-            registration: () async => ('member-1', <String>{}),
-            refresh: () async {
-              refreshes++;
-              return {
-                'memberId': 'member-1',
-                'groupIds': ['new'],
-              };
-            },
-            timeout: const Duration(milliseconds: 100),
-          ),
+        membershipSyncProvider.overrideWith(
+          (ref) => !online
+              ? null
+              : MembershipSync(
+                  registration: () async => ('member-1', <String>{}),
+                  refresh: () async {
+                    refreshes++;
+                    return {
+                      'memberId': 'member-1',
+                      'groupIds': ['new'],
+                    };
+                  },
+                  timeout: const Duration(milliseconds: 100),
+                ),
         ),
         startupCommonDataOwnerProvider.overrideWithValue('account'),
         startupCommonDataNotifierProvider.overrideWith(
@@ -130,7 +134,19 @@ void main() {
   }
 
   group('GroupManagementNotifier', () {
+    test('作成した所属の反映待ちでは保存を繰り返さない', () async {
+      online = true;
+      final notifier = await startNotifier();
+      when(createGroupUsecase.execute(createdGroup))
+          .thenAnswer((_) async => 'pending');
+      await expectLater(
+        notifier.createGroup(createdGroup),
+        throwsA(isA<MembershipPending>()),
+      );
+      verify(createGroupUsecase.execute(createdGroup)).called(1);
+    });
     test('グループ作成後に本人の所属を確認し他人だけの編集では再取得しない', () async {
+      online = true;
       final notifier = await startNotifier();
       when(createGroupUsecase.execute(createdGroup))
           .thenAnswer((_) async => 'new');
