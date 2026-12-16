@@ -33,8 +33,9 @@ class MembershipSync {
     final groups = claims['groupIds'];
     if (claims['memberId'] != memberId ||
         groups is! List ||
-        groups.any((id) => id is! String))
+        groups.any((id) => id is! String)) {
       return null;
+    }
     return groups.cast<String>().toSet();
   }
 
@@ -47,8 +48,9 @@ class MembershipSync {
         // 保存は完了しているため、通信失敗時も権限の確認だけを再試行する。
       }
       final remaining = timeout - watch.elapsed;
-      if (remaining > Duration.zero)
+      if (remaining > Duration.zero) {
         await Future<void>.delayed(remaining < interval ? remaining : interval);
+      }
     }
     return false;
   }
