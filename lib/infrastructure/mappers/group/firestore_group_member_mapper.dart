@@ -5,6 +5,13 @@ import 'package:memora/infrastructure/mappers/firestore_mapper_value_parser.dart
 import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 
 class FirestoreGroupMemberMapper {
+  static List<GroupMemberDto> visibleMembers(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) => [
+    for (final link in snapshot.docs)
+      if (link.data()['displayName'] is String) fromFirestore(link),
+  ];
+
   static GroupMemberDto fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> groupMemberDoc,
   ) {

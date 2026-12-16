@@ -30,11 +30,7 @@ class FirestoreCalendarGroupWatchQueryService
       controller.add(
         FirestoreGroupMapper.fromFirestore(
           current,
-          members: [
-            for (final link in snapshot.docs)
-              if (link.data()['displayName'] is String)
-                FirestoreGroupMemberMapper.fromFirestore(link),
-          ],
+          members: FirestoreGroupMemberMapper.visibleMembers(snapshot),
         ),
       );
     }

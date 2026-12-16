@@ -46,8 +46,9 @@ class FirestoreGroupQueryService implements GroupQueryService {
     for (final membership in memberships.docs) {
       final groupId = membership.data()['groupId'] as String;
       if ((allowed == null || allowed.contains(groupId)) &&
-          await groupExists(groupId))
+          await groupExists(groupId)) {
         groupIds.add(groupId);
+      }
     }
     return groupIds;
   }
@@ -146,8 +147,9 @@ class FirestoreGroupQueryService implements GroupQueryService {
     final admins = <String>{};
     if (managed) {
       for (final link in (await _membershipsForMember(memberId)).docs) {
-        if (link.data()['isAdministrator'] == true)
+        if (link.data()['isAdministrator'] == true) {
           admins.add(link.data()['groupId'] as String);
+        }
       }
     }
     final groups = <GroupDto>[];
@@ -217,11 +219,9 @@ class FirestoreGroupQueryService implements GroupQueryService {
         .where('groupId', isEqualTo: groupId)
         .get(_options);
 
-    final members = [
-      for (final doc in groupMembersSnapshot.docs)
-        if (doc.data()['displayName'] is String)
-          FirestoreGroupMemberMapper.fromFirestore(doc),
-    ];
+    final members = FirestoreGroupMemberMapper.visibleMembers(
+      groupMembersSnapshot,
+    );
     return _sortMembers(members, orderBy);
   }
 
