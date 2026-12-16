@@ -6,7 +6,7 @@ project="$(cloud_project "$1")"
 setup_cloud_project "$project"
 enable_apis "$project" cloudfunctions.googleapis.com cloudbuild.googleapis.com \
   run.googleapis.com artifactregistry.googleapis.com eventarc.googleapis.com \
-  pubsub.googleapis.com firestore.googleapis.com identitytoolkit.googleapis.com \
+  cloudscheduler.googleapis.com pubsub.googleapis.com firestore.googleapis.com identitytoolkit.googleapis.com \
   iam.googleapis.com cloudresourcemanager.googleapis.com storage.googleapis.com
 
 account="memora-functions@${project}.iam.gserviceaccount.com"
