@@ -42,18 +42,12 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
     ref.listen(membershipChangesProvider, (_, next) {
       final ids = next.asData?.value;
       if (ids != null && owner != null && member != null) {
-        final generation = ++_generation;
-        _groupsRequest = null;
-        _initializing = null;
-        _labelRequests.clear();
+        final generation = _resetRequests();
         state = StartupCommonDataState(data: _restrict(state.data, ids));
         unawaited(_refresh(generation));
       }
     });
-    final generation = ++_generation;
-    _groupsRequest = null;
-    _labelRequests.clear();
-    _initializing = null;
+    final generation = _resetRequests();
     ref.onDispose(() => _generation++);
     if (owner != null && member != null) {
       _initializing = Future.microtask(
@@ -61,6 +55,13 @@ class StartupCommonDataNotifier extends _$StartupCommonDataNotifier {
       );
     }
     return StartupCommonDataState();
+  }
+
+  int _resetRequests() {
+    _groupsRequest = null;
+    _initializing = null;
+    _labelRequests.clear();
+    return ++_generation;
   }
 
   bool _current(int generation) => ref.mounted && generation == _generation;
