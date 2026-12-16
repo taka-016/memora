@@ -10,26 +10,19 @@ import 'firestore_group_member_mapper_test.mocks.dart';
 @GenerateMocks([DocumentSnapshot])
 void main() {
   group('FirestoreGroupMemberMapper', () {
-    test('groupMemberDocとmemberDocからGroupMemberDtoへ変換できる', () {
+    test('所属文書からGroupMemberDtoへ変換できる', () {
       final groupMemberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
       when(groupMemberDoc.data()).thenReturn({
         'groupId': 'group001',
         'isAdministrator': true,
         'orderIndex': 2.9,
-      });
-
-      final memberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(memberDoc.id).thenReturn('member001');
-      when(memberDoc.data()).thenReturn({
+        'memberId': 'member001',
         'displayName': '山田太郎',
         'birthday': Timestamp.fromDate(DateTime(2000, 1, 1)),
         'email': 'taro@example.com',
       });
 
-      final result = FirestoreGroupMemberMapper.fromFirestore(
-        groupMemberDoc,
-        memberDoc,
-      );
+      final result = FirestoreGroupMemberMapper.fromFirestore(groupMemberDoc);
 
       expect(result.memberId, 'member001');
       expect(result.groupId, 'group001');
@@ -37,21 +30,14 @@ void main() {
       expect(result.orderIndex, 2);
       expect(result.displayName, '山田太郎');
       expect(result.birthday, DateTime(2000, 1, 1));
-      expect(result.email, 'taro@example.com');
+      expect(result.email, isNull);
     });
 
     test('Firestoreの欠損値をデフォルトで変換できる', () {
       final groupMemberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(groupMemberDoc.data()).thenReturn({});
+      when(groupMemberDoc.data()).thenReturn({'memberId': 'member002'});
 
-      final memberDoc = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(memberDoc.id).thenReturn('member002');
-      when(memberDoc.data()).thenReturn({});
-
-      final result = FirestoreGroupMemberMapper.fromFirestore(
-        groupMemberDoc,
-        memberDoc,
-      );
+      final result = FirestoreGroupMemberMapper.fromFirestore(groupMemberDoc);
 
       expect(result.memberId, 'member002');
       expect(result.groupId, '');

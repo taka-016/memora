@@ -87,10 +87,19 @@ void main() {
   });
 
   test('グループと作成者の所属を保存しメンバー文書を変更しない', () async {
+    store.rows['members/self']!.addAll({
+      'displayName': '本人',
+      'gender': '男性',
+      'email': '秘密',
+    });
     final id = await repo.saveGroup(
       Group(id: '', ownerId: '偽の所有者', name: '家族'),
     );
     expect(store.rows['groups/$id']!['ownerId'], 'self');
+    final link = store.rows['group_members/$id:self']!;
+    expect(link['displayName'], '本人');
+    expect(link['gender'], '男性');
+    expect(link.containsKey('email'), isFalse);
     expect(store.rows['group_members/$id:self']!['memberId'], 'self');
     expect(store.rows['members/self']!['version'], 1);
     expect(store.rows['members/self']!['groupIds'], isEmpty);
