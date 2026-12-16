@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { projectMemberships } from './membership';
+import { ClaimsTooLargeError, type projectMemberships } from './membership';
 
 type Projection = ReturnType<typeof projectMemberships>;
 type Store = {
@@ -18,7 +18,7 @@ export async function reconcile(store: Store, members?: string[], accounts: stri
     } catch (cause) {
       const error = new Error(target, { cause });
       console.error(error);
-      failures.push(error);
+      if (!(cause instanceof ClaimsTooLargeError)) failures.push(error);
     }
   }
 
@@ -31,7 +31,7 @@ export async function reconcile(store: Store, members?: string[], accounts: stri
     });
   }
 
-  const targets = members ? new Set([...accounts, ...initial.accounts.keys()]) : store.users();
+  const targets = members ? new Set([...accounts, ...initial.accounts.keys()]) : accountIds(store);
   for await (const uid of targets) {
     await attempt(`Authentication/${uid}`, async () => {
       let value = initial.accounts.get(uid);
@@ -46,4 +46,12 @@ export async function reconcile(store: Store, members?: string[], accounts: stri
     });
   }
   if (failures.length) throw new AggregateError(failures, '所属の反映に失敗しました。');
+}
+
+async function* accountIds(store: Store) {
+  try {
+    yield* store.users();
+  } catch (cause) {
+    throw new Error('Authenticationのアカウント一覧取得に失敗しました。', { cause });
+  }
 }

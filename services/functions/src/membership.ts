@@ -25,11 +25,13 @@ export function projectMemberships(members: Member[], groups: Set<string>, links
   return { counts, accounts };
 }
 
+export class ClaimsTooLargeError extends Error {}
+
 export function claimsFor(previous: Record<string, unknown> = {}, membership?: Membership) {
   const { memberId, groupIds, ...other } = previous;
   const claims = { ...other, ...(membership ?? { groupIds: [] }) };
   if (Buffer.byteLength(JSON.stringify(claims)) > 1000) {
-    throw new Error('カスタムクレームが1000バイトを超えるため未反映です。');
+    throw new ClaimsTooLargeError('カスタムクレームが1000バイトを超えるため未反映です。');
   }
   return claims;
 }
