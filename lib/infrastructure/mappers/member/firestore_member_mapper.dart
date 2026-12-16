@@ -29,6 +29,7 @@ class FirestoreMemberMapper {
 
   static Map<String, dynamic> toCreateFirestore(Member member) {
     return {
+      'groupCount': 0,
       'accountId': member.accountId,
       'ownerId': member.ownerId,
       'hiraganaFirstName': member.hiraganaFirstName,

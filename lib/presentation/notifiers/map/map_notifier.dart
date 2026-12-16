@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/location_providers.dart';
+import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
+import 'package:memora/presentation/notifiers/startup/startup_common_data_notifier.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/core/models/geographic_bounds.dart';
@@ -30,6 +33,14 @@ class MapNotifier extends _$MapNotifier {
   @override
   MapState build(MemberDto currentMember) {
     final session = ref.watch(mapVisitSessionProvider);
+    if (_usesCommonData) {
+      ref.listen(
+        startupCommonDataNotifierProvider.select((value) => value.data.groups),
+        (_, groups) {
+          if (groups != null) unawaited(_applyGroups(groups));
+        },
+      );
+    }
     _viewport = null;
     _refreshOnNextViewport = false;
     final request = ++_groupRequest;
@@ -44,20 +55,45 @@ class MapNotifier extends _$MapNotifier {
     return const MapState();
   }
 
+  bool get _usesCommonData =>
+      ref.read(startupCommonDataNotifierProvider.exists) &&
+      ref.read(startupCommonDataOwnerProvider) != null;
+
+  Future<void> _applyGroups(List<GroupDto> groups) async {
+    final selected = groups
+        .where((group) => group.id == state.selectedGroup?.id)
+        .firstOrNull;
+    if (selected != null) {
+      state = state.copyWith(
+        groups: groups,
+        selectedGroup: selected,
+        groupsStatus: MapLoadStatus.success,
+      );
+      return;
+    }
+    _groupRequest++;
+    _locationRequest++;
+    _pinRequest++;
+    _viewport = null;
+    _refreshOnNextViewport = false;
+    state = MapState(groups: groups, groupsStatus: MapLoadStatus.success);
+    if (groups.length == 1) await selectGroup(groups.single);
+  }
+
   Future<void> loadGroups() async {
     if (state.groupsStatus == MapLoadStatus.loading) return;
     final request = _groupRequest;
     state = state.copyWith(groupsStatus: MapLoadStatus.loading);
     try {
-      final groups = await ref
-          .read(getGroupsWithMembersUsecaseProvider)
-          .execute(currentMember);
+      final groups = _usesCommonData
+          ? await ref
+                .read(startupCommonDataNotifierProvider.notifier)
+                .availableGroups()
+          : await ref
+                .read(getGroupsWithMembersUsecaseProvider)
+                .execute(currentMember);
       if (!ref.mounted || _groupRequest != request) return;
-      state = state.copyWith(
-        groups: groups,
-        groupsStatus: MapLoadStatus.success,
-      );
-      if (groups.length == 1) await selectGroup(groups.single);
+      await _applyGroups(groups);
     } catch (error, stack) {
       if (!ref.mounted || _groupRequest != request) return;
       logger.w('地図のグループ取得に失敗しました', error: error, stackTrace: stack);

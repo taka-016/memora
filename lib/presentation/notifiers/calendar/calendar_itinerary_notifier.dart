@@ -1,3 +1,5 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
+
 import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -16,6 +18,9 @@ class CalendarItineraryNotifier extends _$CalendarItineraryNotifier {
 
   @override
   CalendarState build(String groupId) {
+    ref.listen(membershipChangesProvider, (_, next) {
+      if (next.hasValue) unawaited(refreshAll());
+    });
     _months.clear();
     ref.onDispose(() {
       for (final month in _months.values) {

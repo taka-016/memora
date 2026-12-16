@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/composition_root/providers/android_widget_providers.dart';
@@ -16,25 +17,49 @@ class GroupMutationCoordinator {
 
   final Ref ref;
 
+  Future<bool> _wait(
+    String memberId,
+    String groupId, {
+    required bool joined,
+  }) async {
+    return await ref
+            .read(membershipSyncProvider)
+            ?.waitForGroup(memberId, groupId, joined: joined) ??
+        true;
+  }
+
   Future<void> createGroup(
     GroupDto group, {
+    required String memberId,
     required Future<void> Function() refreshGroups,
   }) async {
-    await ref.read(createGroupUsecaseProvider).execute(group);
+    final id = await ref.read(createGroupUsecaseProvider).execute(group);
+    if (!ref.mounted) return;
+    final ready = await _wait(memberId, id, joined: true);
     if (!ref.mounted) return;
     await refreshGroups();
     await _refreshCommonData();
+    if (!ready) throw const MembershipPending();
   }
 
   Future<void> updateGroup(
     GroupDto group, {
+    required String memberId,
     required Future<List<GroupDto>> Function() refreshGroups,
   }) async {
     await ref.read(updateGroupUsecaseProvider).execute(group);
     if (!ref.mounted) return;
+    final before = (group.originalMembers ?? group.members).any(
+      (m) => m.memberId == memberId,
+    );
+    final after = group.members.any((m) => m.memberId == memberId);
+    final ready =
+        before == after || await _wait(memberId, group.id, joined: after);
+    if (!ref.mounted) return;
     final groups = await refreshGroups();
     await _refreshCommonData();
     if (!ref.mounted) return;
+    if (!ready) throw const MembershipPending();
     final refreshed = groups.where((value) => value.id == group.id).firstOrNull;
     final selection = ref.read(groupTimelineGroupSelectionNotifierProvider);
     if (refreshed != null &&
@@ -53,12 +78,15 @@ class GroupMutationCoordinator {
 
   Future<void> deleteGroup(
     String groupId, {
+    required String memberId,
     int? expectedVersion,
     required Future<void> Function() refreshGroups,
   }) async {
     await ref
         .read(deleteGroupUsecaseProvider)
         .execute(groupId, expectedVersion: expectedVersion);
+    if (!ref.mounted) return;
+    final ready = await _wait(memberId, groupId, joined: false);
     if (!ref.mounted) return;
     ref.read(groupTimelineGroupSelectionNotifierProvider.notifier).reset();
     try {
@@ -69,6 +97,7 @@ class GroupMutationCoordinator {
     if (!ref.mounted) return;
     await refreshGroups();
     await _refreshCommonData();
+    if (!ready) throw const MembershipPending();
   }
 
   Future<void> _refreshCommonData() async {

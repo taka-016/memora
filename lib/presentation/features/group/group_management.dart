@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -71,6 +72,9 @@ class GroupManagement extends HookConsumerWidget {
               return false;
             }
             showSnackBar(successMessage);
+            return true;
+          } on MembershipPending {
+            if (context.mounted) showSnackBar(membershipPendingMessage);
             return true;
           } catch (e) {
             if (context.mounted) {
