@@ -5,13 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/dtos/trip/location_dto.dart';
+import 'package:memora/application/models/startup_common_data.dart';
+import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
+import 'package:memora/presentation/notifiers/startup/startup_common_data_notifier.dart';
 import 'package:memora/application/queries/trip/location_query_service.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
 import 'package:memora/application/usecases/location/get_current_location_usecase.dart';
 import 'package:memora/application/usecases/trip/get_locations_in_area_usecase.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
-import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/composition_root/providers/location_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:memora/core/models/coordinate.dart';
@@ -64,10 +66,7 @@ void main() {
   late MockGetCurrentLocationUsecase currentLocation;
   late _LocationQuery locations;
 
-  late StreamController<String> changes;
   setUp(() {
-    changes = StreamController<String>.broadcast();
-    addTearDown(changes.close);
     groups = MockGetGroupsWithMembersUsecase();
     currentLocation = MockGetCurrentLocationUsecase();
     locations = _LocationQuery();
@@ -75,7 +74,10 @@ void main() {
     when(currentLocation.executeIfPermitted()).thenAnswer((_) async => null);
     container = ProviderContainer(
       overrides: [
-        membershipChangesProvider.overrideWith((ref) => changes.stream),
+        startupCommonDataOwnerProvider.overrideWithValue('account'),
+        startupCommonDataNotifierProvider.overrideWith(
+          () => _CommonGroups(firstGroup),
+        ),
         currentMemberNotifierProvider.overrideWith(
           () => FakeCurrentMemberNotifier.loaded(currentMember),
         ),
@@ -97,15 +99,19 @@ void main() {
     return notifier;
   }
 
-  test('地図表示中に所属が変わると解除されたグループを一覧と選択から外す', () async {
+  test('地図は共通の所属一覧を使い解除されたグループを一覧と選択から外す', () async {
+    final common = container.read(
+      startupCommonDataNotifierProvider.notifier,
+    ) as _CommonGroups;
     await start();
     expect(container.read(provider).selectedGroup, firstGroup);
-    when(groups.execute(currentMember)).thenAnswer((_) async => [secondGroup]);
-    changes.add('変更');
-    await container.pump();
-    await container.pump();
+    common.replace([firstGroup, secondGroup]);
+    expect(container.read(provider).selectedGroup, firstGroup);
+    expect(container.read(provider).groups, [firstGroup, secondGroup]);
+    common.replace([secondGroup]);
     expect(container.read(provider).groups, [secondGroup]);
     expect(container.read(provider).selectedGroup, secondGroup);
+    verifyNever(groups.execute(currentMember));
   });
 
   test('所属グループが1件なら自動選択し地図の表示範囲が決まってから訪問場所を取得する', () async {
@@ -205,5 +211,16 @@ class _LocationQuery implements LocationQueryService {
   ) {
     requests.add(groupId);
     return fetch(groupId);
+  }
+}
+
+class _CommonGroups extends StartupCommonDataNotifier {
+  _CommonGroups(this.initial);
+  final GroupDto initial;
+  @override
+  StartupCommonDataState build() =>
+      StartupCommonDataState(data: StartupCommonData(groups: [initial]));
+  void replace(List<GroupDto> groups) {
+    state = StartupCommonDataState(data: StartupCommonData(groups: groups));
   }
 }
