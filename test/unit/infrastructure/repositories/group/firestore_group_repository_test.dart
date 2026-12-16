@@ -50,6 +50,42 @@ void main() {
     };
   });
 
+  test('作成者の自動所属が上限を超える場合は名前と上限を知らせて保存しない', () async {
+    store.rows['members/self']!.addAll({'displayName': '本人', 'groupCount': 10});
+    await expectLater(
+      repo.saveGroup(Group(id: '', ownerId: '', name: '家族')),
+      throwsA(
+        predicate(
+          (e) => e.toString().contains('本人') && e.toString().contains('10'),
+        ),
+      ),
+    );
+    expect(store.commits, 0);
+  });
+
+  test('編集で未連携のメンバーを追加するときも上限を確認する', () async {
+    store.rows['groups/g'] = {'version': 1};
+    store.rows['members/m'] = {'displayName': '家族', 'groupCount': 11};
+    await expectLater(
+      repo.updateGroup(
+        Group(
+          id: 'g',
+          version: 1,
+          ownerId: 'self',
+          name: '家族',
+          originalMembers: [],
+          members: [GroupMember(groupId: 'g', memberId: 'm')],
+        ),
+      ),
+      throwsA(
+        predicate(
+          (e) => e.toString().contains('家族') && e.toString().contains('10'),
+        ),
+      ),
+    );
+    expect(store.commits, 0);
+  });
+
   test('グループと作成者の所属を保存しメンバー文書を変更しない', () async {
     final id = await repo.saveGroup(
       Group(id: '', ownerId: '偽の所有者', name: '家族'),

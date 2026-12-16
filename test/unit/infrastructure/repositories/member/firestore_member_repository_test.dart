@@ -50,6 +50,7 @@ void main() {
       });
       expect(store.rows, hasLength(3));
       for (final document in members.map((entry) => entry.value)) {
+        expect(document['groupCount'], 0);
         expect(document.keys, isNot(contains('groupIds')));
         expect(document.keys, isNot(contains('managedGroupIds')));
       }
