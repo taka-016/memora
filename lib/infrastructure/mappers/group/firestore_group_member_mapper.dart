@@ -7,33 +7,22 @@ import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 class FirestoreGroupMemberMapper {
   static GroupMemberDto fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> groupMemberDoc,
-    DocumentSnapshot<Map<String, dynamic>> memberDoc,
   ) {
     final groupMemberData = groupMemberDoc.data() ?? {};
-    final memberData = memberDoc.data() ?? {};
     return GroupMemberDto(
       textColor: groupMemberData['textColor'] as String?,
       color: groupMemberData['color'] as String? ?? '#2196F3',
-      memberId: memberDoc.id,
+      memberId: groupMemberData['memberId'] as String,
       groupId: groupMemberData['groupId'] as String? ?? '',
       isAdministrator: groupMemberData['isAdministrator'] as bool? ?? false,
       orderIndex: FirestoreMapperValueParser.asInt(
         groupMemberData['orderIndex'],
       ),
-      accountId: memberData['accountId'] as String?,
-      ownerId: memberData['ownerId'] as String?,
-      hiraganaFirstName: memberData['hiraganaFirstName'] as String?,
-      hiraganaLastName: memberData['hiraganaLastName'] as String?,
-      kanjiFirstName: memberData['kanjiFirstName'] as String?,
-      kanjiLastName: memberData['kanjiLastName'] as String?,
-      firstName: memberData['firstName'] as String?,
-      lastName: memberData['lastName'] as String?,
-      displayName: memberData['displayName'] as String? ?? '',
-      type: memberData['type'] as String?,
-      birthday: FirestoreMapperValueParser.asDateTime(memberData['birthday']),
-      gender: memberData['gender'] as String?,
-      email: memberData['email'] as String?,
-      phoneNumber: memberData['phoneNumber'] as String?,
+      displayName: groupMemberData['displayName'] as String? ?? '',
+      birthday: FirestoreMapperValueParser.asDateTime(
+        groupMemberData['birthday'],
+      ),
+      gender: groupMemberData['gender'] as String?,
     );
   }
 

@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onDocumentWritten, onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { store } from './firebase_store';
+import { store, syncMemberDisplay } from './firebase_store';
 import { changedMembers } from './membership';
 import { reconcile } from './reconcile';
 import { setGlobalOptions } from 'firebase-functions/v2';
@@ -39,6 +39,7 @@ export const syncMemberAccount = onDocumentWritten(
   { document: 'members/{id}', retry: true },
   async ({ data, params }) => {
     if (!data) return;
+    await syncMemberDisplay(params.id);
     const before = data.before.get('accountId');
     const after = data.after.get('accountId');
     if (data.before.exists === data.after.exists && before === after) return;

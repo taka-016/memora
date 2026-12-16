@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 type Member = { id: string; accountId?: string; groupCount?: number };
 type Link = { memberId: string; groupId: string };
 type Membership = { memberId: string; groupIds: string[] };
@@ -34,4 +35,12 @@ export function claimsFor(previous: Record<string, unknown> = {}, membership?: M
     throw new ClaimsTooLargeError('カスタムクレームが1000バイトを超えるため未反映です。');
   }
   return claims;
+}
+
+export function displayChanges(link: Record<string, unknown>, member?: Record<string, unknown>) {
+  const changes: Record<string, unknown> = {};
+  for (const key of ['displayName', 'birthday', 'gender']) {
+    if (!isDeepStrictEqual(link[key], member?.[key])) changes[key] = member?.[key];
+  }
+  return changes;
 }

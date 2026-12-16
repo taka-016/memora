@@ -38,14 +38,14 @@ class FirestoreGroupRepository implements GroupRepository {
       members: members.values.toList(),
     );
     await _firestore.runTransaction<void>((tx) async {
-      await _checkLimit(tx, members.keys);
+      final profiles = await _loadProfiles(tx, members.keys);
       tx.set(ref, FirestoreGroupMapper.toCreateFirestore(created));
       for (final member in members.values) {
         tx.set(
           _membership(ref.id, member.memberId),
           FirestoreGroupMemberMapper.toCreateFirestore(
             member.copyWith(groupId: ref.id),
-          ),
+          )..addAll(profiles[member.memberId]!),
         );
       }
     });
@@ -67,7 +67,10 @@ class FirestoreGroupRepository implements GroupRepository {
         (await tx.get(ref)).data(),
         group.version,
       );
-      await _checkLimit(tx, after.keys.where((id) => !before.containsKey(id)));
+      final profiles = await _loadProfiles(
+        tx,
+        after.keys.where((id) => !before.containsKey(id)),
+      );
       final changed = ids.where((id) => before[id] != after[id]).toList();
       tx.update(ref, FirestoreGroupMapper.toUpdateFirestore(group));
       for (final id in changed) {
@@ -82,7 +85,8 @@ class FirestoreGroupRepository implements GroupRepository {
         } else {
           tx.set(
             _membership(group.id, id),
-            FirestoreGroupMemberMapper.toCreateFirestore(member),
+            FirestoreGroupMemberMapper.toCreateFirestore(member)
+              ..addAll(profiles[id]!),
           );
         }
       }
@@ -100,16 +104,25 @@ class FirestoreGroupRepository implements GroupRepository {
     });
   }
 
-  Future<void> _checkLimit(Transaction tx, Iterable<String> ids) async {
+  Future<Map<String, Map<String, dynamic>>> _loadProfiles(
+    Transaction tx,
+    Iterable<String> ids,
+  ) async {
+    final result = <String, Map<String, dynamic>>{};
     for (final id in ids) {
       final data = (await tx.get(_firestore.collection('members').doc(id)))
           .data();
+      result[id] = {
+        for (final key in ['displayName', 'birthday', 'gender'])
+          key: data?[key],
+      };
       if ((data?['groupCount'] as int? ?? 0) >= 10) {
         throw ValidationException(
           '${data?['displayName'] ?? id}さんが所属できるグループは10件までです。',
         );
       }
     }
+    return result;
   }
 
   DocumentReference<Map<String, dynamic>> _membership(

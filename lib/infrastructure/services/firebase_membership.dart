@@ -19,7 +19,7 @@ MembershipSync firebaseMembershipSync() => MembershipSync(
     final groups = await FirestoreGroupQueryService(
       firestore: firestore,
       options: const GetOptions(source: Source.server),
-    ).getGroupIdsByMemberId(member.id);
+    ).registeredGroupIds(member.id);
     return (member.id, groups);
   },
 );
