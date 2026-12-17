@@ -58,7 +58,7 @@ final class CalendarNotifierProvider
   }
 }
 
-String _$calendarNotifierHash() => r'84fc9bc0482f59d9e12f81151eceedb2d8fdd563';
+String _$calendarNotifierHash() => r'b11922f6d5f78f2cabeaeff5624a07e61624e024';
 
 final class CalendarNotifierFamily extends $Family
     with

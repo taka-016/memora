@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/services/token_group_ids.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/group/group_member_dto.dart';
 import 'package:memora/application/queries/group/group_query_service.dart';
@@ -10,9 +11,13 @@ import 'package:memora/infrastructure/mappers/group/firestore_group_member_mappe
 class FirestoreGroupQueryService implements GroupQueryService {
   final FirebaseFirestore _firestore;
 
-  FirestoreGroupQueryService({FirebaseFirestore? firestore, this._options})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirestoreGroupQueryService({
+    FirebaseFirestore? firestore,
+    this._options,
+    this.groupIds = tokenGroupIds,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
+  final Future<Set<String>> Function(String) groupIds;
   final GetOptions? _options;
 
   @override
@@ -28,11 +33,22 @@ class FirestoreGroupQueryService implements GroupQueryService {
 
   @override
   Future<Set<String>> getGroupIdsByMemberId(String memberId) async {
+    return registeredGroupIds(memberId, allowed: await groupIds(memberId));
+  }
+
+  Future<Set<String>> registeredGroupIds(
+    String memberId, {
+    Set<String>? allowed,
+  }) async {
+    if (allowed?.isEmpty == true) return {};
     final memberships = await _membershipsForMember(memberId);
     final groupIds = <String>{};
     for (final membership in memberships.docs) {
       final groupId = membership.data()['groupId'] as String;
-      if (await groupExists(groupId)) groupIds.add(groupId);
+      if ((allowed == null || allowed.contains(groupId)) &&
+          await groupExists(groupId)) {
+        groupIds.add(groupId);
+      }
     }
     return groupIds;
   }
@@ -126,17 +142,22 @@ class FirestoreGroupQueryService implements GroupQueryService {
     String memberId, {
     required bool managed,
   }) async {
-    final memberships = await _membershipsForMember(memberId);
+    final ids = await groupIds(memberId);
+    if (ids.isEmpty) return [];
+    final admins = <String>{};
+    if (managed) {
+      for (final link in (await _membershipsForMember(memberId)).docs) {
+        if (link.data()['isAdministrator'] == true) {
+          admins.add(link.data()['groupId'] as String);
+        }
+      }
+    }
     final groups = <GroupDto>[];
-    for (final membership in memberships.docs) {
-      final data = membership.data();
-      final id = data['groupId'] as String;
+    for (final id in ids) {
       final doc = await _firestore.collection('groups').doc(id).get(_options);
       if (!doc.exists) continue;
       final group = FirestoreGroupMapper.fromFirestore(doc);
-      if (!managed ||
-          group.ownerId == memberId ||
-          data['isAdministrator'] == true) {
+      if (!managed || group.ownerId == memberId || admins.contains(id)) {
         groups.add(group);
       }
     }
@@ -198,22 +219,9 @@ class FirestoreGroupQueryService implements GroupQueryService {
         .where('groupId', isEqualTo: groupId)
         .get(_options);
 
-    final List<GroupMemberDto> members = [];
-
-    for (final doc in groupMembersSnapshot.docs) {
-      final memberId = doc.data()['memberId'] as String;
-      final memberSnapshot = await _firestore
-          .collection('members')
-          .doc(memberId)
-          .get(_options);
-
-      if (memberSnapshot.exists) {
-        members.add(
-          FirestoreGroupMemberMapper.fromFirestore(doc, memberSnapshot),
-        );
-      }
-    }
-
+    final members = FirestoreGroupMemberMapper.visibleMembers(
+      groupMembersSnapshot,
+    );
     return _sortMembers(members, orderBy);
   }
 

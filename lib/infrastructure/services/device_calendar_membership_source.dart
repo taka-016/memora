@@ -1,10 +1,17 @@
+import 'package:memora/infrastructure/services/token_group_ids.dart';
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/infrastructure/database/offline_database.dart';
 
 class DeviceCalendarMembershipSource {
-  const DeviceCalendarMembershipSource({this.firestore, this.database});
+  const DeviceCalendarMembershipSource({
+    this.watchIds = watchTokenGroupIds,
+    this.firestore,
+    this.database,
+  });
+  final Stream<Set<String>> Function(String) watchIds;
   final FirebaseFirestore? firestore;
   final OfflineDatabase? database;
 
@@ -25,15 +32,12 @@ class DeviceCalendarMembershipSource {
           .map((_) {});
     }
     late StreamController<void> controller;
-    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? memberships;
+    StreamSubscription<Set<String>>? memberships;
     final subscriptions =
         <String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>{};
     var closed = false;
-    void update(QuerySnapshot<Map<String, dynamic>> snapshot) {
+    void update(Set<String> ids) {
       if (closed) return;
-      final ids = snapshot.docs
-          .map((doc) => doc.data()['groupId'] as String)
-          .toSet();
       for (final id in subscriptions.keys.toList()) {
         if (!ids.contains(id)) unawaited(subscriptions.remove(id)!.cancel());
       }
@@ -54,10 +58,7 @@ class DeviceCalendarMembershipSource {
 
     controller = StreamController<void>(
       onListen: () {
-        memberships = firestore!
-            .collection('group_members')
-            .where('memberId', isEqualTo: memberId)
-            .snapshots()
+        memberships = watchIds(memberId)
             .listen(update, onError: controller.addError);
       },
       onCancel: () async {

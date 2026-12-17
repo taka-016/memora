@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/services/token_group_ids.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:memora/application/services/membership_sync.dart';
@@ -10,11 +11,15 @@ class MembershipPending implements Exception {
 }
 
 final membershipSyncProvider = Provider<MembershipSync?>((ref) => null);
-final membershipChangesProvider = StreamProvider<String>(
+final currentGroupIdsProvider = Provider<Future<Set<String>> Function(String)?>(
+  (ref) => null,
+);
+final membershipChangesProvider = StreamProvider<Set<String>>(
   (ref) => const Stream.empty(),
 );
 
 final onlineMembershipOverrides = <Override>[
+  currentGroupIdsProvider.overrideWithValue(tokenGroupIds),
   membershipSyncProvider.overrideWith((ref) => firebaseMembershipSync()),
   membershipChangesProvider.overrideWith((ref) => membershipChanges()),
 ];

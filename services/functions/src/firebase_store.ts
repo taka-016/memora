@@ -1,6 +1,6 @@
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
-import { claimsFor, projectMemberships } from './membership';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { displayChanges, claimsFor, projectMemberships } from './membership';
 import type { reconcile } from './reconcile';
 
 export const store: Parameters<typeof reconcile>[0] = {
@@ -21,6 +21,7 @@ export const store: Parameters<typeof reconcile>[0] = {
       ? (await Promise.all(people.map(m => links.where('memberId', '==', m.id).get())))
         .flatMap(result => result.docs)
       : (await readAll(links)).docs;
+    if (!ids) await syncDisplay(docs, rows);
     const memberships = rows.map(doc => ({
       memberId: doc.get('memberId'), groupId: doc.get('groupId'),
     }));
@@ -59,5 +60,27 @@ async function readAll(collection: FirebaseFirestore.CollectionReference) {
     return await collection.get();
   } catch (cause) {
     throw new Error(`${collection.path}の全件取得に失敗しました。`, { cause });
+  }
+}
+
+export async function syncMemberDisplay(id: string) {
+  const db = getFirestore();
+  const [member, links] = await Promise.all([
+    db.collection('members').doc(id).get(),
+    db.collection('group_members').where('memberId', '==', id).get(),
+  ]);
+  await syncDisplay([member], links.docs);
+}
+
+async function syncDisplay(members: FirebaseFirestore.DocumentSnapshot[],
+  links: FirebaseFirestore.QueryDocumentSnapshot[]) {
+  const people = new Map(members.map(doc => [doc.id, doc.data()]));
+  for (const link of links) {
+    const changes = displayChanges(link.data(), people.get(link.get('memberId')));
+    if (!Object.keys(changes).length) continue;
+    for (const key in changes) {
+      if (changes[key] === undefined) changes[key] = FieldValue.delete();
+    }
+    await link.ref.update(changes, { lastUpdateTime: link.updateTime });
   }
 }

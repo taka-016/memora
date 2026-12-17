@@ -25,6 +25,7 @@ void main() {
       store.rows['group_members/g:$id'] = {
         'groupId': 'g',
         'memberId': id,
+        'displayName': id,
         'isAdministrator': id == 'b',
         'orderIndex': id.codeUnitAt(0),
       };
@@ -33,8 +34,12 @@ void main() {
     await FirestoreMemberRepository(firestore: store.firestore)
         .deleteMember('b', expectedVersion: 3);
     expect(store.rows['deleted_members/b'], deleted);
+    store.rows['group_members/g:b']!.remove('displayName');
     final hidden = Map.of(store.rows['group_members/g:b']!);
-    final query = FirestoreGroupQueryService(firestore: store.firestore);
+    final query = FirestoreGroupQueryService(
+      firestore: store.firestore,
+      groupIds: (id) async => {'g'},
+    );
     final repo = FirestoreGroupRepository(firestore: store.firestore);
     var group = (await query.getManagedGroupsWithMembersByOwnerId('a')).single;
     expect(group.members.map((m) => m.memberId), ['a', 'c']);
@@ -126,8 +131,10 @@ void main() {
         expect(store.rows[e.key], e.value, reason: e.key);
       }
       expect(
-        await FirestoreGroupQueryService(firestore: store.firestore)
-            .getGroupWithMembersById('id'),
+        await FirestoreGroupQueryService(
+          firestore: store.firestore,
+          groupIds: (id) async => {'g'},
+        ).getGroupWithMembersById('id'),
         isNull,
       );
     });

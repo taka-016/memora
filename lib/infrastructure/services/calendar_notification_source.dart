@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/services/token_group_ids.dart';
 import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/usecases/calendar/watch_calendar_events_usecase.dart';
@@ -22,7 +23,9 @@ class DeviceCalendarNotificationSource implements CalendarNotificationSource {
     this.database,
     this.firestore,
     this.watchEvents,
+    this.watchIds = watchTokenGroupIds,
   });
+  final Stream<Set<String>> Function(String) watchIds;
   final WatchCalendarEventsUsecase? watchEvents;
   Future<List<CalendarEventDto>> Function()? _watchedLoad;
   final AppClock clock;
@@ -206,17 +209,10 @@ class DeviceCalendarNotificationSource implements CalendarNotificationSource {
           return;
         }
         subscriptions.add(
-          firestore!
-              .collection('group_members')
-              .where('memberId', isEqualTo: member.id)
-              .snapshots()
-              .listen((snapshot) {
-                final ids = snapshot.docs
-                    .map((doc) => doc.data()['groupId'] as String)
-                    .toSet();
-                memberGroupIds = ids;
-                unawaited(updateGroups(ids));
-              }, onError: error),
+          watchIds(member.id).listen((ids) {
+            memberGroupIds = ids;
+            unawaited(updateGroups(ids));
+          }, onError: error),
         );
       } catch (e, s) {
         error(e, s);

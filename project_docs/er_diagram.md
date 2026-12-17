@@ -79,6 +79,9 @@ erDiagram
         string memo
     }
     group_members {
+        string displayName "Firestoreのみ"
+        timestamp birthday "Firestoreのみ"
+        string gender "Firestoreのみ"
         timestamp createdAt "作成日時、SQLiteはcreated_at"
         timestamp updatedAt "更新日時、SQLiteはupdated_at"
         string textColor "#RRGGBB、未指定時は自動判定"

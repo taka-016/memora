@@ -76,3 +76,12 @@ test('認証一覧の取得失敗は取得元と原因を残す', async () => {
     async *users() { throw new Error('接続失敗'); },
   }), { message: /Authentication/, cause: new Error('接続失敗') });
 });
+
+test('所属の表示項目だけを差分補正し、削除したメンバーの表示項目を消す', () => {
+  const { displayChanges } = require('../dist/membership');
+  const link = { memberId: 'a', color: 'red', displayName: '旧', gender: null };
+  const person = { displayName: '新', gender: null, birthday: 1, email: '非公開' };
+  assert.deepEqual(displayChanges(link, person), { displayName: '新', birthday: 1 });
+  assert.deepEqual(displayChanges({ ...link, ...person }, person), {});
+  assert.deepEqual(displayChanges(link), { displayName: undefined, gender: undefined });
+});

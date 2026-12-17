@@ -24,7 +24,6 @@ void main() {
     late MockCollectionReference<Map<String, dynamic>> mockGroupsCollection;
     late MockCollectionReference<Map<String, dynamic>>
     mockGroupMembersCollection;
-    late MockCollectionReference<Map<String, dynamic>> mockMembersCollection;
     late MockQuery<Map<String, dynamic>> mockQuery;
     late MockQuerySnapshot<Map<String, dynamic>> mockQuerySnapshot;
     late MockDocumentReference<Map<String, dynamic>> mockDocumentReference;
@@ -35,13 +34,15 @@ void main() {
       mockGroupsCollection = MockCollectionReference<Map<String, dynamic>>();
       mockGroupMembersCollection =
           MockCollectionReference<Map<String, dynamic>>();
-      mockMembersCollection = MockCollectionReference<Map<String, dynamic>>();
       mockQuery = MockQuery<Map<String, dynamic>>();
       mockQuerySnapshot = MockQuerySnapshot<Map<String, dynamic>>();
       mockDocumentReference = MockDocumentReference<Map<String, dynamic>>();
       mockDocumentSnapshot = MockDocumentSnapshot<Map<String, dynamic>>();
 
-      service = FirestoreGroupQueryService(firestore: mockFirestore);
+      service = FirestoreGroupQueryService(
+        firestore: mockFirestore,
+        groupIds: (id) async => {'owned', 'admin', 'deleted'},
+      );
     });
 
     test('所属から表示グループを取得し所有者・管理者のグループを抽出する', () async {
@@ -77,18 +78,14 @@ void main() {
       }
       when(mockQuerySnapshot.docs).thenReturn(links);
       final groups = await service.getGroupsWithMembersByMemberId('self');
-      expect(groups.map((group) => group.id), ['owned', 'admin', 'normal']);
+      expect(groups.map((group) => group.id), ['owned', 'admin']);
       final managed = await service.getManagedGroupsWithMembersByOwnerId(
         'self',
       );
       expect(managed.map((group) => group.id), ['owned', 'admin']);
       clearInteractions(mockGroupMembersCollection);
       clearInteractions(mockFirestore);
-      expect(await service.getGroupIdsByMemberId('self'), {
-        'owned',
-        'admin',
-        'normal',
-      });
+      expect(await service.getGroupIdsByMemberId('self'), {'owned', 'admin'});
       verify(mockGroupMembersCollection.where('memberId', isEqualTo: 'self'))
           .called(1);
       verifyNoMoreInteractions(mockGroupMembersCollection);
@@ -122,23 +119,11 @@ void main() {
       when(mockGroupMemberQuery.get())
           .thenAnswer((_) async => mockGroupMemberSnapshot);
       when(mockGroupMemberSnapshot.docs).thenReturn([mockGroupMemberDoc]);
-      when(mockGroupMemberDoc.data())
-          .thenReturn({'memberId': 'member1', 'groupId': 'group1'});
-
-      // メンバー詳細の取得
-      final mockMemberDocRef = MockDocumentReference<Map<String, dynamic>>();
-      final mockMemberDetailSnapshot =
-          MockDocumentSnapshot<Map<String, dynamic>>();
-
-      when(mockFirestore.collection('members'))
-          .thenReturn(mockMembersCollection);
-      when(mockMembersCollection.doc('member1')).thenReturn(mockMemberDocRef);
-      when(mockMemberDocRef.get())
-          .thenAnswer((_) async => mockMemberDetailSnapshot);
-      when(mockMemberDetailSnapshot.exists).thenReturn(true);
-      when(mockMemberDetailSnapshot.id).thenReturn('member1');
-      when(mockMemberDetailSnapshot.data())
-          .thenReturn({'displayName': 'テストメンバー'});
+      when(mockGroupMemberDoc.data()).thenReturn({
+        'displayName': 'テストメンバー',
+        'memberId': 'member1',
+        'groupId': 'group1',
+      });
 
       final result = await service.getGroupWithMembersById(groupId);
 
@@ -148,6 +133,7 @@ void main() {
       expect(result.memo, 'テストメモ');
       expect(result.members, hasLength(1));
       expect(result.members[0].displayName, 'テストメンバー');
+      verifyNever(mockFirestore.collection('members'));
     });
 
     test('グループが存在しない場合、nullを返す', () async {
@@ -207,37 +193,17 @@ void main() {
       when(mockGroupMemberSnapshot.docs)
           .thenReturn([mockGroupMemberDoc1, mockGroupMemberDoc2]);
       when(mockGroupMemberDoc1.data()).thenReturn({
+        'displayName': 'Bメンバー',
         'memberId': 'member1',
         'groupId': groupId,
         'orderIndex': 1,
       });
       when(mockGroupMemberDoc2.data()).thenReturn({
+        'displayName': 'Aメンバー',
         'memberId': 'member2',
         'groupId': groupId,
         'orderIndex': 0,
       });
-
-      // メンバー詳細の取得
-      when(mockFirestore.collection('members'))
-          .thenReturn(mockMembersCollection);
-
-      final mockMemberDocRef1 = MockDocumentReference<Map<String, dynamic>>();
-      final mockMemberSnapshot1 = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(mockMembersCollection.doc('member1')).thenReturn(mockMemberDocRef1);
-      when(mockMemberDocRef1.get())
-          .thenAnswer((_) async => mockMemberSnapshot1);
-      when(mockMemberSnapshot1.exists).thenReturn(true);
-      when(mockMemberSnapshot1.id).thenReturn('member1');
-      when(mockMemberSnapshot1.data()).thenReturn({'displayName': 'Bメンバー'});
-
-      final mockMemberDocRef2 = MockDocumentReference<Map<String, dynamic>>();
-      final mockMemberSnapshot2 = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(mockMembersCollection.doc('member2')).thenReturn(mockMemberDocRef2);
-      when(mockMemberDocRef2.get())
-          .thenAnswer((_) async => mockMemberSnapshot2);
-      when(mockMemberSnapshot2.exists).thenReturn(true);
-      when(mockMemberSnapshot2.id).thenReturn('member2');
-      when(mockMemberSnapshot2.data()).thenReturn({'displayName': 'Aメンバー'});
 
       final result = await service.getGroupWithMembersById(
         groupId,
@@ -279,36 +245,17 @@ void main() {
       when(mockGroupMemberSnapshot.docs)
           .thenReturn([mockGroupMemberDoc1, mockGroupMemberDoc2]);
       when(mockGroupMemberDoc1.data()).thenReturn({
+        'displayName': 'Aメンバー',
         'memberId': 'member1',
         'groupId': groupId,
         'orderIndex': 1,
       });
       when(mockGroupMemberDoc2.data()).thenReturn({
+        'displayName': 'Bメンバー',
         'memberId': 'member2',
         'groupId': groupId,
         'orderIndex': 0,
       });
-
-      when(mockFirestore.collection('members'))
-          .thenReturn(mockMembersCollection);
-
-      final mockMemberDocRef1 = MockDocumentReference<Map<String, dynamic>>();
-      final mockMemberSnapshot1 = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(mockMembersCollection.doc('member1')).thenReturn(mockMemberDocRef1);
-      when(mockMemberDocRef1.get())
-          .thenAnswer((_) async => mockMemberSnapshot1);
-      when(mockMemberSnapshot1.exists).thenReturn(true);
-      when(mockMemberSnapshot1.id).thenReturn('member1');
-      when(mockMemberSnapshot1.data()).thenReturn({'displayName': 'Aメンバー'});
-
-      final mockMemberDocRef2 = MockDocumentReference<Map<String, dynamic>>();
-      final mockMemberSnapshot2 = MockDocumentSnapshot<Map<String, dynamic>>();
-      when(mockMembersCollection.doc('member2')).thenReturn(mockMemberDocRef2);
-      when(mockMemberDocRef2.get())
-          .thenAnswer((_) async => mockMemberSnapshot2);
-      when(mockMemberSnapshot2.exists).thenReturn(true);
-      when(mockMemberSnapshot2.id).thenReturn('member2');
-      when(mockMemberSnapshot2.data()).thenReturn({'displayName': 'Bメンバー'});
 
       final result = await service.getGroupWithMembersById(
         groupId,

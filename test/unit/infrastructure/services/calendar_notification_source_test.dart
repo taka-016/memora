@@ -63,7 +63,7 @@ void main() {
     final fixture = _NotificationFixture(ids: ['g', 'other']);
     addTearDown(fixture.dispose);
     await fixture.start();
-    verify(fixture.firestore.collection('group_members')).called(1);
+    verifyNever(fixture.firestore.collection('group_members'));
     verifyZeroInteractions(fixture.groups);
     CalendarEventDto event(String groupId) => CalendarEventDto(
       id: groupId,
@@ -242,18 +242,13 @@ void main() {
     );
     final firestore = fs.MockFirebaseFirestore();
     final collection = fs.MockCollectionReference();
-    final query = fs.MockQuery();
     final group = fs.MockDocumentReference();
     final groupDoc = fs.MockDocumentSnapshot();
     when(groupDoc.exists).thenReturn(true);
-    final membership =
-        StreamController<QuerySnapshot<Map<String, dynamic>>>.broadcast();
+    final membership = StreamController<Set<String>>.broadcast();
     final snapshots =
         StreamController<QuerySnapshot<Map<String, dynamic>>>.broadcast();
     when(firestore.collection(any)).thenReturn(collection);
-    when(collection.where('memberId', isEqualTo: 'm')).thenReturn(query);
-    when(collection.where('ownerId', isEqualTo: 'm')).thenReturn(query);
-    when(query.snapshots()).thenAnswer((_) => membership.stream);
     when(collection.doc('g')).thenReturn(group);
     when(group.snapshots(includeMetadataChanges: true))
         .thenAnswer((_) => Stream.value(groupDoc));
@@ -287,6 +282,7 @@ void main() {
     }
     when(eventQuery.snapshots()).thenAnswer((_) => snapshots.stream);
     final source = DeviceCalendarNotificationSource(
+      watchIds: (_) => membership.stream,
       currentMember: currentMember,
       groups: groups,
       events: events,
@@ -295,7 +291,7 @@ void main() {
     );
     final sub = source.changes().listen((_) {}, onError: (Object _) {});
     await Future<void>(() {});
-    membership.add(_memberships(['g']));
+    membership.add({'g'});
     await Future<void>(() {});
     final empty = fs.MockQuerySnapshot();
     when(empty.docs).thenReturn([]);
@@ -350,8 +346,6 @@ class _NotificationFixture {
       ],
     );
     when(firestore.collection(any)).thenReturn(collection);
-    when(collection.where('memberId', isEqualTo: 'm')).thenReturn(query);
-    when(query.snapshots()).thenAnswer((_) => membership.stream);
 
     when(collection.doc(any)).thenAnswer((invocation) {
       final id = invocation.positionalArguments.single as String;
@@ -376,6 +370,7 @@ class _NotificationFixture {
         });
     when(clock.now()).thenAnswer((_) => now);
     source = DeviceCalendarNotificationSource(
+      watchIds: (_) => membership.stream,
       currentMember: current,
       groups: groups,
       events: events,
@@ -390,9 +385,7 @@ class _NotificationFixture {
   final watcher = MockWatchCalendarEventsUsecase();
   final firestore = fs.MockFirebaseFirestore();
   final collection = fs.MockCollectionReference();
-  final query = fs.MockQuery();
-  final membership =
-      StreamController<QuerySnapshot<Map<String, dynamic>>>.broadcast();
+  final membership = StreamController<Set<String>>.broadcast();
   final groupStreams =
       <String, StreamController<DocumentSnapshot<Map<String, dynamic>>>>{};
   final eventStreams = <String, StreamController<List<CalendarEventDto>>>{};
@@ -409,7 +402,7 @@ class _NotificationFixture {
     groupStreams[id]!.add(doc);
   }
 
-  void publishMembership() => membership.add(_memberships(ids));
+  void publishMembership() => membership.add(ids.toSet());
 
   Future<void> start() async {
     subscription = source.changes().listen((_) {}, onError: (Object _) {});
@@ -437,19 +430,6 @@ class _NotificationFixture {
       await stream.close();
     }
   }
-}
-
-QuerySnapshot<Map<String, dynamic>> _memberships(List<String> ids) {
-  final snapshot = fs.MockQuerySnapshot();
-  final docs = [for (final id in ids) _membership(id)];
-  when(snapshot.docs).thenReturn(docs);
-  return snapshot;
-}
-
-QueryDocumentSnapshot<Map<String, dynamic>> _membership(String groupId) {
-  final doc = fs.MockQueryDocumentSnapshot();
-  when(doc.data()).thenReturn({'groupId': groupId});
-  return doc;
 }
 
 class _Metadata extends Fake implements SnapshotMetadata {

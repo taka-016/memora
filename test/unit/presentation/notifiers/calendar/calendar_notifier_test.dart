@@ -1,3 +1,4 @@
+import 'package:memora/composition_root/providers/membership_providers.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 
 import '../../../../helpers/calendar_group_test_support.dart';
@@ -42,6 +43,13 @@ import 'calendar_notifier_test.mocks.dart';
   ReorderCalendarLabelsUsecase,
 ])
 void main() {
+  late StreamController<Set<String>> changes;
+  setUp(() {
+    changes = StreamController<Set<String>>();
+    addTearDown(() {
+      unawaited(changes.close());
+    });
+  });
   late ProviderContainer container;
   late MockChangeCalendarRecurrenceUsecase change;
   late MockGetCalendarEventsUsecase events;
@@ -89,6 +97,7 @@ void main() {
     when(labels.execute(any)).thenAnswer((_) async => [label]);
     container = ProviderContainer(
       overrides: [
+        membershipChangesProvider.overrideWith((ref) => changes.stream),
         refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(
           ({force = true}) => refreshWidget(),
         ),
@@ -115,6 +124,14 @@ void main() {
     );
     container.listen(provider, (_, _) {});
     addTearDown(container.dispose);
+  });
+  test('所属解除時は予定を消して解除済みグループを再取得しない', () async {
+    await container.read(provider.notifier).load();
+    expect(container.read(provider).events, isNotEmpty);
+    changes.add({'g2'});
+    await pumpEventQueue();
+    expect(container.read(provider).events, isEmpty);
+    verify(events.execute(any, period: anyNamed('period'))).called(1);
   });
   test('再構築後の月移動で取得前の内部キャッシュを再表示しない', () async {
     final old = event.copyWith(
