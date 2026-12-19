@@ -194,6 +194,7 @@ service cloud.firestore {
     }
 
     match /{collection}/{document} {
+      allow get: if scopedCollection(collection) && isVerifiedUser() && resource == null;
       allow read: if scopedCollection(collection) && isVerifiedUser() && belongs(resource.data.groupId);
       allow create: if scopedCollection(collection) && isVerifiedUser() && belongs(request.resource.data.groupId)
                        && isInitialVersion() && validVersionedData(collection);
@@ -248,6 +249,7 @@ service cloud.firestore {
     }
 
     match /{collection}/{document} {
+      allow get: if childCollection(collection) && isVerifiedUser() && resource == null;
       allow read, delete: if childCollection(collection) && isVerifiedUser() && belongs(resource.data.groupId);
       allow create: if childCollection(collection) && isVerifiedUser() && belongs(request.resource.data.groupId)
                        && (collection != 'calendar_event_overrides' || request.resource.data.isCancelled == true);
