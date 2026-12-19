@@ -38,6 +38,7 @@ void main() {
       when(query.get()).thenAnswer((_) async => snapshot);
       when(snapshot.docs).thenReturn([doc]);
       when(doc.id).thenReturn('c1');
+      when(doc.data()).thenReturn({'groupId': 'g'});
       service = FirestoreDvcPointUsageQueryService(firestore: mockFirestore);
     });
 
