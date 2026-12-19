@@ -1,10 +1,11 @@
+import { isDeepStrictEqual } from 'node:util';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { displayChanges, claimsFor, projectMemberships } from './membership';
-import type { reconcile } from './reconcile';
+import type { reconcile, Stats } from './reconcile';
 
 export const store: Parameters<typeof reconcile>[0] = {
-  async read(ids, accounts = []) {
+  async read(ids, accounts = [], display) {
     const db = getFirestore();
     const members = db.collection('members');
     const groups = db.collection('groups');
@@ -21,7 +22,7 @@ export const store: Parameters<typeof reconcile>[0] = {
       ? (await Promise.all(people.map(m => links.where('memberId', '==', m.id).get())))
         .flatMap(result => result.docs)
       : (await readAll(links)).docs;
-    if (!ids) await syncDisplay(docs, rows);
+    if (!ids) await syncDisplay(docs, rows, display);
     const memberships = rows.map(doc => ({
       memberId: doc.get('memberId'), groupId: doc.get('groupId'),
     }));
@@ -48,9 +49,13 @@ export const store: Parameters<typeof reconcile>[0] = {
     const auth = getAuth();
     try {
       const user = await auth.getUser(uid);
-      await auth.setCustomUserClaims(uid, claimsFor(user.customClaims, membership));
+      const claims = claimsFor(user.customClaims, membership);
+      if (isDeepStrictEqual(user.customClaims, claims)) return false;
+      await auth.setCustomUserClaims(uid, claims);
+      return true;
     } catch (error) {
       if ((error as { code?: string }).code !== 'auth/user-not-found') throw error;
+      return false;
     }
   },
 };
@@ -73,14 +78,21 @@ export async function syncMemberDisplay(id: string) {
 }
 
 async function syncDisplay(members: FirebaseFirestore.DocumentSnapshot[],
-  links: FirebaseFirestore.QueryDocumentSnapshot[]) {
+  links: FirebaseFirestore.QueryDocumentSnapshot[], stats?: Stats) {
   const people = new Map(members.map(doc => [doc.id, doc.data()]));
   for (const link of links) {
+    if (stats) stats.checked++;
     const changes = displayChanges(link.data(), people.get(link.get('memberId')));
     if (!Object.keys(changes).length) continue;
     for (const key in changes) {
       if (changes[key] === undefined) changes[key] = FieldValue.delete();
     }
-    await link.ref.update(changes, { lastUpdateTime: link.updateTime });
+    try {
+      await link.ref.update(changes, { lastUpdateTime: link.updateTime });
+      if (stats) stats.updated++;
+    } catch (error) {
+      if (stats) stats.failed++;
+      throw error;
+    }
   }
 }

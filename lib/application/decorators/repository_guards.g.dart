@@ -413,11 +413,11 @@ class GuardedMemberInvitationRepository implements MemberInvitationRepository {
   final Future<void> Function() _ensureAvailable;
   @override
   Future<void> acceptInvitation(
-    Member member,
-    List<MemberInvitation> invitations,
+    String accountId,
+    MemberInvitation invitation,
   ) async {
     await _ensureAvailable();
-    return await _delegate.acceptInvitation(member, invitations);
+    return await _delegate.acceptInvitation(accountId, invitation);
   }
 
   @override

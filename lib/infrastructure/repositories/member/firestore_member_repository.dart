@@ -22,7 +22,7 @@ class FirestoreMemberRepository implements MemberRepository {
     if (accountId != null) {
       batch.set(
         _firestore.collection('member_account_registrations').doc(accountId),
-        FirestoreWriteMetadata.forCreate(),
+        {'memberId': ref.id, ...FirestoreWriteMetadata.forCreate()},
       );
     }
     await batch.commit();
