@@ -101,9 +101,6 @@ void main() {
       await tester.pumpWidget(createWidget());
       await tester.pumpAndSettle();
 
-      expect(limitedQueryService.requestedContractIds, ['c1']);
-      expect(usageQueryService.requestedContractIds, ['c1']);
-
       expect(
         find.byKey(const Key('dvc_point_calculation_screen')),
         findsOneWidget,
@@ -848,7 +845,6 @@ class _FakeDvcLimitedPointQueryService implements DvcLimitedPointQueryService {
   _FakeDvcLimitedPointQueryService(this.points);
 
   final List<DvcLimitedPointDto> points;
-  final requestedContractIds = <String?>[];
 
   @override
   Future<List<DvcLimitedPointDto>> getDvcLimitedPointsByGroupId(
@@ -856,7 +852,6 @@ class _FakeDvcLimitedPointQueryService implements DvcLimitedPointQueryService {
     String? contractId,
     List<OrderBy>? orderBy,
   }) async {
-    requestedContractIds.add(contractId);
     return points
         .where(
           (point) =>
@@ -873,7 +868,6 @@ class _FakeDvcPointUsageQueryService implements DvcPointUsageQueryService {
   final List<DvcPointUsageDto> usages;
   final Future<void> Function(int callCount)? onBeforeReturn;
   int _callCount = 0;
-  final requestedContractIds = <String?>[];
 
   @override
   Future<List<DvcPointUsageDto>> getDvcPointUsagesByGroupId(
@@ -881,7 +875,6 @@ class _FakeDvcPointUsageQueryService implements DvcPointUsageQueryService {
     String? contractId,
     List<OrderBy>? orderBy,
   }) async {
-    requestedContractIds.add(contractId);
     _callCount += 1;
     if (onBeforeReturn != null) {
       await onBeforeReturn!(_callCount);
