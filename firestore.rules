@@ -207,6 +207,7 @@ service cloud.firestore {
     }
 
     match /shopping_list_items/{document} {
+      allow get: if isVerifiedUser() && resource == null;
       function validItem(data) {
         return data.keys().hasOnly(['id', 'groupId', 'name', 'quantity', 'isListed', 'purchasedAt', 'version', 'createdAt', 'updatedAt'])
                && data.id is string && data.id.size() > 0
