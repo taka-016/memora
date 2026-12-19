@@ -83,6 +83,10 @@ service cloud.firestore {
              && !existsAfter(path);
     }
 
+    function archived(path) {
+      return !exists(path) && existsAfter(path);
+    }
+
     match /members/{memberId} {
       function linked() {
         return resource.data.accountId == request.auth.uid;
@@ -105,6 +109,7 @@ service cloud.firestore {
                            && currentMember() && (linked() || resource.data.ownerId == self())));
       allow delete: if isVerifiedUser() && isStoredVersion() && currentMember()
                        && (resource.data.ownerId == self() || (resource.data.ownerId == null && linked()))
+                       && archived(/databases/$(database)/documents/deleted_members/$(memberId))
                        && (resource.data.accountId == null || !existsAfter(registration(resource.data.accountId)));
     }
 
@@ -163,7 +168,8 @@ service cloud.firestore {
                        && owns(request.resource.data) && existsAfter(membership(groupId, self()));
       allow update: if isVerifiedUser() && isNextVersion() && validColor(request.resource.data)
                        && request.resource.data.ownerId == resource.data.ownerId && manages(groupId);
-      allow delete: if isVerifiedUser() && isStoredVersion() && manages(groupId);
+      allow delete: if isVerifiedUser() && isStoredVersion() && manages(groupId)
+                       && archived(/databases/$(database)/documents/deleted_groups/$(groupId));
     }
 
     match /group_members/{document} {
