@@ -24,6 +24,7 @@ Memoraは、家族の日々の予定調整や買い物から、旅行の計画�
 - [ユーザーストーリー](./project_docs/user_stories.md) — 利用シナリオ・受け入れ条件
 - [ユースケース図](./project_docs/usecase_diagram.md) — 利用目的・モード別の機能
 - [ER図](./project_docs/er_diagram.md) — データモデル
+- [Firestoreルール](./project_docs/firestore_rules.md) — オンライン版で許可する操作と保存条件
 - [ADR](./project_docs/adr/) — アーキテクチャ上の判断
 - [TODO一覧](./project_docs/todo.md) — 未完了の作業
 - [Memora MCPの初回セットアップ](./services/mcp/README.md#cloud-runの初回セットアップ) — Google OAuth・Firebaseの設定と複数のAIからの接続手順
@@ -127,14 +128,9 @@ Googleログインには、Firebaseの各Androidアプリへの署名証明書�
 
 MCPの設定は不要。権限の反映待ちで失敗した場合は、反映後に同じコマンドを再実行する。
 
-#### 既存のオンライン環境への所属制限の適用
+#### オンライン版の所属制限
 
-1. Cloud Functionsを配備し、Cloud Schedulerから日次補正の `reconcileMemberships` を手動で起動する。
-2. 実行ログで所属グループ数（`groupCount`）、所属メンバーの表示情報（`display`）、カスタムクレーム（`claims`）の照合・更新・失敗件数を確認する。実行失敗、クレーム容量超過、未反映の対象があれば適用を保留し、原因を解消して再実行する。
-3. 全利用者を対応版へ移行し、補正前のIDトークンの有効期間（最大約1時間）が経過するまで待つ。対応版の登録文書は旧ルールでは保存できないため、切り替え中は本人登録・招待受理・メンバー削除を停止する。
-4. [登録文書のメンバーIDを補完](./services/functions/migration/README.md)し、未補完が0件であることを確認する。切り替え中に所属の変更があった場合は再補正し、変更前のトークンの有効期間が経過してからFirestoreルールを配備する。
-
-適用後も、所属を解除してから発行済みのIDトークンが失効するまで、最大約1時間は記録にアクセスできる。
+所属変更後は、発行済みのIDトークンが失効するまで最大約1時間、変更前の権限で記録にアクセスできる。
 
 ### アプリモード・配布
 

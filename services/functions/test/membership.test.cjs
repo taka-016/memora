@@ -104,13 +104,3 @@ test('日次補正は変更なしと容量超過を区別し、対象別に件�
     claims:{checked:3,updated:1,failed:1},
   });
 });
-
-test('移行は一意な本人だけ補完し、補完済みは再更新しない', () => {
-  const { plan } = require('../migration/registrations.cjs');
-  const members = [{id:'m',accountId:'u'}, {id:'n',accountId:null}];
-  assert.deepEqual(plan(members,[{id:'u'}]),[['u','m']]);
-  assert.deepEqual(plan(members,[{id:'u',memberId:'m'}]),[]);
-  assert.throws(()=>plan(members,[{id:'u',memberId:'n'}]));
-  assert.throws(()=>plan([...members,{id:'x',accountId:'u'}],[{id:'u'}]));
-  assert.throws(()=>plan(members,[{id:'unknown'}]));
-});
