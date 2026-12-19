@@ -8,7 +8,10 @@ void main() {
     final sync = MembershipSync(
       refresh: () async {
         refreshed = true;
-        return {'memberId': 'm', 'groupIds': ['g']};
+        return {
+          'memberId': 'm',
+          'groupIds': ['g'],
+        };
       },
       registration: () async {
         confirmed = refreshed;

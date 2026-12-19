@@ -98,3 +98,21 @@ await expectCommit(joined,[calendar(group,1)],200,'予定作成');
 await expectCommit(joined,[calendar('outside',2)],403,'未所属へ移動不可');
 await expectCommit(token(uid,true,{groupIds:['outside']}),[calendar('outside',2)],403,'未所属から移動不可');
 await expectCommit(token(uid,true,{groupIds:[group,'outside']}),[calendar('outside',2)],200,'所属間で移動');
+
+assert.equal(await get('member_events/new-event',joined),404,'メンバー別イベントの新規作成前に未登録を確認できる');
+assert.equal(await get('calendar_event_overrides/new-override',joined),404,'予定の個別回の未登録を確認できる');
+
+async function query(collectionId,fieldPath,stringValue,bearer) {
+  const response = await fetch(root+':runQuery',{
+    method:'POST', headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
+    body:JSON.stringify({structuredQuery:{
+      from:[{collectionId}],where:{fieldFilter:{field:{fieldPath},op:'EQUAL',value:{stringValue}}},
+    }}),
+  });
+  assert.equal(response.status,200,await response.text());
+}
+await query('members','accountId','access-uid',token('access-uid'));
+await query('members','ownerId',f.member,f.uid);
+await query('group_members','memberId',f.member,token('access-uid'));
+await query('group_members','groupId',f.group,f.uid);
+await query('trip_entries','groupId',group,joined);
