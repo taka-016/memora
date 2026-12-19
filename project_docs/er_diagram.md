@@ -101,6 +101,7 @@ erDiagram
         string memo "NOT NULL"
     }
     member_account_registrations {
+        string memberId FK "本人のメンバーID"
         string accountId PK, FK "オンライン専用、Firestore文書ID"
         string invitationCode "任意、招待受理時に入力したコード"
         timestamp createdAt "作成日時"
@@ -273,6 +274,7 @@ erDiagram
     calendar_labels ||--o{ calendar_events : "id → labelId"
     calendar_events ||--o{ calendar_event_overrides : "id → eventId"
     externally_managed_accounts ||--o| member_account_registrations : "id → accountId"
+    members ||--o| member_account_registrations : "id → memberId"
     externally_managed_accounts ||--|| members : "id → accountId"
 ```
 
