@@ -1,6 +1,6 @@
-import {expectCommit, remove, write} from './firestore_rules_fixture.mjs';
+import {expectCommit, remove, write, fixture} from './firestore_rules_fixture.mjs';
 
-const uid = 'verified-user-aggregate';
+const {uid, group, invitee} = await fixture('aggregate',['any-group']);
 const cases = [
   ['locations', 'tripId'],
   ['tasks', 'tripId'],
@@ -23,16 +23,16 @@ for (const [collection, parentKey] of cases) {
 }
 
 await expectCommit(uid, [write('group_members/invalid-id', {
-  groupId: 'group',
-  memberId: 'member',
+  groupId: group,
+  memberId: invitee,
 })], 403, '所属を示す文書はグループIDとメンバーIDを文書IDに使う');
-await expectCommit(uid, [write('group_members/group:member', {
-  groupId: 'group',
-  memberId: 'member',
+await expectCommit(uid, [write(`group_members/${group}:${invitee}`, {
+  groupId: group,
+  memberId: invitee,
   color: '#123456',
 })], 200, '正しい文書IDと色の所属を保存できる');
-await expectCommit(uid, [write('group_members/group:member', {
-  groupId: 'group',
-  memberId: 'member',
+await expectCommit(uid, [write(`group_members/${group}:${invitee}`, {
+  groupId: group,
+  memberId: invitee,
   color: 'invalid',
 })], 403, '所属の色形式を検証する');

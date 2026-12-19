@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import {fixture,write,remove,expectCommit,commit,archivedDelete,raw,token} from './firestore_rules_fixture.mjs';
+import {fixture,write,remove,expectCommit,commit,archivedDelete,raw,token,stamped} from './firestore_rules_fixture.mjs';
 const f=await fixture('versions',['version-groups']);
 const invalidStored=[undefined,null,'1',raw({doubleValue:1}),0,-1];
 for(const collection of ['members','member_invitations','group_events','member_events','trip_entries','groups','calendar_events','dvc_point_contracts','calendar_labels']) {
   const id=`version-${collection}`, path=`${collection}/${id}`;
-  const base={version:1,groupId:f.group,name:'編集前',...(collection==='members'?{accountId:null,ownerId:f.member}:{}),...(collection==='groups'?{ownerId:f.member}:{}),...(collection==='member_invitations'?{inviterId:f.member,inviteeId:f.invitee,invitationCode:id}:{}),...(collection==='calendar_events'?{labelType:'group',memberId:null,labelId:null}:{}),...(collection==='calendar_labels'?{eventCount:0}: {})};
+  const base={version:1,groupId:f.group,name:'編集前',...(collection==='members'?{groupCount:0,accountId:null,ownerId:f.member}:{}),...(collection==='groups'?{ownerId:f.member}:{}),...(collection==='member_invitations'?{inviterId:f.member,inviteeId:f.invitee,invitationCode:id}:{}),...(collection==='calendar_events'?{labelType:'group',memberId:null,labelId:null}:{}),...(collection==='calendar_labels'?{eventCount:0}: {})};
   await expectCommit('owner',[remove(path),remove(`deleted_${collection}/${id}`)],200,'初期化');
-  await expectCommit(f.uid,[write(path,base)],200,`${collection}の初期作成`);
+  await expectCommit(f.uid,[stamped(path,base), ...(collection==='groups'?[write(`group_members/${id}:${f.member}`,{groupId:id,memberId:f.member})]:[])],200,`${collection}の初期作成`);
   const next={...base,version:2,name:'編集後'};
   if(collection==='member_invitations') {
     await expectCommit(f.uid,[write(path,next)],403,'招待の同コード更新は拒否し再発行で置換する');

@@ -1,4 +1,4 @@
-import {expectCommit, raw, remove, write} from './firestore_rules_fixture.mjs';
+import {expectCommit, raw, token, write} from './firestore_rules_fixture.mjs';
 
 function withMetadata(path, data, create = true) {
   return {
@@ -10,13 +10,9 @@ function withMetadata(path, data, create = true) {
   };
 }
 
-const uid = 'metadata-user';
-const registration = `member_account_registrations/${uid}`;
-await expectCommit(uid, [write(registration, {})], 200, '配布済みアプリの空の登録記録も作成できる');
-await expectCommit(uid, [remove(registration)], 200, '登録記録を片付ける');
-await expectCommit(uid, [withMetadata(registration, {})], 200, '共通日時付きの登録記録を作成できる');
-await expectCommit(uid, [withMetadata(registration, {})], 403, '日時が付いていても登録の重複を拒否する');
-await expectCommit('another-user', [withMetadata(registration, {})], 403, '別アカウントからの登録を拒否する');
+const uid = token('metadata-user', true, {groupIds:['group']});
+const registration = 'member_account_registrations/metadata-user';
+await expectCommit(uid, [withMetadata(registration, {})], 403, '登録文書だけの作成を拒否する');
 
 const item = 'shopping_list_items/metadata-item';
 const data = {id: 'item', groupId: 'group', name: '牛乳', quantity: '', isListed: true, purchasedAt: null, version: 1};
