@@ -42,34 +42,21 @@ class FirestoreMemberInvitationRepository
   }
 
   @override
-  Future<void> saveMemberInvitation(MemberInvitation memberInvitation) async {
-    final ref = _firestore
-        .collection('member_invitations')
-        .doc(memberInvitation.invitationCode);
+  Future<void> saveMemberInvitation(
+    MemberInvitation memberInvitation,
+    List<MemberInvitation> previous,
+  ) async {
+    final invitations = _firestore.collection('member_invitations');
+    final replacement = invitations.doc(memberInvitation.invitationCode);
     await _firestore.runTransaction<void>((tx) async {
-      FirestoreVersionCheck.requireAbsent((await tx.get(ref)).data());
-      tx.set(
-        ref,
-        FirestoreMemberInvitationMapper.toCreateFirestore(memberInvitation),
-      );
-    });
-  }
-
-  @override
-  Future<void> updateMemberInvitation(MemberInvitation memberInvitation) async {
-    final old = _firestore
-        .collection('member_invitations')
-        .doc(memberInvitation.id);
-    final replacement = _firestore
-        .collection('member_invitations')
-        .doc(memberInvitation.invitationCode);
-    await _firestore.runTransaction<void>((tx) async {
-      FirestoreVersionCheck.requireMatch(
-        (await tx.get(old)).data(),
-        memberInvitation.version,
-      );
+      for (final old in previous) {
+        final doc = await tx.get(invitations.doc(old.id));
+        FirestoreVersionCheck.requireMatch(doc.data(), old.version);
+      }
       FirestoreVersionCheck.requireAbsent((await tx.get(replacement)).data());
-      tx.delete(old);
+      for (final old in previous) {
+        tx.delete(invitations.doc(old.id));
+      }
       tx.set(
         replacement,
         FirestoreMemberInvitationMapper.toCreateFirestore(memberInvitation),

@@ -94,6 +94,7 @@ service cloud.firestore {
       }
       allow read: if isVerifiedUser() && (linked() || owns(resource.data));
       allow create: if isVerifiedUser() && isInitialVersion() && request.resource.data.groupCount == 0
+                       && !exists(/databases/$(database)/documents/deleted_members/$(memberId))
                        && ((request.resource.data.accountId == request.auth.uid
                             && request.resource.data.ownerId == null && registering(memberId)
                             && !('invitationCode' in getAfter(registration(request.auth.uid)).data))
@@ -158,6 +159,7 @@ service cloud.firestore {
                     || (currentMember() && exists(membership(groupId, self()))));
       allow list: if isVerifiedUser() && belongs(groupId);
       allow create: if isVerifiedUser() && isInitialVersion() && validColor(request.resource.data)
+                       && !exists(/databases/$(database)/documents/deleted_groups/$(groupId))
                        && owns(request.resource.data) && existsAfter(membership(groupId, self()));
       allow update: if isVerifiedUser() && isNextVersion() && validColor(request.resource.data)
                        && request.resource.data.ownerId == resource.data.ownerId && manages(groupId);
