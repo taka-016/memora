@@ -74,7 +74,11 @@ for (const field of ['displayName','birthday','gender']) {
 await expectCommit(admin,[write('groups/'+f.group,{ownerId:f.member,version:2})],200,'管理者の編集');
 await expectCommit(admin,[remove(path)],200,'管理者が除外');
 await expectCommit(f.uid,[write(member,{...data,accountId:uid,version:3,groupCount:1})],403,'所属数変更不可');
-await expectCommit(f.uid,[remove(member),remove(registration)],200,'所有者による同時削除');
+await expectCommit(f.uid,[remove(member),remove(registration)],403,'登録解除を伴っても退避は必須');
+await expectCommit(f.uid,[
+  write('deleted_members/'+f.invitee,{...data,accountId:uid,version:2}),
+  remove(member),remove(registration),
+],200,'所有者による退避と登録解除の同時確定');
 
 for (const types of [['new','new'],['new','invite'],['invite','invite']]) {
   const accountId = types.join('-');
