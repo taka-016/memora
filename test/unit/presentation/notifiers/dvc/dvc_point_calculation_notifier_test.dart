@@ -159,9 +159,9 @@ void main() {
     when(getGroupUsecase.execute(groupId)).thenAnswer((_) async => groupDto);
     when(getContractsUsecase.execute(groupId))
         .thenAnswer((_) async => contracts ?? [contract]);
-    when(getLimitedPointsUsecase.execute(groupId))
+    when(getLimitedPointsUsecase.execute(groupId, contractIds: [contract.id]))
         .thenAnswer((_) async => limitedPoints ?? [limitedPoint]);
-    when(getPointUsagesUsecase.execute(groupId))
+    when(getPointUsagesUsecase.execute(groupId, contractIds: [contract.id]))
         .thenAnswer((_) async => pointUsages ?? [pointUsage]);
   }
 
@@ -175,7 +175,7 @@ void main() {
   }
 
   group('DvcPointCalculationNotifier', () {
-    test('グループと3種類のポイントデータを並行取得し、取得元ごとに完了状態を反映する', () async {
+    test('契約一覧の取得後に契約IDで利用履歴と期間限定ポイントを並行取得する', () async {
       final groupCompleter = Completer<GroupDto?>();
       final contractsCompleter = Completer<List<DvcPointContractDto>>();
       final limitedPointsCompleter = Completer<List<DvcLimitedPointDto>>();
@@ -184,9 +184,9 @@ void main() {
           .thenAnswer((_) => groupCompleter.future);
       when(getContractsUsecase.execute(groupId))
           .thenAnswer((_) => contractsCompleter.future);
-      when(getLimitedPointsUsecase.execute(groupId))
+      when(getLimitedPointsUsecase.execute(groupId, contractIds: [contract.id]))
           .thenAnswer((_) => limitedPointsCompleter.future);
-      when(getPointUsagesUsecase.execute(groupId))
+      when(getPointUsagesUsecase.execute(groupId, contractIds: [contract.id]))
           .thenAnswer((_) => pointUsagesCompleter.future);
 
       listenProvider();
@@ -194,11 +194,28 @@ void main() {
 
       verify(getGroupUsecase.execute(groupId)).called(1);
       verify(getContractsUsecase.execute(groupId)).called(1);
-      verify(getLimitedPointsUsecase.execute(groupId)).called(1);
-      verify(getPointUsagesUsecase.execute(groupId)).called(1);
+      verifyNever(
+        getLimitedPointsUsecase.execute(
+          groupId,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
+      verifyNever(
+        getPointUsagesUsecase.execute(
+          groupId,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
 
       contractsCompleter.complete([contract]);
       await container.pump();
+
+      verify(
+        getLimitedPointsUsecase.execute(groupId, contractIds: [contract.id]),
+      ).called(1);
+
+      verify(getPointUsagesUsecase.execute(groupId, contractIds: [contract.id]))
+          .called(1);
 
       var state = container.read(dvcPointCalculationNotifierProvider(groupId));
       expect(state.contracts, [contract]);
@@ -243,8 +260,18 @@ void main() {
       );
       verifyNever(getGroupUsecase.execute(any));
       verifyNever(getContractsUsecase.execute(any));
-      verifyNever(getLimitedPointsUsecase.execute(any));
-      verifyNever(getPointUsagesUsecase.execute(any));
+      verifyNever(
+        getLimitedPointsUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
+      verifyNever(
+        getPointUsagesUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
     });
 
     test('初期取得中の表示期間変更では未取得データから計算結果を作らない', () async {
@@ -253,9 +280,9 @@ void main() {
       when(getGroupUsecase.execute(groupId)).thenAnswer((_) async => groupDto);
       when(getContractsUsecase.execute(groupId))
           .thenAnswer((_) async => [contract]);
-      when(getLimitedPointsUsecase.execute(groupId))
+      when(getLimitedPointsUsecase.execute(groupId, contractIds: [contract.id]))
           .thenAnswer((_) => limitedPointsCompleter.future);
-      when(getPointUsagesUsecase.execute(groupId))
+      when(getPointUsagesUsecase.execute(groupId, contractIds: [contract.id]))
           .thenAnswer((_) => pointUsagesCompleter.future);
       listenProvider();
       await container.pump();
@@ -304,8 +331,18 @@ void main() {
         getContractsUsecase.execute(groupId),
       ]);
       verifyNever(getGroupUsecase.execute(any));
-      verifyNever(getLimitedPointsUsecase.execute(any));
-      verifyNever(getPointUsagesUsecase.execute(any));
+      verifyNever(
+        getLimitedPointsUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
+      verifyNever(
+        getPointUsagesUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
     });
 
     test('期間限定ポイント保存後の再取得失敗では既存データを維持する', () async {
@@ -348,7 +385,12 @@ void main() {
         getLimitedPointsUsecase.execute(groupId),
       ]);
       verify(getContractsUsecase.execute(groupId)).called(1);
-      verifyNever(getPointUsagesUsecase.execute(any));
+      verifyNever(
+        getPointUsagesUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
     });
 
     test('利用ポイント保存後は利用ポイントと契約を再取得する', () async {
@@ -374,7 +416,12 @@ void main() {
         getPointUsagesUsecase.execute(groupId),
       ]);
       verify(getContractsUsecase.execute(groupId)).called(1);
-      verifyNever(getLimitedPointsUsecase.execute(any));
+      verifyNever(
+        getLimitedPointsUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
     });
 
     test('利用ポイント削除中の再試行と重複する更新を無視する', () async {
@@ -426,8 +473,18 @@ void main() {
       expect(state.calculationResult, isNotNull);
       verify(getContractsUsecase.execute(groupId)).called(1);
       verifyNever(getGroupUsecase.execute(any));
-      verifyNever(getLimitedPointsUsecase.execute(any));
-      verifyNever(getPointUsagesUsecase.execute(any));
+      verifyNever(
+        getLimitedPointsUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
+      verifyNever(
+        getPointUsagesUsecase.execute(
+          any,
+          contractIds: anyNamed('contractIds'),
+        ),
+      );
     });
   });
 }

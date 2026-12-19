@@ -852,7 +852,13 @@ class _FakeDvcLimitedPointQueryService implements DvcLimitedPointQueryService {
     String? contractId,
     List<OrderBy>? orderBy,
   }) async {
-    return points.where((point) => point.groupId == groupId).toList();
+    return points
+        .where(
+          (point) =>
+              point.groupId == groupId &&
+              (contractId == null || point.contractId == contractId),
+        )
+        .toList();
   }
 }
 
@@ -873,7 +879,13 @@ class _FakeDvcPointUsageQueryService implements DvcPointUsageQueryService {
     if (onBeforeReturn != null) {
       await onBeforeReturn!(_callCount);
     }
-    return usages.where((usage) => usage.groupId == groupId).toList();
+    return usages
+        .where(
+          (usage) =>
+              usage.groupId == groupId &&
+              (contractId == null || usage.contractId == contractId),
+        )
+        .toList();
   }
 }
 

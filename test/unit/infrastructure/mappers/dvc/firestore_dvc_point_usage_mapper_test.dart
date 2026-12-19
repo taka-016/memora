@@ -10,13 +10,13 @@ import 'firestore_dvc_point_usage_mapper_test.mocks.dart';
 @GenerateMocks([DocumentSnapshot])
 void main() {
   group('FirestoreDvcPointUsageMapper', () {
-    test('FirestoreドキュメントからDvcPointUsageDtoへ変換できる', () {
+    test('Firestoreの日時を日本時間の利用年月に変換する', () {
       final doc = MockDocumentSnapshot<Map<String, dynamic>>();
       when(doc.id).thenReturn('usage001');
       when(doc.data()).thenReturn({
         'contractId': 'c1',
         'groupId': 'group001',
-        'usageYearMonth': Timestamp.fromDate(DateTime(2025, 10)),
+        'usageYearMonth': Timestamp.fromDate(DateTime.utc(2025, 9, 30, 15)),
         'usedPoint': 60.4,
         'memo': 'ホテル',
       });
@@ -59,7 +59,10 @@ void main() {
 
       expect(map['groupId'], 'group001');
       expect(map['contractId'], 'c1');
-      expect(map['usageYearMonth'], isA<Timestamp>());
+      expect(
+        map['usageYearMonth'],
+        Timestamp.fromDate(DateTime.utc(2025, 9, 30, 15)),
+      );
       expect(map['usedPoint'], 60);
       expect(map['memo'], 'ホテル');
       expect(map['createdAt'], isA<FieldValue>());

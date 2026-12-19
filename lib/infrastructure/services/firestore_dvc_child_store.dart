@@ -1,4 +1,5 @@
-import 'package:memora/infrastructure/queries/dvc/firestore_dvc_children_query.dart';
+import 'package:memora/infrastructure/queries/dvc/dvc_firestore_sdk.dart';
+import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 import 'package:memora/infrastructure/services/firestore_version_check.dart';
@@ -45,13 +46,11 @@ class FirestoreDvcChildStore {
   }
 
   Future<void> deleteByGroupId(String groupId) async {
-    final children = await firestoreDvcChildren(
-      _firestore,
-      _collection,
-      groupId,
-    );
+    final children = await DvcFirestoreQueries(
+      DvcFirestoreSdk(_firestore).query,
+    ).children(_collection, groupId, null, null);
     final contractIds = children
-        .map((child) => child.data()['contractId'] as String)
+        .map((child) => child.fields['contractId'] as String)
         .toSet();
     final expected = <String, int?>{};
     await _firestore.runTransaction<void>((transaction) async {
@@ -67,7 +66,7 @@ class FirestoreDvcChildStore {
         transaction.update(_contract(entry.key), _nextVersion(entry.value));
       }
       for (final child in children) {
-        transaction.delete(child.reference);
+        transaction.delete(_firestore.collection(_collection).doc(child.id));
       }
     });
   }
