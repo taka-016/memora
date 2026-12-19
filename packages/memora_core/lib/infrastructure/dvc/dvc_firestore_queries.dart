@@ -44,7 +44,7 @@ class DvcFirestoreQueries
     List<OrderBy>? orderBy,
     String? contractId,
   }) async {
-    final docs = await _children(
+    final docs = await children(
       'dvc_point_usages',
       groupId,
       contractId,
@@ -62,7 +62,7 @@ class DvcFirestoreQueries
     List<OrderBy>? orderBy,
     String? contractId,
   }) async {
-    final docs = await _children(
+    final docs = await children(
       'dvc_limited_points',
       groupId,
       contractId,
@@ -74,7 +74,7 @@ class DvcFirestoreQueries
     ];
   }
 
-  Future<List<DvcFirestoreDocument>> _children(
+  Future<List<DvcFirestoreDocument>> children(
     String collection,
     String groupId,
     String? contractId,
@@ -101,8 +101,9 @@ class DvcFirestoreQueries
           final comparison = (a.fields[order.field] as Comparable).compareTo(
             b.fields[order.field],
           );
-          if (comparison != 0)
+          if (comparison != 0) {
             return order.descending ? -comparison : comparison;
+          }
         }
         return 0;
       });

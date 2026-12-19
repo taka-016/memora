@@ -18,9 +18,8 @@ class DvcFirestoreMapper {
       id: id,
       groupId: data['groupId'] as String? ?? '',
       contractName: data['contractName'] as String? ?? '',
-      contractStartYearMonth:
-          _date(data['contractStartYearMonth']) ?? _defaultDate,
-      contractEndYearMonth: _date(data['contractEndYearMonth']) ?? _defaultDate,
+      contractStartYearMonth: _date(data['contractStartYearMonth']),
+      contractEndYearMonth: _date(data['contractEndYearMonth']),
       useYearStartMonth: _int(data['useYearStartMonth']),
       annualPoint: _int(data['annualPoint']),
     );
@@ -31,7 +30,7 @@ class DvcFirestoreMapper {
       id: id,
       groupId: data['groupId'] as String? ?? '',
       contractId: data['contractId'] as String,
-      usageYearMonth: _date(data['usageYearMonth']) ?? _defaultDate,
+      usageYearMonth: _date(data['usageYearMonth']),
       usedPoint: _int(data['usedPoint']),
       memo: data['memo'] as String?,
     );
@@ -45,8 +44,8 @@ class DvcFirestoreMapper {
       id: id,
       groupId: data['groupId'] as String? ?? '',
       contractId: data['contractId'] as String,
-      startYearMonth: _date(data['startYearMonth']) ?? _defaultDate,
-      endYearMonth: _date(data['endYearMonth']) ?? _defaultDate,
+      startYearMonth: _date(data['startYearMonth']),
+      endYearMonth: _date(data['endYearMonth']),
       point: _int(data['point']),
       memo: data['memo'] is String ? data['memo'] as String : null,
     );

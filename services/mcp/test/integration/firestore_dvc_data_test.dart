@@ -14,7 +14,7 @@ void main() {
       await server.close(force: true);
     });
     final collections = <String>[];
-    final childContracts = <String>[];
+    final childContracts = <(String, String)>[];
     server.listen((request) async {
       final body = jsonDecode(await utf8.decoder.bind(request).join());
       final query = body['structuredQuery'];
@@ -27,10 +27,15 @@ void main() {
         'op': 'EQUAL',
         'value': {'stringValue': 'group-1'},
       });
-      if (filters != null) {
-        childContracts.add(
-          filters.last['fieldFilter']['value']['stringValue'] as String,
+      final contractId = filters == null
+          ? null
+          : filters.last['fieldFilter']['value']['stringValue'] as String;
+      if (contractId != null) {
+        expect(
+          filters!.last['fieldFilter']['field']['fieldPath'],
+          'contractId',
         );
+        childContracts.add((collection, contractId));
       }
       final fields = <String, Object>{
         'groupId': {'stringValue': 'group-1'},
@@ -45,12 +50,14 @@ void main() {
             'annualPoint': {'integerValue': '100'},
           },
           'dvc_point_usages' => {
-            'contractId': {'stringValue': 'contract-1'},
+            'contractId': {'stringValue': contractId},
             'usageYearMonth': {'timestampValue': '2026-02-01T12:00:00Z'},
-            'usedPoint': {'integerValue': '15'},
+            'usedPoint': {
+              'integerValue': contractId == 'contract-1' ? '15' : '45',
+            },
           },
           'dvc_limited_points' => {
-            'contractId': {'stringValue': 'contract-1'},
+            'contractId': {'stringValue': contractId},
             'startYearMonth': {'timestampValue': '2026-06-01T12:00:00Z'},
             'endYearMonth': {'timestampValue': '2026-07-01T12:00:00Z'},
             'point': {'integerValue': '20'},
@@ -66,6 +73,16 @@ void main() {
           {
             'document': {'name': 'documents/$collection/$id', 'fields': fields},
           },
+          if (collection == 'dvc_point_contracts')
+            {
+              'document': {
+                'name': 'documents/$collection/contract-2',
+                'fields': {
+                  ...fields,
+                  'contractName': {'stringValue': '契約B'},
+                },
+              },
+            },
         ]),
       );
       await request.response.close();
@@ -83,15 +100,26 @@ void main() {
         'groupName': '家族',
         'contracts': [
           {'contractName': '契約A', 'availablePoints': 105},
+          {'contractName': '契約B', 'availablePoints': 75},
         ],
       },
     );
-    expect(childContracts, ['contract-1', 'contract-1']);
+    expect(
+      childContracts,
+      unorderedEquals([
+        ('dvc_point_usages', 'contract-1'),
+        ('dvc_point_usages', 'contract-2'),
+        ('dvc_limited_points', 'contract-1'),
+        ('dvc_limited_points', 'contract-2'),
+      ]),
+    );
     expect(
       collections,
       unorderedEquals([
         'dvc_point_contracts',
         'dvc_point_usages',
+        'dvc_point_usages',
+        'dvc_limited_points',
         'dvc_limited_points',
       ]),
     );
