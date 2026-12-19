@@ -1,9 +1,12 @@
+import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
+
+import 'dvc_firestore_sdk.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/dvc/dvc_point_contract_dto.dart';
 import 'package:memora/application/queries/dvc/dvc_point_contract_query_service.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/application/queries/order_by.dart';
-import 'package:memora/infrastructure/mappers/dvc/firestore_dvc_point_contract_mapper.dart';
 
 class FirestoreDvcPointContractQueryService
     implements DvcPointContractQueryService {
@@ -18,20 +21,8 @@ class FirestoreDvcPointContractQueryService
     List<OrderBy>? orderBy,
   }) async {
     try {
-      Query<Map<String, dynamic>> query = _firestore
-          .collection('dvc_point_contracts')
-          .where('groupId', isEqualTo: groupId);
-
-      if (orderBy != null && orderBy.isNotEmpty) {
-        for (final order in orderBy) {
-          query = query.orderBy(order.field, descending: order.descending);
-        }
-      }
-
-      final snapshot = await query.get();
-      return snapshot.docs
-          .map(FirestoreDvcPointContractMapper.fromFirestore)
-          .toList();
+      return await DvcFirestoreQueries(DvcFirestoreSdk(_firestore).query)
+          .getDvcPointContractsByGroupId(groupId, orderBy: orderBy);
     } catch (e, stack) {
       logger.e(
         'FirestoreDvcPointContractQueryService.getDvcPointContractsByGroupId: ${e.toString()}',

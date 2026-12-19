@@ -1,10 +1,12 @@
-import 'package:memora/infrastructure/queries/dvc/firestore_dvc_children_query.dart';
+import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
+
+import 'dvc_firestore_sdk.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/dvc/dvc_limited_point_dto.dart';
 import 'package:memora/application/queries/dvc/dvc_limited_point_query_service.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/application/queries/order_by.dart';
-import 'package:memora/infrastructure/mappers/dvc/firestore_dvc_limited_point_mapper.dart';
 
 class FirestoreDvcLimitedPointQueryService
     implements DvcLimitedPointQueryService {
@@ -20,14 +22,12 @@ class FirestoreDvcLimitedPointQueryService
     String? contractId,
   }) async {
     try {
-      final docs = await firestoreDvcChildren(
-        _firestore,
-        'dvc_limited_points',
-        groupId,
-        contractId: contractId,
-        orderBy: orderBy,
-      );
-      return docs.map(FirestoreDvcLimitedPointMapper.fromFirestore).toList();
+      return await DvcFirestoreQueries(DvcFirestoreSdk(_firestore).query)
+          .getDvcLimitedPointsByGroupId(
+            groupId,
+            orderBy: orderBy,
+            contractId: contractId,
+          );
     } catch (e, stack) {
       logger.e(
         'FirestoreDvcLimitedPointQueryService.getDvcLimitedPointsByGroupId: ${e.toString()}',

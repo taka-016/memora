@@ -1,9 +1,1 @@
-import 'package:memora/application/dtos/dvc/dvc_point_contract_dto.dart';
-import 'package:memora/application/queries/order_by.dart';
-
-abstract class DvcPointContractQueryService {
-  Future<List<DvcPointContractDto>> getDvcPointContractsByGroupId(
-    String groupId, {
-    List<OrderBy>? orderBy,
-  });
-}
+export 'package:memora_core/application/queries/dvc/dvc_point_contract_query_service.dart';
