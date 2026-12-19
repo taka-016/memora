@@ -406,10 +406,11 @@ void main() {
         ),
       ).thenAnswer((_) async => managedMembers);
 
-      when(mockMemberInvitationQueryService.getByInviteeId('managed-member-1'))
-          .thenAnswer((_) async => null);
+      when(
+        mockMemberInvitationQueryService.getAllByInviteeId('managed-member-1'),
+      ).thenAnswer((_) async => []);
 
-      when(mockMemberInvitationRepository.saveMemberInvitation(any))
+      when(mockMemberInvitationRepository.saveMemberInvitation(any, any))
           .thenAnswer((_) async {});
 
       // Act
@@ -432,7 +433,7 @@ void main() {
       expect(find.text('閉じる'), findsOneWidget);
 
       // 招待の保存処理が呼ばれることを確認
-      verify(mockMemberInvitationRepository.saveMemberInvitation(any))
+      verify(mockMemberInvitationRepository.saveMemberInvitation(any, any))
           .called(1);
     });
 
@@ -451,8 +452,9 @@ void main() {
           orderBy: anyNamed('orderBy'),
         ),
       ).thenAnswer((_) async => managedMembers);
-      when(mockMemberInvitationQueryService.getByInviteeId('managed-member-1'))
-          .thenThrow(TestException('招待生成失敗'));
+      when(
+        mockMemberInvitationQueryService.getAllByInviteeId('managed-member-1'),
+      ).thenThrow(TestException('招待生成失敗'));
 
       await tester.pumpWidget(createApp());
       await tester.pumpAndSettle();
@@ -477,16 +479,17 @@ void main() {
           displayName: 'Managed User 1',
         ),
       ];
-      final invitationCompleter = Completer<MemberInvitationDto?>();
+      final invitationCompleter = Completer<List<MemberInvitationDto>>();
       when(
         mockMemberQueryService.getMembersByOwnerId(
           testMember.id,
           orderBy: anyNamed('orderBy'),
         ),
       ).thenAnswer((_) async => managedMembers);
-      when(mockMemberInvitationQueryService.getByInviteeId('managed-member-1'))
-          .thenAnswer((_) => invitationCompleter.future);
-      when(mockMemberInvitationRepository.saveMemberInvitation(any))
+      when(
+        mockMemberInvitationQueryService.getAllByInviteeId('managed-member-1'),
+      ).thenAnswer((_) => invitationCompleter.future);
+      when(mockMemberInvitationRepository.saveMemberInvitation(any, any))
           .thenAnswer((_) async {});
 
       await tester.pumpWidget(createApp());
@@ -499,7 +502,7 @@ void main() {
       final editContext = tester.element(find.byType(MemberEditModal));
       Navigator.of(editContext).pop();
       await tester.pumpAndSettle();
-      invitationCompleter.complete(null);
+      invitationCompleter.complete([]);
       await tester.pumpAndSettle();
 
       expect(find.text('招待コード'), findsNothing);

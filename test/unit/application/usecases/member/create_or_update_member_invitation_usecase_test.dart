@@ -1,3 +1,4 @@
+import 'package:memora/domain/entities/member/member_invitation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/member/member_invitation_dto.dart';
 import 'package:memora/application/queries/member/member_invitation_query_service.dart';
@@ -32,8 +33,8 @@ void main() {
       const inviteeId = 'invitee123';
       const inviterId = 'inviter456';
 
-      when(mockMemberInvitationQueryService.getByInviteeId(inviteeId))
-          .thenAnswer((_) async => null);
+      when(mockMemberInvitationQueryService.getAllByInviteeId(inviteeId))
+          .thenAnswer((_) async => []);
 
       // Act
       final invitationCode = await usecase.execute(
@@ -45,11 +46,11 @@ void main() {
       expect(invitationCode, matches(_uuidV7Pattern));
 
       // 新規作成処理が呼ばれることを確認
-      verify(mockMemberInvitationRepository.saveMemberInvitation(any))
+      verify(mockMemberInvitationRepository.saveMemberInvitation(any, any))
           .called(1);
     });
 
-    test('既存の招待がある場合、更新される', () async {
+    test('再発行では同じ対象のすべての旧コードを置換する', () async {
       // Arrange
       const inviteeId = 'invitee123';
       const inviterId = 'inviter456';
@@ -60,8 +61,13 @@ void main() {
         invitationCode: 'old_code',
       );
 
-      when(mockMemberInvitationQueryService.getByInviteeId(inviteeId))
-          .thenAnswer((_) async => existingInvitation);
+      when(mockMemberInvitationQueryService.getAllByInviteeId(inviteeId))
+          .thenAnswer(
+            (_) async => [
+              existingInvitation,
+              existingInvitation.copyWith(id: 'another'),
+            ],
+          );
 
       // Act
       final invitationCode = await usecase.execute(
@@ -75,14 +81,21 @@ void main() {
       expect(invitationCode, isNot(equals('old_code'))); // 新しいコードが生成される
 
       // 更新処理が呼ばれることを確認
-      verify(mockMemberInvitationRepository.updateMemberInvitation(any))
-          .called(1);
+      final old =
+          verify(
+                mockMemberInvitationRepository.saveMemberInvitation(
+                  any,
+                  captureAny,
+                ),
+              ).captured.single
+              as List<MemberInvitation>;
+      expect(old.map((i) => i.id), ['existing123', 'another']);
     });
 
     test('招待情報の取得に失敗した場合は例外を呼び出し元へ伝播する', () async {
       const inviteeId = 'invitee123';
       const inviterId = 'inviter456';
-      when(mockMemberInvitationQueryService.getByInviteeId(inviteeId))
+      when(mockMemberInvitationQueryService.getAllByInviteeId(inviteeId))
           .thenThrow(TestException('招待情報取得失敗'));
 
       await expectLater(
@@ -90,8 +103,9 @@ void main() {
         throwsA(isA<TestException>()),
       );
 
-      verifyNever(mockMemberInvitationRepository.saveMemberInvitation(any));
-      verifyNever(mockMemberInvitationRepository.updateMemberInvitation(any));
+      verifyNever(
+        mockMemberInvitationRepository.saveMemberInvitation(any, any),
+      );
     });
   });
 }

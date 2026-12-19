@@ -116,3 +116,15 @@ await query('members','ownerId',f.member,f.uid);
 await query('group_members','memberId',f.member,token('access-uid'));
 await query('group_members','groupId',f.group,f.uid);
 await query('trip_entries','groupId',group,joined);
+
+await expectCommit('owner',[
+  write('deleted_groups/archived',{ownerId:'old'}),
+  write('deleted_members/archived',{ownerId:'old'}),
+],200,'退避済みのグループとメンバー');
+await expectCommit(f.uid,[
+  write('groups/archived',{ownerId:f.member,version:1}),
+  write('group_members/archived:'+f.member,{memberId:f.member,groupId:'archived'}),
+],403,'退避済みグループIDで過去の記録にアクセスできない');
+await expectCommit(f.uid,[
+  write('members/archived',{ownerId:f.member,version:1,accountId:null,groupCount:0}),
+],403,'退避済みメンバーIDで過去の所属を取得できない');
