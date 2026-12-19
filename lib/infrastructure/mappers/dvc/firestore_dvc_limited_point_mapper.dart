@@ -19,8 +19,12 @@ class FirestoreDvcLimitedPointMapper {
     return {
       'groupId': limitedPoint.groupId,
       'contractId': limitedPoint.contractId,
-      'startYearMonth': Timestamp.fromDate(limitedPoint.startYearMonth),
-      'endYearMonth': Timestamp.fromDate(limitedPoint.endYearMonth),
+      'startYearMonth': Timestamp.fromDate(
+        DvcFirestoreMapper.toStoredYearMonth(limitedPoint.startYearMonth),
+      ),
+      'endYearMonth': Timestamp.fromDate(
+        DvcFirestoreMapper.toStoredYearMonth(limitedPoint.endYearMonth),
+      ),
       'point': limitedPoint.point,
       'memo': limitedPoint.memo,
       ...FirestoreWriteMetadata.forCreate(),

@@ -20,9 +20,11 @@ class FirestoreDvcPointContractMapper {
       'groupId': contract.groupId,
       'contractName': contract.contractName,
       'contractStartYearMonth': Timestamp.fromDate(
-        contract.contractStartYearMonth,
+        DvcFirestoreMapper.toStoredYearMonth(contract.contractStartYearMonth),
       ),
-      'contractEndYearMonth': Timestamp.fromDate(contract.contractEndYearMonth),
+      'contractEndYearMonth': Timestamp.fromDate(
+        DvcFirestoreMapper.toStoredYearMonth(contract.contractEndYearMonth),
+      ),
       'useYearStartMonth': contract.useYearStartMonth,
       'annualPoint': contract.annualPoint,
       'version': 1,

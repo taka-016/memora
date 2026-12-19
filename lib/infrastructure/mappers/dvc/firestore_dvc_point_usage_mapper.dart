@@ -19,7 +19,9 @@ class FirestoreDvcPointUsageMapper {
     return {
       'groupId': pointUsage.groupId,
       'contractId': pointUsage.contractId,
-      'usageYearMonth': Timestamp.fromDate(pointUsage.usageYearMonth),
+      'usageYearMonth': Timestamp.fromDate(
+        DvcFirestoreMapper.toStoredYearMonth(pointUsage.usageYearMonth),
+      ),
       'usedPoint': pointUsage.usedPoint,
       'memo': pointUsage.memo,
       ...FirestoreWriteMetadata.forCreate(),

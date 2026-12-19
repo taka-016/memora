@@ -5,8 +5,17 @@ import '../../application/dtos/dvc/dvc_limited_point_dto.dart';
 class DvcFirestoreMapper {
   static final _defaultDate = DateTime.fromMillisecondsSinceEpoch(0);
 
-  static DateTime _date(Object? value) =>
-      value is DateTime ? value : _defaultDate;
+  static const _japanOffset = Duration(hours: 9);
+
+  static DateTime _date(Object? value) {
+    if (value is! DateTime) return _defaultDate;
+    final japanTime = value.toUtc().add(_japanOffset);
+    return DateTime(japanTime.year, japanTime.month);
+  }
+
+  static DateTime toStoredYearMonth(DateTime yearMonth) =>
+      DateTime.utc(yearMonth.year, yearMonth.month).subtract(_japanOffset);
+
   static int _int(Object? value) => value is num ? value.toInt() : 0;
 
   static DvcPointContractDto fromPointContract(

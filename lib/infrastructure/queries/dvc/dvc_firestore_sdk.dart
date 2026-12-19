@@ -5,8 +5,8 @@ import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
 Map<String, Object?> decodeDvcFirestoreFields(Map<String, dynamic> data) => {
   for (final entry in data.entries)
     entry.key: switch (entry.value) {
-      final Timestamp value => value.toDate(),
-      final DateTime value => value.toLocal(),
+      final Timestamp value => value.toDate().toUtc(),
+      final DateTime value => value.toUtc(),
       final value => value,
     },
 };

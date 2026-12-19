@@ -197,7 +197,7 @@ class _Document {
     if (value['integerValue'] case final String integer)
       return int.parse(integer);
     if (value['timestampValue'] case final String timestamp) {
-      return DateTime.parse(timestamp).toLocal();
+      return DateTime.parse(timestamp).toUtc();
     }
     return value['stringValue'] ??
         value['doubleValue'] ??
