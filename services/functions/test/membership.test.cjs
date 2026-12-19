@@ -105,12 +105,14 @@ test('日次補正は変更なしと容量超過を区別し、対象別に件�
   });
 });
 
-test('移行は一意な本人だけ補完し、補完済みは再更新しない', () => {
+test('移行は認証アカウントが存在する本人だけを補完し、補完済みは更新しない', () => {
   const { plan } = require('../migration/registrations.cjs');
-  const members = [{id:'m',accountId:'u'}, {id:'n',accountId:null}];
-  assert.deepEqual(plan(members,[{id:'u'}]),[['u','m']]);
-  assert.deepEqual(plan(members,[{id:'u',memberId:'m'}]),[]);
-  assert.throws(()=>plan(members,[{id:'u',memberId:'n'}]));
-  assert.throws(()=>plan([...members,{id:'x',accountId:'u'}],[{id:'u'}]));
-  assert.throws(()=>plan(members,[{id:'unknown'}]));
+  const members = [{id:'m',accountId:'u'}, {id:'old',accountId:'deleted'}, {id:'n',accountId:null}];
+  const accounts = new Set(['u', 'unlinked']);
+  assert.deepEqual(plan(members,[],accounts),[{uid:'u',memberId:'m',create:true}]);
+  assert.deepEqual(plan(members,[{id:'u'}],accounts),[{uid:'u',memberId:'m',create:false}]);
+  assert.deepEqual(plan(members,[{id:'u',memberId:'m'}],accounts),[]);
+  assert.throws(()=>plan(members,[{id:'u',memberId:'n'}],accounts));
+  assert.throws(()=>plan([...members,{id:'x',accountId:'u'}],[],accounts));
+  assert.throws(()=>plan(members,[{id:'unlinked'}],accounts));
 });
