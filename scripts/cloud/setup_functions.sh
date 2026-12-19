@@ -33,5 +33,11 @@ grant_role() {
 grant_role roles/datastore.user \
   "expression=resource.name == \"projects/$project/databases/(default)\",title=memora-functions-default"
 grant_role roles/firebaseauth.admin None
+grant_role roles/eventarc.eventReceiver None
 
 just functions-deploy "$project"
+
+for function_name in syncGroupMembership syncMemberAccount syncDeletedGroup; do
+  gcloud functions add-invoker-policy-binding "$function_name" \
+    --project "$project" --region asia-northeast1 --member "serviceAccount:$account"
+done
