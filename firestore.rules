@@ -184,8 +184,8 @@ service cloud.firestore {
                       || get(memberPath(resource.data.memberId)).data.accountId == request.auth.uid);
       allow create: if isVerifiedUser() && validMembershipWrite() && canAdd(request.resource.data);
       allow update: if isVerifiedUser() && validMembershipWrite() && manages(resource.data.groupId)
-                       && request.resource.data.groupId == resource.data.groupId
-                       && request.resource.data.memberId == resource.data.memberId;
+                       && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['color', 'textColor', 'isAdministrator', 'orderIndex', 'updatedAt']);
       allow delete: if isVerifiedUser() && manages(resource.data.groupId)
                        && resource.data.memberId != get(groupPath(resource.data.groupId)).data.ownerId;
     }
