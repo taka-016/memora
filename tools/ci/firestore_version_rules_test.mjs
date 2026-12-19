@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {fixture,write,remove,expectCommit,commit,archivedDelete,raw,token,stamped} from './firestore_rules_fixture.mjs';
-const f=await fixture('versions',['version-groups']);
+const f=await fixture('versions');
 const invalidStored=[undefined,null,'1',raw({doubleValue:1}),0,-1];
 for(const collection of ['members','member_invitations','group_events','member_events','trip_entries','groups','calendar_events','dvc_point_contracts','calendar_labels']) {
   const id=`version-${collection}`, path=`${collection}/${id}`;

@@ -2,6 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/services/membership_sync.dart';
 
 void main() {
+  test('本人登録直後の所属確認より前にトークンを更新する', () async {
+    var refreshed = false;
+    var confirmed = false;
+    final sync = MembershipSync(
+      refresh: () async {
+        refreshed = true;
+        return {'memberId': 'm', 'groupIds': ['g']};
+      },
+      registration: () async {
+        confirmed = refreshed;
+        return ('m', {'g'});
+      },
+    );
+    expect(await sync.waitForRegistration(), isTrue);
+    expect(confirmed, isTrue);
+  });
   test('招待受理では本人と全所属が一致するまで待つ', () async {
     final responses = <Map<String, dynamic>>[
       {
