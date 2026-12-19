@@ -65,6 +65,12 @@ await expectCommit(f.uid,[link(false)],200,'所有者が追加');
 await expectCommit(admin,[link(true)],403,'自己昇格');
 await expectCommit(f.uid,[link(true)],200,'所有者が昇格');
 await expectCommit(admin,[remove('group_members/'+f.group+':'+f.member)],403,'所有者を除外できない');
+const existingLink = {groupId:f.group,memberId:f.member,isAdministrator:false};
+const ownerLink = 'group_members/'+f.group+':'+f.member;
+await expectCommit(admin,[write(ownerLink,{...existingLink,color:'#123456',orderIndex:2})],200,'管理者は所属色と順番を編集できる');
+for (const field of ['displayName','birthday','gender']) {
+  await expectCommit(admin,[write(ownerLink,{...existingLink,[field]:'変更'})],403,'管理者は他人の表示項目を変更できない');
+}
 await expectCommit(admin,[write('groups/'+f.group,{ownerId:f.member,version:2})],200,'管理者の編集');
 await expectCommit(admin,[remove(path)],200,'管理者が除外');
 await expectCommit(f.uid,[write(member,{...data,accountId:uid,version:3,groupCount:1})],403,'所属数変更不可');
