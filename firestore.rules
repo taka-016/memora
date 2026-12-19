@@ -172,7 +172,7 @@ service cloud.firestore {
       }
       function canAdd(data) {
         let person = get(memberPath(data.memberId)).data;
-        return person.get('groupCount',0) < 10
+        return person.get('groupCount', 0) < 10
                && ((initial(data.groupId) && data.memberId == self())
                    || (person.ownerId == self() && (initial(data.groupId) || manages(data.groupId))));
       }
@@ -190,6 +190,19 @@ service cloud.firestore {
                        && resource.data.memberId != get(groupPath(resource.data.groupId)).data.ownerId;
     }
 
+    // 日常の記録は他の文書を参照せず、更新では移動元と移動先の両方を確認する。
+    function canAccessRecord() {
+      return isVerifiedUser() && belongs(resource.data.groupId);
+    }
+
+    function canCreateRecord() {
+      return isVerifiedUser() && belongs(request.resource.data.groupId);
+    }
+
+    function canUpdateRecord() {
+      return canAccessRecord() && belongs(request.resource.data.groupId);
+    }
+
     function scopedCollection(collection) {
       return collection in ['group_events', 'member_events', 'trip_entries',
                             'calendar_events', 'dvc_point_contracts'];
@@ -197,13 +210,13 @@ service cloud.firestore {
 
     match /{collection}/{document} {
       allow get: if scopedCollection(collection) && isVerifiedUser() && resource == null;
-      allow read: if scopedCollection(collection) && isVerifiedUser() && belongs(resource.data.groupId);
-      allow create: if scopedCollection(collection) && isVerifiedUser() && belongs(request.resource.data.groupId)
+      allow read: if scopedCollection(collection) && canAccessRecord();
+      allow create: if scopedCollection(collection) && canCreateRecord()
                        && isInitialVersion() && validVersionedData(collection);
-      allow update: if scopedCollection(collection) && isVerifiedUser() && belongs(resource.data.groupId) && belongs(request.resource.data.groupId)
+      allow update: if scopedCollection(collection) && canUpdateRecord()
                        && isNextVersion() && validVersionedData(collection)
                        && (collection == 'calendar_events' || request.resource.data.groupId == resource.data.groupId);
-      allow delete: if scopedCollection(collection) && isVerifiedUser() && belongs(resource.data.groupId) && isStoredVersion();
+      allow delete: if scopedCollection(collection) && canAccessRecord() && isStoredVersion();
     }
 
     match /shopping_list_items/{document} {
@@ -218,27 +231,27 @@ service cloud.firestore {
                && (data.purchasedAt == null || data.purchasedAt is timestamp)
                && (data.isListed || data.purchasedAt != null);
       }
-      allow read: if isVerifiedUser() && belongs(resource.data.groupId);
-      allow create: if isVerifiedUser() && belongs(request.resource.data.groupId) && validItem(request.resource.data)
+      allow read: if canAccessRecord();
+      allow create: if canCreateRecord() && validItem(request.resource.data)
                        && request.resource.data.version is int
                        && request.resource.data.version >= 1;
-      allow update: if isVerifiedUser() && belongs(resource.data.groupId) && belongs(request.resource.data.groupId) && isNextVersion()
+      allow update: if canUpdateRecord() && isNextVersion()
                        && validItem(request.resource.data)
                        && request.resource.data.id == resource.data.id
                        && request.resource.data.groupId == resource.data.groupId
                        && request.resource.data.name == resource.data.name;
-      allow delete: if isVerifiedUser() && belongs(resource.data.groupId) && isStoredVersion();
+      allow delete: if canAccessRecord() && isStoredVersion();
     }
 
     match /calendar_labels/{document} {
-      allow read: if isVerifiedUser() && belongs(resource.data.groupId);
-      allow create: if isVerifiedUser() && belongs(request.resource.data.groupId) && isInitialVersion();
-      allow update: if isVerifiedUser() && belongs(resource.data.groupId) && belongs(request.resource.data.groupId) && request.resource.data.groupId == resource.data.groupId
+      allow read: if canAccessRecord();
+      allow create: if canCreateRecord() && isInitialVersion();
+      allow update: if canUpdateRecord() && request.resource.data.groupId == resource.data.groupId
                        && (isNextVersion()
                            || (isStoredVersion() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eventCount', 'updatedAt'])
                                && request.resource.data.diff(resource.data).affectedKeys().hasAll(['eventCount'])
                                && request.resource.data.eventCount is int && request.resource.data.eventCount >= 0));
-      allow delete: if isVerifiedUser() && belongs(resource.data.groupId) && isStoredVersion() && resource.data.eventCount == 0;
+      allow delete: if canAccessRecord() && isStoredVersion() && resource.data.eventCount == 0;
     }
 
     function childCollection(collection) {
@@ -253,10 +266,10 @@ service cloud.firestore {
 
     match /{collection}/{document} {
       allow get: if childCollection(collection) && isVerifiedUser() && resource == null;
-      allow read, delete: if childCollection(collection) && isVerifiedUser() && belongs(resource.data.groupId);
-      allow create: if childCollection(collection) && isVerifiedUser() && belongs(request.resource.data.groupId)
+      allow read, delete: if childCollection(collection) && canAccessRecord();
+      allow create: if childCollection(collection) && canCreateRecord()
                        && (collection != 'calendar_event_overrides' || request.resource.data.isCancelled == true);
-      allow update: if childCollection(collection) && isVerifiedUser() && belongs(resource.data.groupId) && belongs(request.resource.data.groupId)
+      allow update: if childCollection(collection) && canUpdateRecord()
                        && request.resource.data[parentKey(collection)] == resource.data[parentKey(collection)]
                        && (collection != 'calendar_event_overrides' || request.resource.data.isCancelled == true);
     }
