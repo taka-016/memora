@@ -70,8 +70,8 @@ void main() {
           },
           'dvc_limited_points' => {
             'contractId': {'stringValue': contractId},
-            'startYearMonth': {'timestampValue': '2026-06-01T12:00:00Z'},
-            'endYearMonth': {'timestampValue': '2026-07-01T12:00:00Z'},
+            'startYearMonth': {'timestampValue': '2026-05-31T15:00:00Z'},
+            'endYearMonth': {'timestampValue': '2026-05-31T15:00:00Z'},
             'point': {'integerValue': '20'},
           },
           _ => throw StateError('想定外のコレクション'),
