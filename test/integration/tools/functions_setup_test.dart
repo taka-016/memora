@@ -29,6 +29,7 @@ case "$*" in
   'billing projects link '*) if [[ ! -e blocked ]]; then touch paid; fi ;;
   'iam service-accounts describe '*) test -e account ;;
   'iam service-accounts create '*) touch account ;;
+  'deploy '*) if [[ -e deploy_failed ]]; then exit 1; fi ;;
   'projects add-iam-policy-binding '*)
     if [[ -e denied ]]; then echo PERMISSION_DENIED >&2; exit 1; fi
     if [[ -e pending ]]; then
@@ -84,6 +85,43 @@ esac
     final log = await run('functions-setup', fails: true);
     expect(log, contains('billing projects link test-project'));
     expect(log, isNot(contains('firebase deploy')));
+  });
+
+  test('専用アカウントに配備前にイベント受信権限、配備後にFirestoreトリガー3件だけの呼び出し権限を付与する', () async {
+    const member =
+        'serviceAccount:memora-functions@test-project.iam.gserviceaccount.com';
+    const invoke = 'gcloud functions add-invoker-policy-binding';
+    final log = await run('functions-setup');
+    final deploy = log.indexOf('firebase deploy');
+    expect(deploy, greaterThanOrEqualTo(0));
+    expect(
+      log.substring(0, deploy),
+      contains(
+        'gcloud projects add-iam-policy-binding test-project --member $member --role roles/eventarc.eventReceiver --condition=None',
+      ),
+    );
+    expect(log, isNot(contains('roles/run.invoker')));
+    expect(log.substring(0, deploy), isNot(contains(invoke)));
+    expect(
+      const LineSplitter()
+          .convert(log.substring(deploy))
+          .where((line) => line.startsWith(invoke)),
+      unorderedEquals([
+        for (final name in [
+          'syncGroupMembership',
+          'syncMemberAccount',
+          'syncDeletedGroup',
+        ])
+          '$invoke $name --project test-project --region asia-northeast1 --member $member',
+      ]),
+    );
+  });
+
+  test('配備に失敗した場合は呼び出し権限を付与しない', () async {
+    file('deploy_failed').createSync();
+    final log = await run('functions-setup', fails: true);
+    expect(log, contains('firebase deploy'));
+    expect(log, isNot(contains('functions add-invoker-policy-binding')));
   });
 
   test('MCPなしで専用アカウントを準備し、再設定と単独デプロイができる', () async {
