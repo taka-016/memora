@@ -44,55 +44,169 @@ service cloud.firestore {
       return resource.data.version is int && resource.data.version >= 1;
     }
 
+    function belongs(groupId) {
+      return groupId in request.auth.token.get('groupIds', []);
+    }
+
+    function self() {
+      return request.auth.token.memberId;
+    }
+
+    function memberPath(id) {
+      return /databases/$(database)/documents/members/$(id);
+    }
+
+    function currentMember() {
+      return get(memberPath(self())).data.accountId == request.auth.uid;
+    }
+
+    function owns(data) {
+      return data.ownerId == self() && currentMember();
+    }
+
+    function registration(uid) {
+      return /databases/$(database)/documents/member_account_registrations/$(uid);
+    }
+
+    function registering(id) {
+      let path = registration(request.auth.uid);
+      return !exists(path) && getAfter(path).data.memberId == id;
+    }
+
+    function validInvitation(id) {
+      let code = getAfter(registration(request.auth.uid)).data.invitationCode;
+      let path = /databases/$(database)/documents/member_invitations/$(code);
+      let data = get(path).data;
+      let issued = data.get('updatedAt', data.createdAt);
+      return data.inviteeId == id && data.invitationCode == code
+             && issued <= request.time && request.time <= issued + duration.value(24, 'h')
+             && !existsAfter(path);
+    }
+
+    function archived(path) {
+      return !exists(path) && existsAfter(path);
+    }
+
     match /members/{memberId} {
-      allow read: if isVerifiedUser();
-      allow create: if isVerifiedUser() && isInitialVersion()
-                       && (request.resource.data.accountId == null
-                           || request.resource.data.accountId == request.auth.uid);
+      function linked() {
+        return resource.data.accountId == request.auth.uid;
+      }
+      function accept() {
+        return resource.data.accountId == null && request.resource.data.accountId == request.auth.uid
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accountId','version','updatedAt'])
+               && registering(memberId) && validInvitation(memberId);
+      }
+      allow read: if isVerifiedUser() && (linked() || owns(resource.data));
+      allow create: if isVerifiedUser() && isInitialVersion() && request.resource.data.groupCount == 0
+                       && !exists(/databases/$(database)/documents/deleted_members/$(memberId))
+                       && ((request.resource.data.accountId == request.auth.uid
+                            && request.resource.data.ownerId == null && registering(memberId)
+                            && !('invitationCode' in getAfter(registration(request.auth.uid)).data))
+                           || (request.resource.data.accountId == null && owns(request.resource.data)));
       allow update: if isVerifiedUser() && isNextVersion()
-                       && request.resource.data.ownerId == resource.data.ownerId
-                       && (request.resource.data.accountId == resource.data.accountId
-                           || (resource.data.accountId == null
-                               && request.resource.data.accountId == request.auth.uid
-                               && request.resource.data.diff(resource.data).affectedKeys()
-                                   .hasOnly(['accountId', 'version', 'updatedAt'])));
-      allow delete: if isVerifiedUser() && isStoredVersion();
+                       && (accept() || (request.resource.data.accountId == resource.data.accountId
+                           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['groupCount','ownerId'])
+                           && currentMember() && (linked() || resource.data.ownerId == self())));
+      allow delete: if isVerifiedUser() && isStoredVersion() && currentMember()
+                       && (resource.data.ownerId == self() || (resource.data.ownerId == null && linked()))
+                       && archived(/databases/$(database)/documents/deleted_members/$(memberId))
+                       && (resource.data.accountId == null || !existsAfter(registration(resource.data.accountId)));
     }
 
     match /member_account_registrations/{accountId} {
       allow create: if isVerifiedUser() && request.auth.uid == accountId
-                       && (request.resource.data.keys().size() == 0
-                           || (request.resource.data.keys().hasOnly(['createdAt', 'updatedAt'])
-                               && request.resource.data.createdAt == request.time
-                               && request.resource.data.updatedAt == request.time));
-      allow delete: if isVerifiedUser() && request.auth.uid == accountId;
+                       && request.resource.data.keys().hasOnly(['memberId','invitationCode','createdAt','updatedAt'])
+                       && request.resource.data.createdAt == request.time
+                       && request.resource.data.updatedAt == request.time
+                       && getAfter(memberPath(request.resource.data.memberId)).data.accountId == accountId
+                       && (!exists(memberPath(request.resource.data.memberId))
+                           || get(memberPath(request.resource.data.memberId)).data.accountId == null);
+      allow delete: if isVerifiedUser()
+                       && get(memberPath(resource.data.memberId)).data.accountId == accountId
+                       && !existsAfter(memberPath(resource.data.memberId));
     }
 
     match /member_invitations/{code} {
-      allow read: if isVerifiedUser();
-      allow create: if isVerifiedUser() && isInitialVersion()
-                       && request.resource.data.invitationCode == code;
-      allow delete: if isVerifiedUser() && isStoredVersion();
+      function issuer(id) {
+        let data = get(memberPath(id)).data;
+        return data.accountId == null && owns(data);
+      }
+      function accepting(id) {
+        return registering(id) && getAfter(registration(request.auth.uid)).data.invitationCode == code
+               && getAfter(memberPath(id)).data.accountId == request.auth.uid;
+      }
+      allow get: if isVerifiedUser();
+      allow list: if isVerifiedUser() && issuer(resource.data.inviteeId);
+      allow create: if isVerifiedUser() && isInitialVersion() && issuer(request.resource.data.inviteeId)
+                       && request.resource.data.inviterId == self() && request.resource.data.invitationCode == code
+                       && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isStoredVersion()
+                       && (accepting(resource.data.inviteeId) || issuer(resource.data.inviteeId));
+    }
+
+    function groupPath(id) {
+      return /databases/$(database)/documents/groups/$(id);
+    }
+
+    function membership(group, member) {
+      let id = group + ':' + member;
+      return /databases/$(database)/documents/group_members/$(id);
+    }
+
+    function manages(group) {
+      return currentMember() && exists(groupPath(group))
+             && (get(groupPath(group)).data.ownerId == self()
+                 || get(membership(group, self())).data.isAdministrator == true);
     }
 
     match /groups/{groupId} {
-      allow read: if isVerifiedUser();
-      allow create: if isVerifiedUser() && isInitialVersion() && validColor(request.resource.data);
+      allow get: if isVerifiedUser() && (belongs(groupId) || resource == null
+                    || (currentMember() && exists(membership(groupId, self()))));
+      allow list: if isVerifiedUser() && belongs(groupId);
+      allow create: if isVerifiedUser() && isInitialVersion() && validColor(request.resource.data)
+                       && !exists(/databases/$(database)/documents/deleted_groups/$(groupId))
+                       && owns(request.resource.data) && existsAfter(membership(groupId, self()));
       allow update: if isVerifiedUser() && isNextVersion() && validColor(request.resource.data)
-                       && request.resource.data.ownerId == resource.data.ownerId;
-      allow delete: if isVerifiedUser() && isStoredVersion();
+                       && request.resource.data.ownerId == resource.data.ownerId && manages(groupId);
+      allow delete: if isVerifiedUser() && isStoredVersion() && manages(groupId)
+                       && archived(/databases/$(database)/documents/deleted_groups/$(groupId));
     }
 
     match /group_members/{document} {
-      allow read, delete: if isVerifiedUser();
+      function initial(group) {
+        return !exists(groupPath(group)) && owns(getAfter(groupPath(group)).data);
+      }
+      function canAdd(data) {
+        let person = get(memberPath(data.memberId)).data;
+        return person.get('groupCount', 0) < 10
+               && ((initial(data.groupId) && data.memberId == self())
+                   || (person.ownerId == self() && (initial(data.groupId) || manages(data.groupId))));
+      }
       function validMembershipWrite() {
         let data = request.resource.data;
         return document == data.groupId + ':' + data.memberId && validColor(data);
       }
-      allow create: if isVerifiedUser() && validMembershipWrite();
-      allow update: if isVerifiedUser() && validMembershipWrite()
-                       && request.resource.data.groupId == resource.data.groupId
-                       && request.resource.data.memberId == resource.data.memberId;
+      allow read: if isVerifiedUser() && (belongs(resource.data.groupId)
+                      || get(memberPath(resource.data.memberId)).data.accountId == request.auth.uid);
+      allow create: if isVerifiedUser() && validMembershipWrite() && canAdd(request.resource.data);
+      allow update: if isVerifiedUser() && validMembershipWrite() && manages(resource.data.groupId)
+                       && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['color', 'textColor', 'isAdministrator', 'orderIndex', 'updatedAt']);
+      allow delete: if isVerifiedUser() && manages(resource.data.groupId)
+                       && resource.data.memberId != get(groupPath(resource.data.groupId)).data.ownerId;
+    }
+
+    // 日常の記録は他の文書を参照せず、更新では移動元と移動先の両方を確認する。
+    function canAccessRecord() {
+      return isVerifiedUser() && belongs(resource.data.groupId);
+    }
+
+    function canCreateRecord() {
+      return isVerifiedUser() && belongs(request.resource.data.groupId);
+    }
+
+    function canUpdateRecord() {
+      return canAccessRecord() && belongs(request.resource.data.groupId);
     }
 
     function scopedCollection(collection) {
@@ -101,16 +215,18 @@ service cloud.firestore {
     }
 
     match /{collection}/{document} {
-      allow read: if scopedCollection(collection) && isVerifiedUser();
-      allow create: if scopedCollection(collection) && isVerifiedUser()
+      allow get: if scopedCollection(collection) && isVerifiedUser() && resource == null;
+      allow read: if scopedCollection(collection) && canAccessRecord();
+      allow create: if scopedCollection(collection) && canCreateRecord()
                        && isInitialVersion() && validVersionedData(collection);
-      allow update: if scopedCollection(collection) && isVerifiedUser()
+      allow update: if scopedCollection(collection) && canUpdateRecord()
                        && isNextVersion() && validVersionedData(collection)
                        && (collection == 'calendar_events' || request.resource.data.groupId == resource.data.groupId);
-      allow delete: if scopedCollection(collection) && isVerifiedUser() && isStoredVersion();
+      allow delete: if scopedCollection(collection) && canAccessRecord() && isStoredVersion();
     }
 
     match /shopping_list_items/{document} {
+      allow get: if isVerifiedUser() && resource == null;
       function validItem(data) {
         return data.keys().hasOnly(['id', 'groupId', 'name', 'quantity', 'isListed', 'purchasedAt', 'version', 'createdAt', 'updatedAt'])
                && data.id is string && data.id.size() > 0
@@ -121,27 +237,27 @@ service cloud.firestore {
                && (data.purchasedAt == null || data.purchasedAt is timestamp)
                && (data.isListed || data.purchasedAt != null);
       }
-      allow read: if isVerifiedUser();
-      allow create: if isVerifiedUser() && validItem(request.resource.data)
+      allow read: if canAccessRecord();
+      allow create: if canCreateRecord() && validItem(request.resource.data)
                        && request.resource.data.version is int
                        && request.resource.data.version >= 1;
-      allow update: if isVerifiedUser() && isNextVersion()
+      allow update: if canUpdateRecord() && isNextVersion()
                        && validItem(request.resource.data)
                        && request.resource.data.id == resource.data.id
                        && request.resource.data.groupId == resource.data.groupId
                        && request.resource.data.name == resource.data.name;
-      allow delete: if isVerifiedUser() && isStoredVersion();
+      allow delete: if canAccessRecord() && isStoredVersion();
     }
 
     match /calendar_labels/{document} {
-      allow read: if isVerifiedUser();
-      allow create: if isVerifiedUser() && isInitialVersion();
-      allow update: if isVerifiedUser() && request.resource.data.groupId == resource.data.groupId
+      allow read: if canAccessRecord();
+      allow create: if canCreateRecord() && isInitialVersion();
+      allow update: if canUpdateRecord() && request.resource.data.groupId == resource.data.groupId
                        && (isNextVersion()
                            || (isStoredVersion() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eventCount', 'updatedAt'])
                                && request.resource.data.diff(resource.data).affectedKeys().hasAll(['eventCount'])
                                && request.resource.data.eventCount is int && request.resource.data.eventCount >= 0));
-      allow delete: if isVerifiedUser() && isStoredVersion() && resource.data.eventCount == 0;
+      allow delete: if canAccessRecord() && isStoredVersion() && resource.data.eventCount == 0;
     }
 
     function childCollection(collection) {
@@ -155,19 +271,22 @@ service cloud.firestore {
     }
 
     match /{collection}/{document} {
-      allow read, delete: if childCollection(collection) && isVerifiedUser();
-      allow create: if childCollection(collection) && isVerifiedUser()
+      allow get: if childCollection(collection) && isVerifiedUser() && resource == null;
+      allow read, delete: if childCollection(collection) && canAccessRecord();
+      allow create: if childCollection(collection) && canCreateRecord()
                        && (collection != 'calendar_event_overrides' || request.resource.data.isCancelled == true);
-      allow update: if childCollection(collection) && isVerifiedUser()
+      allow update: if childCollection(collection) && canUpdateRecord()
                        && request.resource.data[parentKey(collection)] == resource.data[parentKey(collection)]
                        && (collection != 'calendar_event_overrides' || request.resource.data.isCancelled == true);
     }
 
     match /deleted_groups/{id} {
-      allow create: if isVerifiedUser();
+      allow create: if isVerifiedUser() && manages(id) && !existsAfter(groupPath(id))
+                       && request.resource.data == get(groupPath(id)).data;
     }
     match /deleted_members/{id} {
-      allow create: if isVerifiedUser();
+      allow create: if isVerifiedUser() && !existsAfter(memberPath(id))
+                       && request.resource.data == get(memberPath(id)).data;
     }
   }
 }

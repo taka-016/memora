@@ -23,31 +23,6 @@ class FirestoreMemberInvitationQueryService
   }
 
   @override
-  Future<MemberInvitationDto?> getByInviteeId(String inviteeId) async {
-    try {
-      final querySnapshot = await _firestore
-          .collection('member_invitations')
-          .where('inviteeId', isEqualTo: inviteeId)
-          .get();
-
-      if (querySnapshot.docs.isEmpty) {
-        return null;
-      }
-
-      return FirestoreMemberInvitationMapper.fromFirestore(
-        querySnapshot.docs.first,
-      );
-    } catch (e, stack) {
-      logger.e(
-        'FirestoreMemberInvitationQueryService.getByInviteeId: ${e.toString()}',
-        error: e,
-        stackTrace: stack,
-      );
-      rethrow;
-    }
-  }
-
-  @override
   Future<MemberInvitationDto?> getByInvitationCode(
     String invitationCode,
   ) async {

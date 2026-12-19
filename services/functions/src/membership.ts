@@ -23,7 +23,7 @@ export function projectMemberships(members: Member[], groups: Set<string>, links
       accounts.set(member.accountId, { memberId: member.id, groupIds: [...ids].sort() });
     }
   }
-  return { counts, accounts };
+  return { counts, accounts, memberCount: members.length };
 }
 
 export class ClaimsTooLargeError extends Error {}

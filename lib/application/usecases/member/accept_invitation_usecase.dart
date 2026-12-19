@@ -1,7 +1,5 @@
 import 'package:memora/application/dtos/member/member_invitation_dto.dart';
-import 'package:memora/application/mappers/member/member_mapper.dart';
 import 'package:memora/application/queries/member/member_invitation_query_service.dart';
-import 'package:memora/application/queries/member/member_query_service.dart';
 import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/domain/repositories/member/member_invitation_repository.dart';
 import 'package:memora/application/mappers/member/member_invitation_mapper.dart';
@@ -12,13 +10,11 @@ class AcceptInvitationUseCase {
 
   final MemberInvitationQueryService _memberInvitationQueryService;
   final MemberInvitationRepository _memberInvitationRepository;
-  final MemberQueryService _memberQueryService;
   final AppClock _clock;
 
   AcceptInvitationUseCase(
     this._memberInvitationQueryService,
     this._memberInvitationRepository,
-    this._memberQueryService,
     this._clock,
   );
 
@@ -39,33 +35,11 @@ class AcceptInvitationUseCase {
         return false;
       }
 
-      final member = await _memberQueryService.getMemberById(
-        memberInvitation.inviteeId,
-      );
-
-      if (member == null || member.accountId != null) {
-        return false;
-      }
-
-      final invitations = await _memberInvitationQueryService.getAllByInviteeId(
-        memberInvitation.inviteeId,
-      );
-      if (!invitations.any(
-        (invitation) =>
-            invitation.id == memberInvitation.id &&
-            invitation.version == memberInvitation.version &&
-            invitation.invitationCode == memberInvitation.invitationCode,
-      )) {
-        return false;
-      }
-      final updatedMember = MemberMapper.toEntity(
-        member.copyWith(accountId: userId),
-      );
+      if (memberInvitation.invitationCode != invitationCode) return false;
       await _memberInvitationRepository.acceptInvitation(
-        updatedMember,
-        invitations.map(MemberInvitationMapper.toEntity).toList(),
+        userId,
+        MemberInvitationMapper.toEntity(memberInvitation),
       );
-
       return true;
     } catch (e, stack) {
       logger.e(

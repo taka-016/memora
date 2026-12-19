@@ -17,32 +17,19 @@ class CreateOrUpdateMemberInvitationUsecase {
     required String inviteeId,
     required String inviterId,
   }) async {
-    // 既存の招待があるか確認
-    final existingInvitation = await _memberInvitationQueryService
-        .getByInviteeId(inviteeId);
-
+    final existing = await _memberInvitationQueryService.getAllByInviteeId(
+      inviteeId,
+    );
     final invitationCode = const Uuid().v7().replaceAll('-', '');
-
-    if (existingInvitation != null) {
-      // 既存招待の更新
-      final updatedInvitation = existingInvitation.copyWith(
-        invitationCode: invitationCode,
-        inviterId: inviterId,
-      );
-      await _memberInvitationRepository.updateMemberInvitation(
-        MemberInvitationMapper.toEntity(updatedInvitation),
-      );
-    } else {
-      // 新規招待の作成
-      final newInvitation = MemberInvitation(
+    await _memberInvitationRepository.saveMemberInvitation(
+      MemberInvitation(
         id: '',
         inviteeId: inviteeId,
         inviterId: inviterId,
         invitationCode: invitationCode,
-      );
-      await _memberInvitationRepository.saveMemberInvitation(newInvitation);
-    }
-
+      ),
+      MemberInvitationMapper.toEntityList(existing),
+    );
     return invitationCode;
   }
 }

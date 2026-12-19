@@ -45,6 +45,7 @@ void main() {
       );
       expect(members, hasLength(2));
       expect(store.rows['member_account_registrations/uid'], {
+        'memberId': 'generated-0',
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

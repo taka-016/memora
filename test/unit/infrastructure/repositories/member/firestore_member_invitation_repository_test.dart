@@ -18,6 +18,7 @@ void main() {
         inviteeId: 'm',
         invitationCode: 'CODE',
       ),
+      const [],
     );
     expect(store.rows['member_invitations/CODE']!['version'], 1);
   });
@@ -38,11 +39,27 @@ void main() {
       inviteeId: 'm',
       invitationCode: 'NEW',
     );
-    await repo.updateMemberInvitation(updated);
+    store.rows['member_invitations/OTHER'] = {
+      'version': 3,
+      'inviteeId': 'm',
+      'invitationCode': 'OTHER',
+    };
+    const old = [
+      updated,
+      MemberInvitation(
+        id: 'OTHER',
+        version: 3,
+        inviterId: 'owner',
+        inviteeId: 'm',
+        invitationCode: 'OTHER',
+      ),
+    ];
+    await repo.saveMemberInvitation(updated, old);
+    expect(store.rows.containsKey('member_invitations/OTHER'), false);
     expect(store.rows.containsKey('member_invitations/OLD'), false);
     expect(store.rows['member_invitations/NEW']!['version'], 1);
     await expectLater(
-      repo.updateMemberInvitation(updated),
+      repo.saveMemberInvitation(updated, old),
       throwsA(isA<FirebaseException>()),
     );
     expect(store.commits, 1);

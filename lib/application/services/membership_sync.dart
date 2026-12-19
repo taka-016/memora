@@ -13,8 +13,9 @@ class MembershipSync {
   Future<bool> waitForRegistration() {
     (String, Set<String>)? expected;
     return _wait(() async {
+      final claims = await refresh();
       final (member, groups) = expected ??= await registration();
-      final ids = await _groups(member);
+      final ids = _groups(member, claims);
       return ids != null &&
           ids.length == groups.length &&
           ids.containsAll(groups);
@@ -25,11 +26,12 @@ class MembershipSync {
     String memberId,
     String groupId, {
     required bool joined,
-  }) =>
-      _wait(() async => (await _groups(memberId))?.contains(groupId) == joined);
+  }) => _wait(
+    () async =>
+        (_groups(memberId, await refresh()))?.contains(groupId) == joined,
+  );
 
-  Future<Set<String>?> _groups(String memberId) async {
-    final claims = await refresh();
+  Set<String>? _groups(String memberId, Map<String, dynamic> claims) {
     final groups = claims['groupIds'];
     if (claims['memberId'] != memberId ||
         groups is! List ||

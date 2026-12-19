@@ -278,8 +278,8 @@ class TopPageTestContext {
     ).thenAnswer((_) async => []);
     when(mockMemberInvitationQueryService.getByInvitationCode(any))
         .thenAnswer((_) async => null);
-    when(mockMemberInvitationQueryService.getByInviteeId(any))
-        .thenAnswer((_) async => null);
+    when(mockMemberInvitationQueryService.getAllByInviteeId(any))
+        .thenAnswer((_) async => []);
     when(mockDvcPointContractRepository.deleteDvcPointContract(any))
         .thenAnswer((_) async {});
     when(mockDvcPointContractRepository.deleteDvcPointContractsByGroupId(any))
@@ -326,9 +326,7 @@ class TopPageTestContext {
         .thenAnswer((_) async => 'member-event-1');
     when(mockMemberInvitationRepository.deleteMemberInvitation(any))
         .thenAnswer((_) async {});
-    when(mockMemberInvitationRepository.saveMemberInvitation(any))
-        .thenAnswer((_) async {});
-    when(mockMemberInvitationRepository.updateMemberInvitation(any))
+    when(mockMemberInvitationRepository.saveMemberInvitation(any, any))
         .thenAnswer((_) async {});
 
     testMember = MemberDto(

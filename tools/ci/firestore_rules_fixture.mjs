@@ -3,9 +3,9 @@ const host = process.env.FIRESTORE_EMULATOR_HOST;
 assert.ok(host, 'Firestore Emulator上で実行してください');
 export const root = `http://${host}/v1/projects/demo-memora/databases/(default)/documents`;
 const documentRoot = root.split('/v1/')[1];
-export function token(uid, verified = true) {
+export function token(uid, verified = true, claims = {}) {
   const enc = x => Buffer.from(JSON.stringify(x)).toString('base64url');
-  return `${enc({alg:'none',typ:'JWT'})}.${enc({sub:uid,user_id:uid,aud:'demo-memora',iss:'https://securetoken.google.com/demo-memora',iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600,email_verified:verified,firebase:{sign_in_provider:'password'}})}.`;
+  return `${enc({alg:'none',typ:'JWT'})}.${enc({sub:uid,user_id:uid,aud:'demo-memora',iss:'https://securetoken.google.com/demo-memora',iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600,...claims,email_verified:verified,firebase:{sign_in_provider:'password'}})}.`;
 }
 export const raw = value => ({__value:value});
 function encode(value) {
@@ -39,5 +39,10 @@ export async function fixture(prefix, extraGroups=[]) {
     write(`members/${invitee}`,{version:1,accountId:null,ownerId:member}),
     ...groups.map(g=>write(`group_members/${g}:${member}`,{groupId:g,memberId:member,isAdministrator:false})),
   ],200,'グループとメンバーを準備');
-  return {uid,member,group,invitee};
+  return {uid:token(uid,true,{memberId:member,groupIds:groups}),member,group,invitee};
+}
+
+export function stamped(path, data) {
+  return {...write(path,data), updateTransforms: ['createdAt','updatedAt'].map(
+    fieldPath => ({fieldPath, setToServerValue:'REQUEST_TIME'}))};
 }

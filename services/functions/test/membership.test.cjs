@@ -85,3 +85,32 @@ test('所属の表示項目だけを差分補正し、削除したメンバー�
   assert.deepEqual(displayChanges({ ...link, ...person }, person), {});
   assert.deepEqual(displayChanges(link), { displayName: undefined, gender: undefined });
 });
+
+test('日次補正は変更なしと容量超過を区別し、対象別に件数を記録する', async t => {
+  const { reconcile } = require('../dist/reconcile');
+  const log = t.mock.method(console, 'info', () => {});
+  t.mock.method(console, 'error', () => {});
+  await reconcile({
+    async read() { return projectMemberships([{id:'m',groupCount:0}],new Set(),[]); },
+    async *users() { yield 'unchanged'; yield 'large'; yield 'changed'; },
+    async saveClaims(uid) {
+      if (uid === 'large') claimsFor({ role: 'あ'.repeat(340) });
+      return uid === 'changed';
+    },
+  });
+  assert.deepEqual(log.mock.calls.at(-1).arguments[0], {
+    groupCount:{checked:1,updated:0,failed:0},
+    display:{checked:0,updated:0,failed:0},
+    claims:{checked:3,updated:1,failed:1},
+  });
+});
+
+test('移行は一意な本人だけ補完し、補完済みは再更新しない', () => {
+  const { plan } = require('../migration/registrations.cjs');
+  const members = [{id:'m',accountId:'u'}, {id:'n',accountId:null}];
+  assert.deepEqual(plan(members,[{id:'u'}]),[['u','m']]);
+  assert.deepEqual(plan(members,[{id:'u',memberId:'m'}]),[]);
+  assert.throws(()=>plan(members,[{id:'u',memberId:'n'}]));
+  assert.throws(()=>plan([...members,{id:'x',accountId:'u'}],[{id:'u'}]));
+  assert.throws(()=>plan(members,[{id:'unknown'}]));
+});

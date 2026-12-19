@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memora/application/dtos/member/member_invitation_dto.dart';
 import 'package:memora/infrastructure/queries/member/firestore_member_invitation_query_service.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -55,52 +54,13 @@ void main() {
       expect(result.map((i) => '${i.id}:${i.version}'), ['i:2', 'j:3']);
     });
 
-    test('inviteeIdで招待情報を取得する', () async {
-      const inviteeId = 'invitee001';
-      final mockQuery = MockQuery<Map<String, dynamic>>();
-      final mockSnapshot = MockQuerySnapshot<Map<String, dynamic>>();
-      final mockDoc = MockQueryDocumentSnapshot<Map<String, dynamic>>();
-
-      when(mockInvitationCollection.where('inviteeId', isEqualTo: inviteeId))
-          .thenReturn(mockQuery);
-      when(mockQuery.get()).thenAnswer((_) async => mockSnapshot);
-      when(mockSnapshot.docs).thenReturn([mockDoc]);
-      when(mockDoc.id).thenReturn('invitation123');
-      when(mockDoc.data()).thenReturn({
-        'inviteeId': inviteeId,
-        'inviterId': 'inviter001',
-        'invitationCode': 'CODE123',
-      });
-
-      final result = await service.getByInviteeId(inviteeId);
-
-      expect(result, isNotNull);
-      expect(result, isA<MemberInvitationDto>());
-      expect(result!.invitationCode, 'CODE123');
-    });
-
-    test('inviteeIdで該当なしの場合はnullを返す', () async {
-      const inviteeId = 'invitee404';
-      final mockQuery = MockQuery<Map<String, dynamic>>();
-      final mockSnapshot = MockQuerySnapshot<Map<String, dynamic>>();
-
-      when(mockInvitationCollection.where('inviteeId', isEqualTo: inviteeId))
-          .thenReturn(mockQuery);
-      when(mockQuery.get()).thenAnswer((_) async => mockSnapshot);
-      when(mockSnapshot.docs).thenReturn([]);
-
-      final result = await service.getByInviteeId(inviteeId);
-
-      expect(result, isNull);
-    });
-
     test('inviteeId取得時に例外が発生した場合は取得失敗を伝える', () async {
       when(
         mockInvitationCollection.where(any, isEqualTo: anyNamed('isEqualTo')),
       ).thenThrow(TestException('Firestore error'));
 
       await expectLater(
-        service.getByInviteeId('invitee001'),
+        service.getAllByInviteeId('invitee001'),
         throwsA(isA<TestException>()),
       );
     });

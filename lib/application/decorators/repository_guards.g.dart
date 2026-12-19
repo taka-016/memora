@@ -413,23 +413,20 @@ class GuardedMemberInvitationRepository implements MemberInvitationRepository {
   final Future<void> Function() _ensureAvailable;
   @override
   Future<void> acceptInvitation(
-    Member member,
-    List<MemberInvitation> invitations,
+    String accountId,
+    MemberInvitation invitation,
   ) async {
     await _ensureAvailable();
-    return await _delegate.acceptInvitation(member, invitations);
+    return await _delegate.acceptInvitation(accountId, invitation);
   }
 
   @override
-  Future<void> saveMemberInvitation(MemberInvitation memberInvitation) async {
+  Future<void> saveMemberInvitation(
+    MemberInvitation memberInvitation,
+    List<MemberInvitation> previous,
+  ) async {
     await _ensureAvailable();
-    return await _delegate.saveMemberInvitation(memberInvitation);
-  }
-
-  @override
-  Future<void> updateMemberInvitation(MemberInvitation memberInvitation) async {
-    await _ensureAvailable();
-    return await _delegate.updateMemberInvitation(memberInvitation);
+    return await _delegate.saveMemberInvitation(memberInvitation, previous);
   }
 
   @override
