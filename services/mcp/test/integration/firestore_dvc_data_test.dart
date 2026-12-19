@@ -14,16 +14,24 @@ void main() {
       await server.close(force: true);
     });
     final collections = <String>[];
+    final childContracts = <String>[];
     server.listen((request) async {
       final body = jsonDecode(await utf8.decoder.bind(request).join());
       final query = body['structuredQuery'];
       final collection = query['from'].single['collectionId'] as String;
       collections.add(collection);
-      expect(query['where']['fieldFilter'], {
+      final filters = query['where']['compositeFilter']?['filters'] as List?;
+      final groupFilter = filters?.first ?? query['where']['fieldFilter'];
+      expect(filters == null ? groupFilter : groupFilter['fieldFilter'], {
         'field': {'fieldPath': 'groupId'},
         'op': 'EQUAL',
         'value': {'stringValue': 'group-1'},
       });
+      if (filters != null) {
+        childContracts.add(
+          filters.last['fieldFilter']['value']['stringValue'] as String,
+        );
+      }
       final fields = <String, Object>{
         'groupId': {'stringValue': 'group-1'},
         ...switch (collection) {
@@ -78,6 +86,7 @@ void main() {
         ],
       },
     );
+    expect(childContracts, ['contract-1', 'contract-1']);
     expect(
       collections,
       unorderedEquals([
