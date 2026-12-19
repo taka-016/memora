@@ -19,6 +19,18 @@ void main() {
       final body = jsonDecode(await utf8.decoder.bind(request).join());
       final query = body['structuredQuery'];
       final collection = query['from'].single['collectionId'] as String;
+      final orderField = switch (collection) {
+        'dvc_point_contracts' => 'contractName',
+        'dvc_point_usages' => 'usageYearMonth',
+        'dvc_limited_points' => 'startYearMonth',
+        _ => throw StateError('想定外のコレクション'),
+      };
+      expect(query['orderBy'], [
+        {
+          'field': {'fieldPath': orderField},
+          'direction': 'ASCENDING',
+        },
+      ]);
       collections.add(collection);
       final filters = query['where']['compositeFilter']?['filters'] as List?;
       final groupFilter = filters?.first ?? query['where']['fieldFilter'];
@@ -123,5 +135,35 @@ void main() {
         'dvc_limited_points',
       ]),
     );
+  });
+
+  test('契約がないグループでは契約一覧だけを取得する', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final client = HttpClient();
+    addTearDown(() async {
+      client.close(force: true);
+      await server.close(force: true);
+    });
+    final collections = <String>[];
+    server.listen((request) async {
+      final body = jsonDecode(await utf8.decoder.bind(request).join());
+      collections.add(
+        body['structuredQuery']['from'].single['collectionId'] as String,
+      );
+      request.response.write('[]');
+      await request.response.close();
+    });
+    final data = FirestoreDvcData(
+      client: client,
+      runQuery: Uri.http('127.0.0.1:${server.port}', '/documents:runQuery'),
+      accessToken: () async => 'test-token',
+    );
+
+    final result = await data.load('group-1');
+
+    expect(result.contracts, isEmpty);
+    expect(result.usages, isEmpty);
+    expect(result.limitedPoints, isEmpty);
+    expect(collections, ['dvc_point_contracts']);
   });
 }
