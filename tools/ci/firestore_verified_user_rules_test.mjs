@@ -128,3 +128,5 @@ await expectCommit(f.uid,[
 await expectCommit(f.uid,[
   write('members/archived',{ownerId:f.member,version:1,accountId:null,groupCount:0}),
 ],403,'退避済みメンバーIDで過去の所属を取得できない');
+
+assert.equal(await get('shopping_list_items/new-item',joined),404,'品物の追加・名称変更前に同名の品物がないことを確認できる');
