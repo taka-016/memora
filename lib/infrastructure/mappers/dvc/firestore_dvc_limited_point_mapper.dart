@@ -3,7 +3,7 @@ import 'package:memora/application/dtos/dvc/dvc_limited_point_dto.dart';
 import 'package:memora/domain/entities/dvc/dvc_limited_point.dart';
 import 'package:memora_core/infrastructure/dvc/dvc_firestore_mapper.dart';
 
-import '../../queries/dvc/dvc_firestore_sdk.dart';
+import '../../queries/dvc/dvc_firestore_sdk_adapter.dart';
 
 import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 

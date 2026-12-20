@@ -11,8 +11,8 @@ Map<String, Object?> decodeDvcFirestoreFields(Map<String, dynamic> data) => {
     },
 };
 
-class DvcFirestoreSdk {
-  const DvcFirestoreSdk(this._firestore);
+class DvcFirestoreSdkAdapter {
+  const DvcFirestoreSdkAdapter(this._firestore);
 
   final FirebaseFirestore _firestore;
 

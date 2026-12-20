@@ -1,4 +1,4 @@
-import 'package:memora/infrastructure/queries/dvc/dvc_firestore_sdk.dart';
+import 'package:memora/infrastructure/queries/dvc/dvc_firestore_sdk_adapter.dart';
 import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
@@ -47,7 +47,7 @@ class FirestoreDvcChildStore {
 
   Future<void> deleteByGroupId(String groupId) async {
     final children = await DvcFirestoreQueries(
-      DvcFirestoreSdk(_firestore).query,
+      DvcFirestoreSdkAdapter(_firestore).query,
     ).children(_collection, groupId, null, null);
     final contractIds = children
         .map((child) => child.fields['contractId'] as String)

@@ -1,6 +1,6 @@
 import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
 
-import 'dvc_firestore_sdk.dart';
+import 'dvc_firestore_sdk_adapter.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/dvc/dvc_point_usage_dto.dart';
@@ -21,7 +21,7 @@ class FirestoreDvcPointUsageQueryService implements DvcPointUsageQueryService {
     String? contractId,
   }) async {
     try {
-      return await DvcFirestoreQueries(DvcFirestoreSdk(_firestore).query)
+      return await DvcFirestoreQueries(DvcFirestoreSdkAdapter(_firestore).query)
           .getDvcPointUsagesByGroupId(
             groupId,
             orderBy: orderBy,
