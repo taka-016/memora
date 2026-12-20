@@ -217,6 +217,50 @@ void main() {
     expect(find.text('牛乳').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('検索欄が画面外に出ても入力が保持される', (tester) async {
+    final store = _ShoppingListStore()
+      ..historyPage = (_) => (
+        items: List.generate(
+          40,
+          (index) => ShoppingListItemMapper.toDto(
+            ShoppingListItem(
+              id: '$index',
+              groupId: 'group',
+              name: '牛乳$index',
+            ).check(DateTime.utc(2026, 11, 25)),
+          ),
+        ),
+        next: null,
+      );
+    await _openShoppingList(tester, store);
+    await tester.tap(find.widgetWithText(TextButton, '購入履歴'));
+    await tester.pumpAndSettle();
+
+    final search = find.widgetWithText(TextField, '品物名で検索');
+    await tester.enterText(search, '乳');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    final history = find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('牛乳39'),
+      400,
+      scrollable: history,
+    );
+    expect(search, findsNothing);
+    await tester.scrollUntilVisible(search, -400, scrollable: history);
+    final input = find.descendant(
+      of: search,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(input).controller.text, '乳');
+  });
+
   testWidgets('ページをまたいで購入日時が変わった品物は履歴に1件だけ表示する', (tester) async {
     final recent = ShoppingListItemMapper.toDto(
       _milk().check(DateTime.utc(2026, 11, 25)),
