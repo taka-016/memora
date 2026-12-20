@@ -530,7 +530,7 @@ class _ShoppingHistory extends HookConsumerWidget {
 
     return SafeArea(
       top: false,
-      child: Column(
+      child: ListView(
         children: [
           ListTile(title: const Text('購入履歴'), trailing: const CloseButton()),
           Padding(
@@ -548,95 +548,81 @@ class _ShoppingHistory extends HookConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Semantics(liveRegion: true, child: Text(message.value!)),
             ),
-          Expanded(
-            child: ListView(
-              children: [
-                for (final item in visibleItems)
-                  ListTile(
-                    title: Text(item.name),
-                    subtitle: Text(
-                      MaterialLocalizations.of(context)
-                          .formatCompactDate(item.purchasedAt!.toLocal()),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        TextButton(
-                          onPressed: state.saving || !state.unchecked.hasValue
-                              ? null
-                              : () async {
-                                  final existing = state.unchecked.requireValue
-                                      .where(
-                                        (entry) =>
-                                            entry.id == item.id &&
-                                            entry.name == item.name,
-                                      )
-                                      .firstOrNull;
-                                  final saved = existing == null
-                                      ? await _save(
-                                          context,
-                                          () => notifier.registerFromHistory(
-                                            item,
-                                          ),
-                                          retry: false,
-                                          modal: true,
-                                        )
-                                      : await _editExistingQuantity(
-                                          context,
-                                          notifier,
-                                          existing,
-                                          '',
-                                          modal: true,
-                                        );
-                                  if (saved && context.mounted) {
-                                    if (existing == null) {
-                                      message.value =
-                                          '${item.name}を買い物リストに追加しました';
-                                    } else {
-                                      await notifier.loadHistory(refresh: true);
-                                    }
-                                  }
-                                },
-                          child: const Text('再登録'),
-                        ),
-                        IconButton(
-                          tooltip: '購入履歴を削除',
-                          onPressed: state.saving
-                              ? null
-                              : () async {
-                                  if (await _confirmDelete(
-                                        context,
-                                        item.name,
-                                      ) &&
-                                      context.mounted) {
-                                    await _save(
-                                      context,
-                                      () => notifier.deleteHistory(item),
-                                      retry: false,
-                                      modal: true,
-                                    );
-                                  }
-                                },
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (history.loading ||
-                    (searching && history.next != null && !history.hasError))
-                  const Center(child: CircularProgressIndicator())
-                else if (history.hasError || history.next != null)
+          for (final item in visibleItems)
+            ListTile(
+              title: Text(item.name),
+              subtitle: Text(
+                MaterialLocalizations.of(context)
+                    .formatCompactDate(item.purchasedAt!.toLocal()),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   TextButton(
-                    onPressed: notifier.loadHistory,
-                    child: Text(history.hasError ? '取得できませんでした。再試行' : 'さらに表示'),
-                  )
-                else if (visibleItems.isEmpty)
-                  ListTile(
-                    title: Text(searching ? '該当する購入履歴はありません' : '購入履歴はありません'),
+                    onPressed: state.saving || !state.unchecked.hasValue
+                        ? null
+                        : () async {
+                            final existing = state.unchecked.requireValue
+                                .where(
+                                  (entry) =>
+                                      entry.id == item.id &&
+                                      entry.name == item.name,
+                                )
+                                .firstOrNull;
+                            final saved = existing == null
+                                ? await _save(
+                                    context,
+                                    () => notifier.registerFromHistory(item),
+                                    retry: false,
+                                    modal: true,
+                                  )
+                                : await _editExistingQuantity(
+                                    context,
+                                    notifier,
+                                    existing,
+                                    '',
+                                    modal: true,
+                                  );
+                            if (saved && context.mounted) {
+                              if (existing == null) {
+                                message.value = '${item.name}を買い物リストに追加しました';
+                              } else {
+                                await notifier.loadHistory(refresh: true);
+                              }
+                            }
+                          },
+                    child: const Text('再登録'),
                   ),
-              ],
+                  IconButton(
+                    tooltip: '購入履歴を削除',
+                    onPressed: state.saving
+                        ? null
+                        : () async {
+                            if (await _confirmDelete(context, item.name) &&
+                                context.mounted) {
+                              await _save(
+                                context,
+                                () => notifier.deleteHistory(item),
+                                retry: false,
+                                modal: true,
+                              );
+                            }
+                          },
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
             ),
-          ),
+          if (history.loading ||
+              (searching && history.next != null && !history.hasError))
+            const Center(child: CircularProgressIndicator())
+          else if (history.hasError || history.next != null)
+            TextButton(
+              onPressed: notifier.loadHistory,
+              child: Text(history.hasError ? '取得できませんでした。再試行' : 'さらに表示'),
+            )
+          else if (visibleItems.isEmpty)
+            ListTile(title: Text(searching ? '該当する購入履歴はありません' : '購入履歴はありません')),
         ],
       ),
     );
