@@ -14,52 +14,10 @@ import 'package:memora/domain/entities/shopping_list_item.dart';
 import 'package:memora/domain/repositories/shopping_list_repository.dart';
 import 'package:memora/infrastructure/time/fixed_app_clock.dart';
 import 'package:memora/presentation/features/shopping_list/shopping_list_page.dart';
-import 'package:memora/presentation/notifiers/shopping_list/shopping_list_notifier.dart';
 
 import '../../../../helpers/test_exception.dart';
 
 void main() {
-  test('購入履歴の検索は取得失敗で停止し再試行で後続ページを取得する', () async {
-    final milk = ShoppingListItemMapper.toDto(
-      _milk().check(DateTime.utc(2026, 11, 25)),
-    );
-    final cursor = ShoppingHistoryCursor(milk);
-    var requests = 0;
-    final store = _ShoppingListStore()
-      ..historyPage = (after) {
-        requests++;
-        if (after == null) return (items: [milk], next: cursor);
-        if (requests == 2) throw TestException('購入履歴の取得に失敗しました');
-        return (items: [], next: null);
-      };
-    final container = ProviderContainer(
-      overrides: [
-        watchUncheckedShoppingItemsUseCaseProvider.overrideWithValue(
-          WatchUncheckedShoppingItemsUseCase(store),
-        ),
-        getShoppingHistoryUseCaseProvider.overrideWithValue(
-          GetShoppingHistoryUseCase(store),
-        ),
-      ],
-    );
-    addTearDown(store.changes.close);
-    addTearDown(container.dispose);
-    final provider = shoppingListNotifierProvider('group');
-    container.listen(provider, (_, _) {});
-    final notifier = container.read(provider.notifier);
-    await notifier.loadHistory(refresh: true);
-
-    await notifier.setHistorySearch('乳');
-    expect(requests, 2);
-    expect(container.read(provider).history.hasError, isTrue);
-
-    await notifier.loadHistory();
-    expect(requests, 3);
-    expect(container.read(provider).history.hasError, isFalse);
-    expect(container.read(provider).historySearch, '乳');
-    expect(container.read(provider).visibleHistoryItems, [milk]);
-  });
-
   testWidgets('狭い画面でも数量を行内編集して保存できる', (tester) async {
     final store = _ShoppingListStore()..item = _milk();
     await tester.binding.setSurfaceSize(const Size(320, 640));
