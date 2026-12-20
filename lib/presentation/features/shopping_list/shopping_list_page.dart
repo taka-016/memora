@@ -502,8 +502,9 @@ class _ShoppingHistory extends HookConsumerWidget {
     final state = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
     final history = state.history;
-    final query = useState('');
-    final searchText = query.value.trim().toLowerCase();
+    final query = useTextEditingController();
+    useListenable(query);
+    final searchText = query.text.trim().toLowerCase();
     final searching = searchText.isNotEmpty;
     final visibleItems = history.items
         .where((item) => item.name.toLowerCase().contains(searchText))
@@ -536,11 +537,11 @@ class _ShoppingHistory extends HookConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
+              controller: query,
               decoration: const InputDecoration(
                 labelText: '品物名で検索',
                 prefixIcon: Icon(Icons.search),
               ),
-              onChanged: (value) => query.value = value,
             ),
           ),
           if (message.value != null)
