@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -68,7 +69,7 @@ class ShoppingListPage extends HookConsumerWidget {
             trailing: TextButton(
               onPressed: state.saving
                   ? null
-                  : () => _showHistory(context, groupId),
+                  : () => _showHistory(context, groupId, notifier),
               child: const Text('購入履歴'),
             ),
           ),
@@ -475,8 +476,14 @@ class _QuantityDialog extends HookWidget {
   }
 }
 
-Future<void> _showHistory(BuildContext context, String groupId) =>
-    showModalBottomSheet<void>(
+Future<void> _showHistory(
+  BuildContext context,
+  String groupId,
+  ShoppingListNotifier notifier,
+) async {
+  unawaited(notifier.loadHistory(refresh: true));
+  try {
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -490,6 +497,10 @@ Future<void> _showHistory(BuildContext context, String groupId) =>
         ),
       ),
     );
+  } finally {
+    await notifier.setHistorySearch('');
+  }
+}
 
 class _ShoppingHistory extends HookConsumerWidget {
   const _ShoppingHistory({required this.groupId});
@@ -503,31 +514,8 @@ class _ShoppingHistory extends HookConsumerWidget {
     final notifier = ref.read(provider.notifier);
     final history = state.history;
     final query = useTextEditingController();
-    useListenable(query);
-    final searchText = query.text.trim().toLowerCase();
-    final searching = searchText.isNotEmpty;
-    final visibleItems = history.items
-        .where((item) => item.name.toLowerCase().contains(searchText))
-        .toList();
+    final visibleItems = state.visibleHistoryItems.toList();
     final message = useState<String?>(null);
-    useEffect(() {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) notifier.loadHistory(refresh: true);
-      });
-      return null;
-    }, [notifier]);
-
-    useEffect(() {
-      if (searching &&
-          history.next != null &&
-          !history.loading &&
-          !history.hasError) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (context.mounted) notifier.loadHistory();
-        });
-      }
-      return null;
-    }, [notifier, searching, history]);
 
     return SafeArea(
       top: false,
@@ -538,6 +526,7 @@ class _ShoppingHistory extends HookConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               controller: query,
+              onChanged: notifier.setHistorySearch,
               decoration: const InputDecoration(
                 labelText: '品物名で検索',
                 prefixIcon: Icon(Icons.search),
@@ -614,8 +603,7 @@ class _ShoppingHistory extends HookConsumerWidget {
                 ],
               ),
             ),
-          if (history.loading ||
-              (searching && history.next != null && !history.hasError))
+          if (history.loading)
             const Center(child: CircularProgressIndicator())
           else if (history.hasError || history.next != null)
             TextButton(
@@ -623,7 +611,11 @@ class _ShoppingHistory extends HookConsumerWidget {
               child: Text(history.hasError ? '取得できませんでした。再試行' : 'さらに表示'),
             )
           else if (visibleItems.isEmpty)
-            ListTile(title: Text(searching ? '該当する購入履歴はありません' : '購入履歴はありません')),
+            ListTile(
+              title: Text(
+                state.searchingHistory ? '該当する購入履歴はありません' : '購入履歴はありません',
+              ),
+            ),
         ],
       ),
     );
