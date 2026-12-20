@@ -59,7 +59,7 @@ final class ShoppingListNotifierProvider
 }
 
 String _$shoppingListNotifierHash() =>
-    r'c33f774f116190de8030cf501c117ebbe5bb71a8';
+    r'bed126db8852028aea20f32e85c0cd688cb85da5';
 
 final class ShoppingListNotifierFamily extends $Family
     with
