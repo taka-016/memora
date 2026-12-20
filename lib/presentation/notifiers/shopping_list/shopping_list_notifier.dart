@@ -54,6 +54,18 @@ class ShoppingListNotifier extends _$ShoppingListNotifier {
         );
   }
 
+  Future<void> setHistorySearch(String input) async {
+    if (!ref.mounted) return;
+    final search = input.trim().toLowerCase();
+    if (state.historySearch == search) return;
+    state = state.copyWith(historySearch: search);
+    if (state.searchingHistory &&
+        state.history.next != null &&
+        !state.history.hasError) {
+      await loadHistory();
+    }
+  }
+
   Future<void> loadHistory({bool refresh = false}) async {
     final current = state.history;
     if (!refresh &&
@@ -62,7 +74,7 @@ class ShoppingListNotifier extends _$ShoppingListNotifier {
       return;
     }
     final generation = ++_historyGeneration;
-    final previous = refresh ? const ShoppingHistoryState() : current;
+    var previous = refresh ? const ShoppingHistoryState() : current;
     state = state.copyWith(
       history: ShoppingHistoryState(
         items: previous.items,
@@ -70,30 +82,35 @@ class ShoppingListNotifier extends _$ShoppingListNotifier {
         loading: true,
       ),
     );
-    try {
-      final page = await ref
-          .read(getShoppingHistoryUseCaseProvider)
-          .execute(groupId, after: previous.next);
-      if (generation != _historyGeneration) return;
-      final receivedIds = page.items.map((item) => item.id).toSet();
-      state = state.copyWith(
-        history: ShoppingHistoryState(
+    while (generation == _historyGeneration) {
+      try {
+        final page = await ref
+            .read(getShoppingHistoryUseCaseProvider)
+            .execute(groupId, after: previous.next);
+        if (generation != _historyGeneration) return;
+        final receivedIds = page.items.map((item) => item.id).toSet();
+        final continueSearch = state.searchingHistory && page.next != null;
+        previous = ShoppingHistoryState(
           items: List.unmodifiable([
             ...previous.items.where((item) => !receivedIds.contains(item.id)),
             ...page.items,
           ]),
           next: page.next,
-        ),
-      );
-    } catch (_) {
-      if (generation != _historyGeneration) return;
-      state = state.copyWith(
-        history: ShoppingHistoryState(
-          items: previous.items,
-          next: previous.next,
-          hasError: true,
-        ),
-      );
+          loading: continueSearch,
+        );
+        state = state.copyWith(history: previous);
+        if (!continueSearch) return;
+      } catch (_) {
+        if (generation != _historyGeneration) return;
+        state = state.copyWith(
+          history: ShoppingHistoryState(
+            items: previous.items,
+            next: previous.next,
+            hasError: true,
+          ),
+        );
+        return;
+      }
     }
   }
 

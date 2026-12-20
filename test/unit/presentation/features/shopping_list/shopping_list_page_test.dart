@@ -161,6 +161,106 @@ void main() {
     expect(find.widgetWithText(TextButton, '閉じる'), findsOneWidget);
   });
 
+  testWidgets('入力すると後続ページも品物名で絞り込まれ入力を消すと解除される', (tester) async {
+    final milk = ShoppingListItemMapper.toDto(
+      _milk().check(DateTime.utc(2026, 11, 25)),
+    );
+    final bread = ShoppingListItemMapper.toDto(
+      ShoppingListItem(
+        id: 'bread',
+        groupId: 'group',
+        name: '食パン',
+      ).check(DateTime.utc(2026, 11, 24)),
+    );
+    final store = _ShoppingListStore()
+      ..historyPage = (after) => after == null
+          ? (items: [milk], next: ShoppingHistoryCursor(milk))
+          : (items: [bread], next: null);
+    await _openShoppingList(tester, store);
+    await tester.tap(find.widgetWithText(TextButton, '購入履歴'));
+    await tester.pumpAndSettle();
+
+    final search = find.widgetWithText(TextField, '品物名で検索');
+    await tester.enterText(search, ' パン ');
+    await tester.pumpAndSettle();
+    expect(find.text('牛乳'), findsNothing);
+    expect(find.text('食パン'), findsOneWidget);
+
+    await tester.enterText(search, 'りんご');
+    await tester.pump();
+    expect(find.text('該当する購入履歴はありません'), findsOneWidget);
+
+    await tester.enterText(search, '');
+    await tester.pump();
+    expect(find.text('牛乳'), findsOneWidget);
+    expect(find.text('食パン'), findsOneWidget);
+  });
+
+  testWidgets('キーボード表示中に高さが限られていても購入履歴を検索できる', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 320));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(tester.view.resetViewInsets);
+    final store = _ShoppingListStore()
+      ..item = _milk().check(DateTime.utc(2026, 11, 25));
+    await _openShoppingList(tester, store, resizeToAvoidBottomInset: false);
+    await tester.tap(find.widgetWithText(TextButton, '購入履歴'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, '品物名で検索'), '乳');
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 240 * tester.view.devicePixelRatio,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('牛乳'));
+    await tester.pumpAndSettle();
+    expect(find.text('牛乳').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('検索欄が画面外に出ても入力が保持される', (tester) async {
+    final store = _ShoppingListStore()
+      ..historyPage = (_) => (
+        items: List.generate(
+          40,
+          (index) => ShoppingListItemMapper.toDto(
+            ShoppingListItem(
+              id: '$index',
+              groupId: 'group',
+              name: '牛乳$index',
+            ).check(DateTime.utc(2026, 11, 25)),
+          ),
+        ),
+        next: null,
+      );
+    await _openShoppingList(tester, store);
+    await tester.tap(find.widgetWithText(TextButton, '購入履歴'));
+    await tester.pumpAndSettle();
+
+    final search = find.widgetWithText(TextField, '品物名で検索');
+    await tester.enterText(search, '乳');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    final history = find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('牛乳39'),
+      400,
+      scrollable: history,
+    );
+    expect(search, findsNothing);
+    await tester.scrollUntilVisible(search, -400, scrollable: history);
+    final input = find.descendant(
+      of: search,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(input).controller.text, '乳');
+  });
+
   testWidgets('ページをまたいで購入日時が変わった品物は履歴に1件だけ表示する', (tester) async {
     final recent = ShoppingListItemMapper.toDto(
       _milk().check(DateTime.utc(2026, 11, 25)),
@@ -188,6 +288,7 @@ Future<void> _openShoppingList(
   WidgetTester tester,
   _ShoppingListStore store, {
   TextScaler textScaler = TextScaler.noScaling,
+  bool resizeToAvoidBottomInset = true,
 }) async {
   final clock = FixedAppClock(DateTime.utc(2026, 11, 25));
   addTearDown(store.changes.close);
@@ -222,6 +323,7 @@ Future<void> _openShoppingList(
           child: child!,
         ),
         home: Scaffold(
+          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
           body: ShoppingListPage(
             groupId: 'group',
             groupName: '家族',

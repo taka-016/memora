@@ -7,20 +7,32 @@ class ShoppingListState {
     this.unchecked = const AsyncLoading(),
     this.history = const ShoppingHistoryState(),
     this.saving = false,
+    this.historySearch = '',
   });
 
   final AsyncValue<List<ShoppingListItemDto>> unchecked;
   final ShoppingHistoryState history;
   final bool saving;
+  final String historySearch;
+
+  bool get searchingHistory => historySearch.isNotEmpty;
+
+  Iterable<ShoppingListItemDto> get visibleHistoryItems => searchingHistory
+      ? history.items.where(
+          (item) => item.name.toLowerCase().contains(historySearch),
+        )
+      : history.items;
 
   ShoppingListState copyWith({
     AsyncValue<List<ShoppingListItemDto>>? unchecked,
     ShoppingHistoryState? history,
     bool? saving,
+    String? historySearch,
   }) => ShoppingListState(
     unchecked: unchecked ?? this.unchecked,
     history: history ?? this.history,
     saving: saving ?? this.saving,
+    historySearch: historySearch ?? this.historySearch,
   );
 }
 
