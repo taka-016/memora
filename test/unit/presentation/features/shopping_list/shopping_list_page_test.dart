@@ -161,6 +161,41 @@ void main() {
     expect(find.widgetWithText(TextButton, '閉じる'), findsOneWidget);
   });
 
+  testWidgets('入力すると後続ページも品物名で絞り込まれ入力を消すと解除される', (tester) async {
+    final milk = ShoppingListItemMapper.toDto(
+      _milk().check(DateTime.utc(2026, 11, 25)),
+    );
+    final bread = ShoppingListItemMapper.toDto(
+      ShoppingListItem(
+        id: 'bread',
+        groupId: 'group',
+        name: '食パン',
+      ).check(DateTime.utc(2026, 11, 24)),
+    );
+    final store = _ShoppingListStore()
+      ..historyPage = (after) => after == null
+          ? (items: [milk], next: ShoppingHistoryCursor(milk))
+          : (items: [bread], next: null);
+    await _openShoppingList(tester, store);
+    await tester.tap(find.widgetWithText(TextButton, '購入履歴'));
+    await tester.pumpAndSettle();
+
+    final search = find.widgetWithText(TextField, '品物名で検索');
+    await tester.enterText(search, ' パン ');
+    await tester.pumpAndSettle();
+    expect(find.text('牛乳'), findsNothing);
+    expect(find.text('食パン'), findsOneWidget);
+
+    await tester.enterText(search, 'りんご');
+    await tester.pump();
+    expect(find.text('該当する購入履歴はありません'), findsOneWidget);
+
+    await tester.enterText(search, '');
+    await tester.pump();
+    expect(find.text('牛乳'), findsOneWidget);
+    expect(find.text('食パン'), findsOneWidget);
+  });
+
   testWidgets('ページをまたいで購入日時が変わった品物は履歴に1件だけ表示する', (tester) async {
     final recent = ShoppingListItemMapper.toDto(
       _milk().check(DateTime.utc(2026, 11, 25)),
