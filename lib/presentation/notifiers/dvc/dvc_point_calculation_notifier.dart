@@ -175,9 +175,19 @@ class DvcPointCalculationNotifier extends Notifier<DvcPointCalculationState> {
   Future<void> _loadInitialData() async {
     await Future.wait([
       _loadGroup(isInitialLoad: true),
-      _loadContracts(isInitialLoad: true),
-      _loadLimitedPoints(isInitialLoad: true),
-      _loadPointUsages(isInitialLoad: true),
+      _loadInitialPointData(),
+    ]);
+  }
+
+  Future<void> _loadInitialPointData() async {
+    await _loadContracts(isInitialLoad: true);
+    if (!ref.mounted) return;
+    final contractIds = state.contractsStatus == DvcPointDataLoadStatus.success
+        ? state.contracts.map((contract) => contract.id).toList()
+        : null;
+    await Future.wait([
+      _loadLimitedPoints(isInitialLoad: true, contractIds: contractIds),
+      _loadPointUsages(isInitialLoad: true, contractIds: contractIds),
     ]);
   }
 
@@ -244,7 +254,10 @@ class DvcPointCalculationNotifier extends Notifier<DvcPointCalculationState> {
     }
   }
 
-  Future<void> _loadLimitedPoints({required bool isInitialLoad}) async {
+  Future<void> _loadLimitedPoints({
+    required bool isInitialLoad,
+    List<String>? contractIds,
+  }) async {
     state = state.copyWith(
       limitedPointsStatus: _loadingStatus(isInitialLoad),
       clearLimitedPointsError: true,
@@ -252,7 +265,7 @@ class DvcPointCalculationNotifier extends Notifier<DvcPointCalculationState> {
     try {
       final limitedPoints = await ref
           .read(getDvcLimitedPointsUsecaseProvider)
-          .execute(_groupId);
+          .execute(_groupId, contractIds: contractIds);
       if (!ref.mounted) return;
       state = state.copyWith(
         limitedPoints: limitedPoints,
@@ -270,7 +283,10 @@ class DvcPointCalculationNotifier extends Notifier<DvcPointCalculationState> {
     }
   }
 
-  Future<void> _loadPointUsages({required bool isInitialLoad}) async {
+  Future<void> _loadPointUsages({
+    required bool isInitialLoad,
+    List<String>? contractIds,
+  }) async {
     state = state.copyWith(
       pointUsagesStatus: _loadingStatus(isInitialLoad),
       clearPointUsagesError: true,
@@ -278,7 +294,7 @@ class DvcPointCalculationNotifier extends Notifier<DvcPointCalculationState> {
     try {
       final pointUsages = await ref
           .read(getDvcPointUsagesUsecaseProvider)
-          .execute(_groupId);
+          .execute(_groupId, contractIds: contractIds);
       if (!ref.mounted) return;
       state = state.copyWith(
         pointUsages: pointUsages,

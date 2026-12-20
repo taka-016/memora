@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:memora_core/application/dtos/dvc/dvc_limited_point_dto.dart';
-import 'package:memora_core/application/dtos/dvc/dvc_point_contract_dto.dart';
-import 'package:memora_core/application/dtos/dvc/dvc_point_usage_dto.dart';
+import 'package:memora_core/application/queries/order_by.dart';
+import 'package:memora_core/application/usecases/dvc/get_dvc_limited_points_usecase.dart';
+import 'package:memora_core/application/usecases/dvc/get_dvc_point_contracts_usecase.dart';
+import 'package:memora_core/application/usecases/dvc/get_dvc_point_usages_usecase.dart';
+import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
 
 import 'dvc_available_points.dart';
 
@@ -77,48 +79,28 @@ class FirestoreDvcData {
   Future<DvcPointData> load(String groupId) async {
     final token = await accessToken();
     try {
-      final [contracts, usages, limitedPoints] = await Future.wait([
-        _documents('dvc_point_contracts', groupId, token),
-        _documents('dvc_point_usages', groupId, token),
-        _documents('dvc_limited_points', groupId, token),
-      ]);
-
+      final queries = DvcFirestoreQueries((collection, filters, orderBy) async {
+        final docs = await _runQuery(
+          collection,
+          filters,
+          token,
+          orderBy: orderBy,
+        );
+        return [
+          for (final doc in docs) (id: doc.id, fields: doc.decodeFields()),
+        ];
+      });
+      final contracts = await GetDvcPointContractsUsecase(queries)
+          .execute(groupId);
+      final contractIds = contracts.map((contract) => contract.id).toList();
+      final usages = await GetDvcPointUsagesUsecase(queries)
+          .execute(groupId, contractIds: contractIds);
+      final limitedPoints = await GetDvcLimitedPointsUsecase(queries)
+          .execute(groupId, contractIds: contractIds);
       return DvcPointData(
-        contracts: [
-          for (final doc in contracts)
-            DvcPointContractDto(
-              id: doc.id,
-              groupId: groupId,
-              contractName: doc.text('contractName') ?? '',
-              contractStartYearMonth: doc.date('contractStartYearMonth'),
-              contractEndYearMonth: doc.date('contractEndYearMonth'),
-              useYearStartMonth: doc.integer('useYearStartMonth'),
-              annualPoint: doc.integer('annualPoint'),
-            ),
-        ],
-        usages: [
-          for (final doc in usages)
-            DvcPointUsageDto(
-              id: doc.id,
-              groupId: groupId,
-              contractId: doc.text('contractId')!,
-              usageYearMonth: doc.date('usageYearMonth'),
-              usedPoint: doc.integer('usedPoint'),
-              memo: doc.text('memo'),
-            ),
-        ],
-        limitedPoints: [
-          for (final doc in limitedPoints)
-            DvcLimitedPointDto(
-              id: doc.id,
-              groupId: groupId,
-              contractId: doc.text('contractId')!,
-              startYearMonth: doc.date('startYearMonth'),
-              endYearMonth: doc.date('endYearMonth'),
-              point: doc.integer('point'),
-              memo: doc.text('memo'),
-            ),
-        ],
+        contracts: contracts,
+        usages: usages,
+        limitedPoints: limitedPoints,
       );
     } on FormatException {
       throw StateError('Firestoreから有効なDVCデータを取得できませんでした。');
@@ -130,6 +112,14 @@ class FirestoreDvcData {
     String value,
     String token, {
     String field = 'groupId',
+    int? limit,
+  }) => _runQuery(collection, {field: value}, token, limit: limit);
+
+  Future<List<_Document>> _runQuery(
+    String collection,
+    Map<String, String> filters,
+    String token, {
+    List<OrderBy> orderBy = const [],
     int? limit,
   }) async {
     final request = await client.postUrl(runQuery);
@@ -144,13 +134,15 @@ class FirestoreDvcData {
           'from': [
             {'collectionId': collection},
           ],
-          'where': {
-            'fieldFilter': {
-              'field': {'fieldPath': field},
-              'op': 'EQUAL',
-              'value': {'stringValue': value},
-            },
-          },
+          'where': _where(filters),
+          if (orderBy.isNotEmpty)
+            'orderBy': [
+              for (final order in orderBy)
+                {
+                  'field': {'fieldPath': order.field},
+                  'direction': order.descending ? 'DESCENDING' : 'ASCENDING',
+                },
+            ],
         },
       }),
     );
@@ -169,6 +161,24 @@ class FirestoreDvcData {
           ),
     ];
   }
+
+  Map<String, Object> _where(Map<String, String> filters) {
+    final clauses = [
+      for (final entry in filters.entries)
+        {
+          'fieldFilter': {
+            'field': {'fieldPath': entry.key},
+            'op': 'EQUAL',
+            'value': {'stringValue': entry.value},
+          },
+        },
+    ];
+    return clauses.length == 1
+        ? clauses.single
+        : {
+            'compositeFilter': {'op': 'AND', 'filters': clauses},
+          };
+  }
 }
 
 class _Document {
@@ -179,17 +189,18 @@ class _Document {
 
   String? text(String field) => fields[field]?['stringValue'] as String?;
 
-  int integer(String field) {
-    final value = fields[field];
-    final integer = value?['integerValue'] as String?;
-    if (integer != null) return int.parse(integer);
-    return (value?['doubleValue'] as num?)?.toInt() ?? 0;
-  }
+  Map<String, Object?> decodeFields() => {
+    for (final entry in fields.entries) entry.key: _decodeValue(entry.value),
+  };
 
-  DateTime date(String field) {
-    final timestamp = fields[field]?['timestampValue'] as String?;
-    return timestamp == null
-        ? DateTime.fromMillisecondsSinceEpoch(0)
-        : DateTime.parse(timestamp).toLocal();
+  Object? _decodeValue(Map<String, dynamic> value) {
+    if (value['integerValue'] case final String integer)
+      return int.parse(integer);
+    if (value['timestampValue'] case final String timestamp) {
+      return DateTime.parse(timestamp).toUtc();
+    }
+    return value['stringValue'] ??
+        value['doubleValue'] ??
+        value['booleanValue'];
   }
 }
