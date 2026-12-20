@@ -480,9 +480,14 @@ Future<void> _showHistory(BuildContext context, String groupId) =>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => FractionallySizedBox(
-        heightFactor: 0.9,
-        child: _ShoppingHistory(groupId: groupId),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: FractionallySizedBox(
+          heightFactor: 0.9,
+          child: _ShoppingHistory(groupId: groupId),
+        ),
       ),
     );
 
@@ -497,6 +502,12 @@ class _ShoppingHistory extends HookConsumerWidget {
     final state = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
     final history = state.history;
+    final query = useState('');
+    final searchText = query.value.trim().toLowerCase();
+    final searching = searchText.isNotEmpty;
+    final visibleItems = history.items
+        .where((item) => item.name.toLowerCase().contains(searchText))
+        .toList();
     final message = useState<String?>(null);
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -505,11 +516,33 @@ class _ShoppingHistory extends HookConsumerWidget {
       return null;
     }, [notifier]);
 
+    useEffect(() {
+      if (searching &&
+          history.next != null &&
+          !history.loading &&
+          !history.hasError) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) notifier.loadHistory();
+        });
+      }
+      return null;
+    }, [notifier, searching, history]);
+
     return SafeArea(
       top: false,
       child: Column(
         children: [
           ListTile(title: const Text('購入履歴'), trailing: const CloseButton()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              decoration: const InputDecoration(
+                labelText: '品物名で検索',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (value) => query.value = value,
+            ),
+          ),
           if (message.value != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -518,7 +551,7 @@ class _ShoppingHistory extends HookConsumerWidget {
           Expanded(
             child: ListView(
               children: [
-                for (final item in history.items)
+                for (final item in visibleItems)
                   ListTile(
                     title: Text(item.name),
                     subtitle: Text(
@@ -589,15 +622,18 @@ class _ShoppingHistory extends HookConsumerWidget {
                       ],
                     ),
                   ),
-                if (history.loading)
+                if (history.loading ||
+                    (searching && history.next != null && !history.hasError))
                   const Center(child: CircularProgressIndicator())
                 else if (history.hasError || history.next != null)
                   TextButton(
                     onPressed: notifier.loadHistory,
                     child: Text(history.hasError ? '取得できませんでした。再試行' : 'さらに表示'),
                   )
-                else if (history.items.isEmpty)
-                  const ListTile(title: Text('購入履歴はありません')),
+                else if (visibleItems.isEmpty)
+                  ListTile(
+                    title: Text(searching ? '該当する購入履歴はありません' : '購入履歴はありません'),
+                  ),
               ],
             ),
           ),
