@@ -131,12 +131,17 @@ esac
     ]);
     expect(result.exitCode, 0, reason: result.stderr as String);
     final commands = log.readAsLinesSync();
-    final deploy = commands[1];
+    expect(
+      commands.first,
+      'gcloud auth configure-docker asia-northeast1-docker.pkg.dev --quiet',
+    );
+    final build = commands[1];
+    final deploy = commands[2];
     final image = RegExp(
       r'--tag (asia-northeast1-docker\.pkg\.dev/test-project/memora-mcp/memora-mcp:[^ ]+)',
-    ).firstMatch(commands.first)?.group(1);
+    ).firstMatch(build)?.group(1);
     expect(image, isNotNull);
-    expect(commands.first, contains('--platform linux/amd64 --push'));
+    expect(build, contains('--platform linux/amd64 --push'));
     expect(deploy, contains('run deploy memora-mcp --project test-project'));
     expect(deploy, contains('--image $image --min 0 --cpu-throttling'));
     expect(deploy, endsWith('--set-env-vars=TZ=Asia/Tokyo'));

@@ -129,8 +129,6 @@ if [[ ! "$google_secret_version" =~ ^[0-9]+$ || ! "$signing_key_version" =~ ^[0-
   exit 1
 fi
 
-gcloud auth configure-docker "${region}-docker.pkg.dev" --quiet
-
 just mcp-deploy "$project" "$region" \
   --service-account="$service_account" \
   --env-vars-file="$config" \
