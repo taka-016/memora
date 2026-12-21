@@ -24,24 +24,24 @@ class DvcAvailablePoints {
   Future<Map<String, Object>?> execute(
     String uid,
     Map<String, Object?> arguments,
-  ) {
+  ) async {
+    final name = _parseGroupName(arguments['groupName']);
     final month = _parseYearMonth(arguments['yearMonth'], '対象年月');
-    return _execute(uid, arguments['groupName'], month, {
-      'yearMonth': _yearMonth(month),
-    });
+    return _execute(uid, name, month, {'yearMonth': _yearMonth(month)});
   }
 
   Future<Map<String, Object>?> executeDetails(
     String uid,
     Map<String, Object?> arguments,
-  ) {
+  ) async {
+    final name = _parseGroupName(arguments['groupName']);
     final start = _parseYearMonth(arguments['startYearMonth'], '開始年月');
     final end = _parseYearMonth(arguments['endYearMonth'], '終了年月');
     if (end.isBefore(start) ||
         (end.year - start.year) * 12 + end.month - start.month >= 12) {
       throw const FormatException('開始年月から終了年月までを1〜12か月で指定してください。');
     }
-    return _execute(uid, arguments['groupName'], start, {
+    return _execute(uid, name, start, {
       'startYearMonth': _yearMonth(start),
       'endYearMonth': _yearMonth(end),
     }, end: end);
@@ -49,17 +49,13 @@ class DvcAvailablePoints {
 
   Future<Map<String, Object>?> _execute(
     String uid,
-    Object? name,
+    String requested,
     DateTime start,
     Map<String, Object> period, {
     DateTime? end,
   }) async {
-    if (name != null && name is! String) {
-      throw const FormatException('グループ名を文字列で指定してください。');
-    }
     final groups = await _loadGroups(uid);
     if (groups.isEmpty) return null;
-    final requested = (name as String?)?.trim() ?? '';
     final matches = groups.entries
         .where((group) => requested.isEmpty || group.value.trim() == requested)
         .toList();
@@ -166,6 +162,13 @@ Map<String, Object> _monthlyDetails(DvcMonthlyPointSummary summary) {
         },
     },
   };
+}
+
+String _parseGroupName(Object? name) {
+  if (name != null && name is! String) {
+    throw const FormatException('グループ名を文字列で指定してください。');
+  }
+  return (name as String?)?.trim() ?? '';
 }
 
 DateTime _parseYearMonth(Object? value, String label) {
