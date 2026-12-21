@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:memora_core/application/dtos/dvc/dvc_limited_point_dto.dart';
+import 'package:memora_core/application/dtos/dvc/dvc_point_contract_dto.dart';
+import 'package:memora_core/application/dtos/dvc/dvc_point_usage_dto.dart';
 import 'package:memora_mcp/dvc_available_points.dart';
 import 'package:memora_mcp/mcp_endpoint.dart';
 import 'package:test/test.dart';
@@ -29,11 +32,7 @@ void main() {
             );
           }
           expect(groupId, 'group-1');
-          return const DvcPointData(
-            contracts: [],
-            usages: [],
-            limitedPoints: [],
-          );
+          return _pointData();
         },
       ),
     );
@@ -73,8 +72,14 @@ void main() {
     );
     expect(init?['result']['protocolVersion'], '2025-11-25');
     final (_, list) = await post('tools/list');
-    expect(list?['result']['tools'].single['name'], 'get_dvc_available_points');
-    final schema = list?['result']['tools'].single['inputSchema'];
+    final tools = {
+      for (final tool in list?['result']['tools']) tool['name']: tool,
+    };
+    final schema = tools['get_dvc_available_points']['inputSchema'];
+    expect(tools['get_dvc_point_details']?['inputSchema']['required'], [
+      'startYearMonth',
+      'endYearMonth',
+    ]);
     expect(schema['required'], ['yearMonth']);
     expect(
       schema['properties'].keys,
@@ -106,7 +111,130 @@ void main() {
     expect(call?['result']['structuredContent'], {
       'yearMonth': '2026-06',
       'groupName': '家族',
-      'contracts': [],
+      'contracts': [
+        {'contractName': '契約A', 'availablePoints': 70},
+        {'contractName': '契約B', 'availablePoints': 0},
+      ],
     });
+    Future<dynamic> details(Map<String, Object?> arguments) async {
+      final (_, response) = await post(
+        'tools/call',
+        params: {'name': 'get_dvc_point_details', 'arguments': arguments},
+      );
+      return response?['result'];
+    }
+
+    final period = {'startYearMonth': '2026-06', 'endYearMonth': '2026-07'};
+    final candidates = await details(period);
+    expect(candidates['structuredContent']['groupNames'], ['家族', '旅行']);
+    final response = await details({...period, 'groupName': '家族'});
+    final result = response['structuredContent'];
+    expect(jsonDecode(response['content'].single['text']), result);
+    expect(result['groupName'], '家族');
+    expect(result['startYearMonth'], '2026-06');
+    expect(result['endYearMonth'], '2026-07');
+    expect(result['contracts'].first, {
+      'contractId': 'a',
+      'contractName': '契約A',
+      'contractStartYearMonth': '2026-01',
+      'contractEndYearMonth': '2026-12',
+      'useYearStartMonth': 1,
+      'annualPoints': 100,
+      'limitedPoints': [
+        {
+          'sourceId': 'limited',
+          'startYearMonth': '2026-05',
+          'endYearMonth': '2026-06',
+          'grantedPoints': 20,
+        },
+      ],
+    });
+    final months = result['months'] as List<dynamic>;
+    expect(months.map((month) => month['yearMonth']), ['2026-06', '2026-07']);
+    expect(months.map((month) => month['availablePoints']), [70, -30]);
+    expect(months.map((month) => month['registeredUsagePoints']), [10, 100]);
+    final june = months.first['contracts'];
+    expect(june['b'], {'availablePoints': 0, 'usages': [], 'breakdowns': []});
+    expect(june['a']['usages'], [
+      {'memo': '宿泊', 'usedPoints': 10},
+    ]);
+    expect(june['a']['breakdowns'], [
+      {
+        'sourceType': 'limited',
+        'sourceId': 'limited',
+        'availableFrom': '2026-05-01',
+        'expiresOn': '2026-06-30',
+        'remainingPoints': 0,
+      },
+      {
+        'sourceType': 'contract',
+        'sourceId': 'a',
+        'useYear': 2026,
+        'availableFrom': '2025-01-01',
+        'expiresOn': '2027-12-31',
+        'remainingPoints': 70,
+      },
+    ]);
+    expect(months.last['contracts']['a']['availablePoints'], -30);
+    expect(
+      months.last['contracts']['a']['breakdowns'].single['remainingPoints'],
+      0,
+    );
+
+    final year = await details({
+      'groupName': '家族',
+      'startYearMonth': '2026-06',
+      'endYearMonth': '2027-05',
+    });
+    expect(year['structuredContent']['months'], hasLength(12));
+    for (final invalid in [
+      {'startYearMonth': '2026-06'},
+      {'endYearMonth': '2026-07'},
+      {...period, 'startYearMonth': '2026-6'},
+      {...period, 'endYearMonth': '2026-05'},
+      {...period, 'endYearMonth': '2027-06'},
+    ]) {
+      expect((await details(invalid))['isError'], isTrue);
+    }
   });
+}
+
+DvcPointData _pointData() {
+  final contract = DvcPointContractDto(
+    id: 'a',
+    groupId: 'group-1',
+    contractName: '契約A',
+    contractStartYearMonth: DateTime(2026, 1),
+    contractEndYearMonth: DateTime(2026, 12),
+    useYearStartMonth: 1,
+    annualPoint: 100,
+  );
+  return DvcPointData(
+    contracts: [
+      contract,
+      contract.copyWith(id: 'b', contractName: '契約B', annualPoint: 0),
+    ],
+    usages: [
+      for (final (month, points) in [(5, 40), (6, 10), (7, 100)])
+        DvcPointUsageDto(
+          id: 'usage-$month',
+          groupId: 'group-1',
+          contractId: 'a',
+          usageYearMonth: DateTime(2026, month),
+          usedPoint: points,
+          memo: '宿泊',
+        ),
+    ],
+    limitedPoints: [
+      for (final (id, start, end) in [('limited', 5, 6), ('outside', 8, 9)])
+        DvcLimitedPointDto(
+          id: id,
+          groupId: 'group-1',
+          contractId: 'a',
+          startYearMonth: DateTime(2026, start),
+          endYearMonth: DateTime(2026, end),
+          point: 20,
+        ),
+    ],
+  );
 }
