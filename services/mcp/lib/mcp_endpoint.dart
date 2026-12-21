@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dvc_available_points.dart';
 
 const _toolName = 'get_dvc_available_points';
+const _detailsToolName = 'get_dvc_point_details';
 const _protocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
 class McpEndpoint {
@@ -139,15 +140,48 @@ class McpEndpoint {
                 'additionalProperties': false,
               },
             },
+            {
+              'name': _detailsToolName,
+              'description':
+                  'DVCポイントの利用計画向けに、契約条件、期間限定ポイント、各月の利用登録と付与元別残高を取得する。'
+                  '単月の契約別残高だけを確認する場合はget_dvc_available_pointsを使う。'
+                  '開始年月と終了年月は両端を含めて1〜12か月。12か月を超える場合は重複しない期間に分けて照会する。'
+                  '所属が1件なら自動選択する。groupNamesが返ったら候補を示して利用者に確認し、同じ期間と選んだ名前で再度呼び出す。'
+                  '各月の残高は当月までの利用を反映済みで、翌月以降の利用は未反映。'
+                  '契約内で有効期限の早い順に消化し、別契約から自動補填しない。'
+                  '残高が負の場合もavailablePointsを使う。sourceTypeのcontractは通常、limitedは期間限定を示す。',
+              'annotations': {'readOnlyHint': true},
+              'inputSchema': {
+                'type': 'object',
+                'properties': {
+                  'groupName': {
+                    'type': 'string',
+                    'description': '所属グループ名（省略可）',
+                  },
+                  'startYearMonth': {
+                    'type': 'string',
+                    'description': '開始年月（YYYY-MM）',
+                  },
+                  'endYearMonth': {
+                    'type': 'string',
+                    'description': '終了年月（YYYY-MM）',
+                  },
+                },
+                'required': ['startYearMonth', 'endYearMonth'],
+                'additionalProperties': false,
+              },
+            },
           ],
         };
       case 'tools/call':
         final input = arguments['arguments'];
-        if (arguments['name'] != _toolName || input is! Map<String, dynamic>) {
+        final name = arguments['name'];
+        if ((name != _toolName && name != _detailsToolName) ||
+            input is! Map<String, dynamic>) {
           _json(response, _error(id, -32602, 'Invalid tool call'));
           return;
         }
-        result = await _call(uid, input);
+        result = await _call(uid, input, details: name == _detailsToolName);
       default:
         _json(response, _error(id, -32601, 'Method not found'));
         return;
@@ -157,10 +191,13 @@ class McpEndpoint {
 
   Future<Map<String, Object>> _call(
     String uid,
-    Map<String, dynamic> arguments,
-  ) async {
+    Map<String, dynamic> arguments, {
+    required bool details,
+  }) async {
     try {
-      final result = await tool.execute(uid, arguments);
+      final result = details
+          ? await tool.executeDetails(uid, arguments)
+          : await tool.execute(uid, arguments);
       if (result == null) return _toolError('所属グループがありません。');
       return {
         'structuredContent': result,
