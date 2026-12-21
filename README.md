@@ -27,7 +27,7 @@ Memoraは、家族の日々の予定調整や買い物から、旅行の計画�
 - [Firestoreルール](./project_docs/firestore_rules.md) — オンライン版で許可する操作と保存条件
 - [ADR](./project_docs/adr/) — アーキテクチャ上の判断
 - [TODO一覧](./project_docs/todo.md) — 未完了の作業
-- [Memora MCPの初回セットアップ](./services/mcp/operations.md#cloud-runの初回セットアップ) — Google OAuth・Firebaseの設定と複数のAIからの接続手順
+- [Memora MCPの初回セットアップ](./services/mcp/README.md#cloud-runの初回セットアップ) — Google OAuth・Firebaseの設定と複数のAIからの接続手順
 
 ## 開発
 
