@@ -69,6 +69,7 @@ Future<void> main() async {
     oauth: oauth,
     loadGroups: firestore.loadGroups,
     loadDvcData: firestore.load,
+    loadCalendar: firestore.loadCalendar,
   );
 
   final server = await HttpServer.bind(address, port);

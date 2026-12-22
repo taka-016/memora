@@ -1,3 +1,4 @@
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -17,28 +18,11 @@ class FirestoreCalendarEventStore {
   List<String> overrideIds(Map<String, dynamic> data) =>
       (data['overrideIds'] as List? ?? []).cast<String>();
 
-  CalendarEventDto displayEvent(String eventId, Map<String, dynamic> data) {
-    if (data['recurrenceRule'] == null) {
-      return FirestoreCalendarEventMapper.fromData(eventId, data);
-    }
-    return FirestoreCalendarEventMapper.fromData(
-      eventId,
-      data,
-      overrides: [
-        for (final id in overrideIds(data))
-          if (FirestoreCalendarEventOverrideMapper.originalStartFromDocumentId(
-                eventId,
-                id,
-                parentAllDay: data['isAllDay'] as bool,
-              )
-              case final start?)
-            CalendarEventOverride(originalStartDateTime: start),
-      ],
-    ).copyWith(
-      recurrenceEndDateTime: (data['recurrenceEndDateTime'] as Timestamp?)
-          ?.toDate(),
-    );
-  }
+  CalendarEventDto displayEvent(String eventId, Map<String, dynamic> data) =>
+      CalendarFirestoreMapper.displayEvent(
+        eventId,
+        FirestoreCalendarEventMapper.decodeDates(data),
+      );
 
   Future<CalendarEventDto> read(
     DocumentSnapshot<Map<String, dynamic>> event, {

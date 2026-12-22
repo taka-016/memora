@@ -1,3 +1,5 @@
+import 'group_selection.dart';
+
 import 'package:memora_core/application/dtos/dvc/dvc_limited_point_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_contract_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_usage_dto.dart';
@@ -25,7 +27,7 @@ class DvcAvailablePoints {
     String uid,
     Map<String, Object?> arguments,
   ) async {
-    final name = _parseGroupName(arguments['groupName']);
+    final name = parseGroupName(arguments['groupName']);
     final month = _parseYearMonth(arguments['yearMonth'], '対象年月');
     return _execute(uid, name, month, {'yearMonth': _yearMonth(month)});
   }
@@ -34,7 +36,7 @@ class DvcAvailablePoints {
     String uid,
     Map<String, Object?> arguments,
   ) async {
-    final name = _parseGroupName(arguments['groupName']);
+    final name = parseGroupName(arguments['groupName']);
     final start = _parseYearMonth(arguments['startYearMonth'], '開始年月');
     final end = _parseYearMonth(arguments['endYearMonth'], '終了年月');
     if (end.isBefore(start) ||
@@ -54,26 +56,14 @@ class DvcAvailablePoints {
     Map<String, Object> period, {
     DateTime? end,
   }) async {
-    final groups = await _loadGroups(uid);
-    if (groups.isEmpty) return null;
-    final matches = groups.entries
-        .where((group) => requested.isEmpty || group.value.trim() == requested)
-        .toList();
-    if (matches.length != 1) {
-      if (requested.isNotEmpty && matches.length > 1) {
-        return {'message': '同名のグループが複数あり特定できません。Memoraでグループ名を区別してください。'};
-      }
-      return {
-        ...period,
-        'groupNames': groups.values.toSet().toList(),
-        'message': matches.isEmpty
-            ? '指定した名前の所属グループが見つかりません。候補を示してグループ名を確認してください。'
-            : end == null
-            ? 'どのグループを照会しますか？候補を示して利用者に確認し、回答後に同じ年月と選んだグループ名で再度照会してください。'
-            : 'どのグループを照会しますか？候補を示して利用者に確認し、回答後に同じ期間と選んだグループ名で再度照会してください。',
-      };
-    }
-    final group = matches.single;
+    final (group, response) = await selectGroup(
+      _loadGroups,
+      uid,
+      requested,
+      period,
+      singleMonth: end == null,
+    );
+    if (group == null) return response;
     final data = await _loadData(group.key);
 
     final result = const CalculateDvcPointTableUsecase().execute(
@@ -162,13 +152,6 @@ Map<String, Object> _monthlyDetails(DvcMonthlyPointSummary summary) {
         },
     },
   };
-}
-
-String _parseGroupName(Object? name) {
-  if (name != null && name is! String) {
-    throw const FormatException('グループ名を文字列で指定してください。');
-  }
-  return (name as String?)?.trim() ?? '';
 }
 
 DateTime _parseYearMonth(Object? value, String label) {

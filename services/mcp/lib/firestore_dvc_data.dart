@@ -7,6 +7,18 @@ import 'package:memora_core/application/usecases/dvc/get_dvc_point_contracts_use
 import 'package:memora_core/application/usecases/dvc/get_dvc_point_usages_usecase.dart';
 import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
 
+import 'package:memora_core/application/dtos/calendar/calendar_event_dto.dart';
+import 'package:memora_core/application/dtos/calendar/calendar_itinerary_item_dto.dart';
+import 'package:memora_core/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora_core/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
+import 'package:memora_core/application/mappers/calendar/trip_calendar_event_mapper.dart';
+import 'package:memora_core/application/models/calendar_display_period.dart';
+import 'package:memora_core/application/services/calendar/calendar_recurrence_expander.dart';
+import 'package:memora_core/application/usecases/calendar/calendar_events_for_display.dart';
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_query.dart';
+import 'package:memora_core/infrastructure/services/iana_calendar_time_zone.dart';
+
 import 'dvc_available_points.dart';
 
 class FirestoreDvcData {
@@ -107,6 +119,106 @@ class FirestoreDvcData {
     }
   }
 
+  Future<List<CalendarEventDto>> loadCalendar(
+    String groupId,
+    CalendarEventSource source,
+    CalendarDisplayPeriod period,
+    String zone,
+  ) async {
+    final token = await accessToken();
+    final timeZone = IanaCalendarTimeZone();
+    final queries = switch (source) {
+      CalendarEventSource.calendar => [
+        CalendarFirestoreQuery.single,
+        CalendarFirestoreQuery.recurring,
+      ],
+      CalendarEventSource.trip => [CalendarFirestoreQuery.trips],
+      CalendarEventSource.itinerary => [CalendarFirestoreQuery.itinerary],
+      CalendarEventSource.external => throw ArgumentError.value(source),
+    };
+    final snapshots = await Future.wait(
+      queries.map((query) {
+        final end = query.upperBound(period);
+        return _runQuery(
+          query.collection,
+          {'groupId': groupId},
+          token,
+          additionalFilters: [
+            if (query == CalendarFirestoreQuery.single ||
+                query == CalendarFirestoreQuery.recurring)
+              {
+                'unaryFilter': {
+                  'field': {'fieldPath': 'recurrenceRule'},
+                  'op': query == CalendarFirestoreQuery.single
+                      ? 'IS_NULL'
+                      : 'IS_NOT_NULL',
+                },
+              },
+            _timestampFilter(
+              query.endField,
+              'GREATER_THAN_OR_EQUAL',
+              query.lowerBound(period),
+            ),
+            if (end != null)
+              _timestampFilter(query.startField, 'LESS_THAN', end),
+          ],
+          orderBy: [
+            OrderBy(query.endField),
+            OrderBy(query.startField),
+            if (query == CalendarFirestoreQuery.recurring)
+              const OrderBy('recurrenceRule'),
+          ],
+        );
+      }),
+    );
+    final candidates = snapshots.expand((documents) => documents).map((doc) {
+      final fields = doc.decodeFields();
+      return switch (source) {
+        CalendarEventSource.calendar => CalendarFirestoreMapper.displayEvent(
+          doc.id,
+          fields,
+        ),
+        CalendarEventSource.trip => TripCalendarEventMapper.toCalendarEvent(
+          TripEntryDto(
+            id: doc.id,
+            groupId: groupId,
+            year: (fields['year'] as int?) ?? 0,
+            name: fields['name'] as String?,
+            startDate: timeZone.local(fields['startDate'] as DateTime, zone),
+            endDate: timeZone.local(fields['endDate'] as DateTime, zone),
+          ),
+        ),
+        CalendarEventSource.itinerary =>
+          ItineraryCalendarEventMapper.toCalendarEvent(
+            CalendarItineraryItemDto(
+              id: doc.id,
+              groupId: groupId,
+              tripId: fields['tripId'] as String? ?? '',
+              name: fields['name'] as String? ?? '',
+              startDateTime: fields['startDateTime'] as DateTime,
+              endDateTime: fields['endDateTime'] as DateTime,
+              memo: fields['memo'] as String?,
+            ),
+          ),
+        CalendarEventSource.external => throw ArgumentError.value(source),
+      };
+    });
+    return CalendarEventsForDisplay(CalendarRecurrenceExpander(timeZone))
+        .execute(candidates, period);
+  }
+
+  Map<String, Object> _timestampFilter(
+    String field,
+    String op,
+    DateTime value,
+  ) => {
+    'fieldFilter': {
+      'field': {'fieldPath': field},
+      'op': op,
+      'value': {'timestampValue': value.toUtc().toIso8601String()},
+    },
+  };
+
   Future<List<_Document>> _documents(
     String collection,
     String value,
@@ -120,6 +232,7 @@ class FirestoreDvcData {
     Map<String, String> filters,
     String token, {
     List<OrderBy> orderBy = const [],
+    List<Map<String, Object>> additionalFilters = const [],
     int? limit,
   }) async {
     final request = await client.postUrl(runQuery);
@@ -134,7 +247,7 @@ class FirestoreDvcData {
           'from': [
             {'collectionId': collection},
           ],
-          'where': _where(filters),
+          'where': _where(filters, additionalFilters),
           if (orderBy.isNotEmpty)
             'orderBy': [
               for (final order in orderBy)
@@ -162,8 +275,11 @@ class FirestoreDvcData {
     ];
   }
 
-  Map<String, Object> _where(Map<String, String> filters) {
-    final clauses = [
+  Map<String, Object> _where(
+    Map<String, String> filters,
+    List<Map<String, Object>> additionalFilters,
+  ) {
+    final clauses = <Map<String, Object>>[
       for (final entry in filters.entries)
         {
           'fieldFilter': {
@@ -173,6 +289,7 @@ class FirestoreDvcData {
           },
         },
     ];
+    clauses.addAll(additionalFilters);
     return clauses.length == 1
         ? clauses.single
         : {
@@ -198,6 +315,12 @@ class _Document {
       return int.parse(integer);
     if (value['timestampValue'] case final String timestamp) {
       return DateTime.parse(timestamp).toUtc();
+    }
+    if (value['arrayValue'] case final Map<String, dynamic> array) {
+      return [
+        for (final item in array['values'] as List? ?? const [])
+          _decodeValue(item as Map<String, dynamic>),
+      ];
     }
     return value['stringValue'] ??
         value['doubleValue'] ??

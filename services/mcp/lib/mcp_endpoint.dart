@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'calendar_events.dart';
 import 'dvc_available_points.dart';
 
 const _toolName = 'get_dvc_available_points';
@@ -12,11 +13,13 @@ class McpEndpoint {
     required this.resource,
     required this.verifyToken,
     required this.tool,
+    this.calendar,
   });
 
   final Uri resource;
   final Future<String?> Function(String token) verifyToken;
   final DvcAvailablePoints tool;
+  final CalendarEvents? calendar;
 
   Uri get metadata =>
       resource.resolve('/.well-known/oauth-protected-resource/mcp');
@@ -117,6 +120,7 @@ class McpEndpoint {
       case 'tools/list':
         result = {
           'tools': [
+            CalendarEvents.schema,
             {
               'name': _toolName,
               'description':
@@ -176,12 +180,14 @@ class McpEndpoint {
       case 'tools/call':
         final input = arguments['arguments'];
         final name = arguments['name'];
-        if ((name != _toolName && name != _detailsToolName) ||
+        if ((name != _toolName &&
+                name != _detailsToolName &&
+                name != CalendarEvents.name) ||
             input is! Map<String, dynamic>) {
           _json(response, _error(id, -32602, 'Invalid tool call'));
           return;
         }
-        result = await _call(uid, input, details: name == _detailsToolName);
+        result = await _call(uid, input, name);
       default:
         _json(response, _error(id, -32601, 'Method not found'));
         return;
@@ -191,13 +197,15 @@ class McpEndpoint {
 
   Future<Map<String, Object>> _call(
     String uid,
-    Map<String, dynamic> arguments, {
-    required bool details,
-  }) async {
+    Map<String, dynamic> arguments,
+    Object? name,
+  ) async {
     try {
-      final result = details
-          ? await tool.executeDetails(uid, arguments)
-          : await tool.execute(uid, arguments);
+      final result = await switch (name) {
+        CalendarEvents.name => calendar!.execute(uid, arguments),
+        _detailsToolName => tool.executeDetails(uid, arguments),
+        _ => tool.execute(uid, arguments),
+      };
       if (result == null) return _toolError('所属グループがありません。');
       return {
         'structuredContent': result,
@@ -208,7 +216,11 @@ class McpEndpoint {
     } on FormatException catch (error) {
       return _toolError(error.message);
     } catch (_) {
-      return _toolError('DVCポイントを取得できませんでした。時間をおいて再試行してください。');
+      return _toolError(
+        name == CalendarEvents.name
+            ? 'カレンダーを取得できませんでした。時間をおいて再試行してください。'
+            : 'DVCポイントを取得できませんでした。時間をおいて再試行してください。',
+      );
     }
   }
 

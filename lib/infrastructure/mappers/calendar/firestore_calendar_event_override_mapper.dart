@@ -1,3 +1,4 @@
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
 import 'package:memora/domain/exceptions/validation_exception.dart';
@@ -16,14 +17,11 @@ class FirestoreCalendarEventOverrideMapper {
     String eventId,
     String documentId, {
     required bool parentAllDay,
-  }) {
-    final prefix = '${eventId}_';
-    if (!documentId.startsWith(prefix)) return null;
-    final micros = int.tryParse(documentId.substring(prefix.length));
-    return micros == null
-        ? null
-        : DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: parentAllDay);
-  }
+  }) => CalendarFirestoreMapper.originalStartFromDocumentId(
+    eventId,
+    documentId,
+    isUtc: parentAllDay,
+  );
 
   static Map<String, dynamic> toFirestore(
     CalendarEventOverride value, {
