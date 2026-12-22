@@ -1,3 +1,4 @@
+import '../../application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import '../../application/dtos/calendar/calendar_event_dto.dart';
 import '../../domain/entities/calendar/calendar_event_override.dart';
 
@@ -53,6 +54,20 @@ class CalendarFirestoreMapper {
       recurrenceEndDateTime: data['recurrenceEndDateTime'] as DateTime?,
     );
   }
+
+  static CalendarItineraryItemDto itineraryItem(
+    String id,
+    Map<String, dynamic> data,
+    String fallbackGroupId,
+  ) => CalendarItineraryItemDto(
+    id: id,
+    groupId: data['groupId'] as String? ?? fallbackGroupId,
+    tripId: data['tripId'] as String? ?? '',
+    name: data['name'] as String? ?? '',
+    startDateTime: data['startDateTime'] as DateTime,
+    endDateTime: data['endDateTime'] as DateTime,
+    memo: data['memo'] as String?,
+  );
 
   static DateTime? originalStartFromDocumentId(
     String eventId,

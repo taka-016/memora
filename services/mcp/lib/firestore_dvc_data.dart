@@ -8,13 +8,12 @@ import 'package:memora_core/application/usecases/dvc/get_dvc_point_usages_usecas
 import 'package:memora_core/infrastructure/dvc/dvc_firestore_queries.dart';
 
 import 'package:memora_core/application/dtos/calendar/calendar_event_dto.dart';
-import 'package:memora_core/application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import 'package:memora_core/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora_core/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 import 'package:memora_core/application/mappers/calendar/trip_calendar_event_mapper.dart';
 import 'package:memora_core/application/models/calendar_display_period.dart';
 import 'package:memora_core/application/services/calendar/calendar_recurrence_expander.dart';
-import 'package:memora_core/application/usecases/calendar/calendar_events_for_display.dart';
+import 'package:memora_core/application/usecases/calendar/get_calendar_events_usecase.dart';
 import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
 import 'package:memora_core/infrastructure/calendar/calendar_firestore_query.dart';
 import 'package:memora_core/infrastructure/services/iana_calendar_time_zone.dart';
@@ -127,84 +126,100 @@ class FirestoreDvcData {
   ) async {
     final token = await accessToken();
     final timeZone = IanaCalendarTimeZone();
-    final queries = switch (source) {
-      CalendarEventSource.calendar => [
-        CalendarFirestoreQuery.single,
-        CalendarFirestoreQuery.recurring,
-      ],
-      CalendarEventSource.trip => [CalendarFirestoreQuery.trips],
-      CalendarEventSource.itinerary => [CalendarFirestoreQuery.itinerary],
+    final display = GetCalendarEventsUsecase(
+      CalendarRecurrenceExpander(timeZone),
+    );
+    Future<List<_Document>> read(CalendarFirestoreQuery query) =>
+        _calendarDocuments(query, groupId, token, period);
+
+    Future<List<CalendarEventDto>> readEvents(
+      CalendarFirestoreQuery query,
+    ) async => [
+      for (final doc in await read(query))
+        CalendarFirestoreMapper.displayEvent(doc.id, doc.decodeFields()),
+    ];
+
+    return switch (source) {
+      CalendarEventSource.calendar => display.readForDisplay(
+        period,
+        loadSingle: () => readEvents(CalendarFirestoreQuery.single),
+        loadRecurring: () => readEvents(CalendarFirestoreQuery.recurring),
+      ),
+      CalendarEventSource.trip => display.selectForDisplay(
+        TripCalendarEventMapper.toCalendarEvents([
+          for (final doc in await read(CalendarFirestoreQuery.trips))
+            _trip(doc, groupId, timeZone, zone),
+        ]),
+        period,
+      ),
+      CalendarEventSource.itinerary => display.selectForDisplay(
+        ItineraryCalendarEventMapper.toCalendarEvents([
+          for (final doc in await read(CalendarFirestoreQuery.itinerary))
+            CalendarFirestoreMapper.itineraryItem(
+              doc.id,
+              doc.decodeFields(),
+              groupId,
+            ),
+        ]),
+        period,
+      ),
       CalendarEventSource.external => throw ArgumentError.value(source),
     };
-    final snapshots = await Future.wait(
-      queries.map((query) {
-        final end = query.upperBound(period);
-        return _runQuery(
-          query.collection,
-          {'groupId': groupId},
-          token,
-          additionalFilters: [
-            if (query == CalendarFirestoreQuery.single ||
-                query == CalendarFirestoreQuery.recurring)
-              {
-                'unaryFilter': {
-                  'field': {'fieldPath': 'recurrenceRule'},
-                  'op': query == CalendarFirestoreQuery.single
-                      ? 'IS_NULL'
-                      : 'IS_NOT_NULL',
-                },
-              },
-            _timestampFilter(
-              query.endField,
-              'GREATER_THAN_OR_EQUAL',
-              query.lowerBound(period),
-            ),
-            if (end != null)
-              _timestampFilter(query.startField, 'LESS_THAN', end),
-          ],
-          orderBy: [
-            OrderBy(query.endField),
-            OrderBy(query.startField),
-            if (query == CalendarFirestoreQuery.recurring)
-              const OrderBy('recurrenceRule'),
-          ],
-        );
-      }),
+  }
+
+  TripEntryDto _trip(
+    _Document doc,
+    String groupId,
+    IanaCalendarTimeZone timeZone,
+    String zone,
+  ) {
+    final fields = doc.decodeFields();
+    return TripEntryDto(
+      id: doc.id,
+      groupId: groupId,
+      year: fields['year'] as int? ?? 0,
+      name: fields['name'] as String?,
+      startDate: timeZone.local(fields['startDate'] as DateTime, zone),
+      endDate: timeZone.local(fields['endDate'] as DateTime, zone),
     );
-    final candidates = snapshots.expand((documents) => documents).map((doc) {
-      final fields = doc.decodeFields();
-      return switch (source) {
-        CalendarEventSource.calendar => CalendarFirestoreMapper.displayEvent(
-          doc.id,
-          fields,
+  }
+
+  Future<List<_Document>> _calendarDocuments(
+    CalendarFirestoreQuery query,
+    String groupId,
+    String token,
+    CalendarDisplayPeriod period,
+  ) {
+    final end = query.upperBound(period);
+    return _runQuery(
+      query.collection,
+      {'groupId': groupId},
+      token,
+      additionalFilters: [
+        if (query == CalendarFirestoreQuery.single ||
+            query == CalendarFirestoreQuery.recurring)
+          {
+            'unaryFilter': {
+              'field': {'fieldPath': 'recurrenceRule'},
+              'op': query == CalendarFirestoreQuery.single
+                  ? 'IS_NULL'
+                  : 'IS_NOT_NULL',
+            },
+          },
+        _timestampFilter(
+          query.endField,
+          'GREATER_THAN_OR_EQUAL',
+          query.lowerBound(period),
         ),
-        CalendarEventSource.trip => TripCalendarEventMapper.toCalendarEvent(
-          TripEntryDto(
-            id: doc.id,
-            groupId: groupId,
-            year: (fields['year'] as int?) ?? 0,
-            name: fields['name'] as String?,
-            startDate: timeZone.local(fields['startDate'] as DateTime, zone),
-            endDate: timeZone.local(fields['endDate'] as DateTime, zone),
-          ),
-        ),
-        CalendarEventSource.itinerary =>
-          ItineraryCalendarEventMapper.toCalendarEvent(
-            CalendarItineraryItemDto(
-              id: doc.id,
-              groupId: groupId,
-              tripId: fields['tripId'] as String? ?? '',
-              name: fields['name'] as String? ?? '',
-              startDateTime: fields['startDateTime'] as DateTime,
-              endDateTime: fields['endDateTime'] as DateTime,
-              memo: fields['memo'] as String?,
-            ),
-          ),
-        CalendarEventSource.external => throw ArgumentError.value(source),
-      };
-    });
-    return CalendarEventsForDisplay(CalendarRecurrenceExpander(timeZone))
-        .execute(candidates, period);
+        if (end != null) _timestampFilter(query.startField, 'LESS_THAN', end),
+      ],
+      orderBy: [
+        OrderBy(query.endField),
+        OrderBy(query.startField),
+        if (query == CalendarFirestoreQuery.recurring)
+          const OrderBy('recurrenceRule'),
+      ],
+    );
   }
 
   Map<String, Object> _timestampFilter(

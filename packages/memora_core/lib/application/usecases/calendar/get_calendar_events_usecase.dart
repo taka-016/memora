@@ -2,12 +2,21 @@ import '../../dtos/calendar/calendar_event_dto.dart';
 import '../../models/calendar_display_period.dart';
 import '../../services/calendar/calendar_recurrence_expander.dart';
 
-class CalendarEventsForDisplay {
-  const CalendarEventsForDisplay(this.expander);
+class GetCalendarEventsUsecase {
+  const GetCalendarEventsUsecase(this.expander);
 
   final CalendarRecurrenceExpander expander;
 
-  List<CalendarEventDto> execute(
+  Future<List<CalendarEventDto>> readForDisplay(
+    CalendarDisplayPeriod period, {
+    required Future<List<CalendarEventDto>> Function() loadSingle,
+    required Future<List<CalendarEventDto>> Function() loadRecurring,
+  }) async {
+    final candidates = await Future.wait([loadSingle(), loadRecurring()]);
+    return selectForDisplay(candidates.expand((events) => events), period);
+  }
+
+  List<CalendarEventDto> selectForDisplay(
     Iterable<CalendarEventDto> candidates,
     CalendarDisplayPeriod period,
   ) {

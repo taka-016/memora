@@ -1,3 +1,4 @@
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
 import 'package:memora_core/infrastructure/calendar/calendar_firestore_query.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
@@ -144,16 +145,12 @@ class FirestoreCalendarItineraryQueryService
     required String fallbackGroupId,
   }) {
     final data = document.data();
-    return CalendarItineraryItemDto(
-      id: document.id,
-      groupId: data['groupId'] as String? ?? fallbackGroupId,
-      tripId: data['tripId'] as String? ?? '',
-      name: data['name'] as String? ?? '',
-      startDateTime: FirestoreMapperValueParser.asDateTime(
+    return CalendarFirestoreMapper.itineraryItem(document.id, {
+      ...data,
+      'startDateTime': FirestoreMapperValueParser.asDateTime(
         data['startDateTime'],
-      )!,
-      endDateTime: FirestoreMapperValueParser.asDateTime(data['endDateTime'])!,
-      memo: data['memo'] as String?,
-    );
+      ),
+      'endDateTime': FirestoreMapperValueParser.asDateTime(data['endDateTime']),
+    }, fallbackGroupId);
   }
 }

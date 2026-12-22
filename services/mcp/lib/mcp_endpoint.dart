@@ -13,13 +13,13 @@ class McpEndpoint {
     required this.resource,
     required this.verifyToken,
     required this.tool,
-    this.calendar,
+    required this.calendar,
   });
 
   final Uri resource;
   final Future<String?> Function(String token) verifyToken;
   final DvcAvailablePoints tool;
-  final CalendarEvents? calendar;
+  final CalendarEvents calendar;
 
   Uri get metadata =>
       resource.resolve('/.well-known/oauth-protected-resource/mcp');
@@ -202,7 +202,7 @@ class McpEndpoint {
   ) async {
     try {
       final result = await switch (name) {
-        CalendarEvents.name => calendar!.execute(uid, arguments),
+        CalendarEvents.name => calendar.execute(uid, arguments),
         _detailsToolName => tool.executeDetails(uid, arguments),
         _ => tool.execute(uid, arguments),
       };

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:memora_core/application/dtos/dvc/dvc_limited_point_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_contract_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_usage_dto.dart';
+import 'package:memora_mcp/calendar_events.dart';
 import 'package:memora_mcp/dvc_available_points.dart';
 import 'package:memora_mcp/mcp_endpoint.dart';
 import 'package:test/test.dart';
@@ -17,9 +18,22 @@ void main() {
       await server.close(force: true);
     });
     final unavailableClient = HttpClient()..close();
+    var calendarReads = 0;
     final endpoint = McpEndpoint(
       resource: Uri.parse('https://example.invalid/mcp'),
       verifyToken: (token) async => token == 'token' ? 'user-1' : null,
+      calendar: CalendarEvents(
+        (uid) async {
+          expect(uid, 'user-1');
+          return {'group-1': '家族'};
+        },
+        (groupId, source, period, zone) async {
+          expect(groupId, 'group-1');
+          expect(zone, 'Asia/Tokyo');
+          calendarReads++;
+          return [];
+        },
+      ),
       tool: DvcAvailablePoints(
         (uid) async {
           expect(uid, 'user-1');
@@ -81,6 +95,39 @@ void main() {
       'endDate',
       'timeZone',
     ]);
+    Future<Map<String, dynamic>> callCalendar(
+      Map<String, Object?> input,
+    ) async {
+      final (_, body) = await post(
+        'tools/call',
+        params: {'name': 'get_calendar_events', 'arguments': input},
+      );
+      return body!['result'] as Map<String, dynamic>;
+    }
+
+    final calendarInput = {
+      'startDate': '2026-02-01',
+      'endDate': '2026-02-28',
+      'timeZone': 'Asia/Tokyo',
+    };
+    for (final invalid in [
+      {'endDate': '2026-02-29'},
+      {'endDate': '2026-01-31'},
+      {'timeZone': '未知の地域'},
+    ]) {
+      expect(
+        (await callCalendar({...calendarInput, ...invalid}))['isError'],
+        isTrue,
+      );
+    }
+    expect(calendarReads, 0);
+    final calendarResult =
+        (await callCalendar(calendarInput))['structuredContent'] as Map;
+    expect(calendarResult['groupName'], '家族');
+    for (final kind in ['events', 'trips', 'itineraryItems']) {
+      expect(calendarResult[kind], {'status': 'ok', 'items': []});
+    }
+    expect(calendarReads, 3);
     expect(tools['get_dvc_point_details']?['inputSchema']['required'], [
       'startYearMonth',
       'endYearMonth',
