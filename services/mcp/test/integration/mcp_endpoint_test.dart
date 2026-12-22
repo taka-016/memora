@@ -76,6 +76,11 @@ void main() {
       for (final tool in list?['result']['tools']) tool['name']: tool,
     };
     final schema = tools['get_dvc_available_points']['inputSchema'];
+    expect(tools['get_calendar_events']?['inputSchema']['required'], [
+      'startDate',
+      'endDate',
+      'timeZone',
+    ]);
     expect(tools['get_dvc_point_details']?['inputSchema']['required'], [
       'startYearMonth',
       'endYearMonth',
