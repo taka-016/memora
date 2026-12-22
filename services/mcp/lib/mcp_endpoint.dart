@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'calendar_events.dart';
 import 'dvc_available_points.dart';
-import 'mcp_scope.dart';
 
 const _toolName = 'get_dvc_available_points';
 const _detailsToolName = 'get_dvc_point_details';
@@ -18,7 +17,7 @@ class McpEndpoint {
   });
 
   final Uri resource;
-  final Future<McpAccess?> Function(String token) verifyToken;
+  final Future<String?> Function(String token) verifyToken;
   final DvcAvailablePoints tool;
   final CalendarEvents calendar;
 
@@ -41,8 +40,8 @@ class McpEndpoint {
       r'^Bearer ([^ ]+)$',
       caseSensitive: false,
     ).firstMatch(authorization ?? '');
-    final access = match == null ? null : await verifyToken(match.group(1)!);
-    if (access == null) {
+    final uid = match == null ? null : await verifyToken(match.group(1)!);
+    if (uid == null) {
       response
         ..statusCode = HttpStatus.unauthorized
         ..headers.set(
@@ -121,64 +120,61 @@ class McpEndpoint {
       case 'tools/list':
         result = {
           'tools': [
-            if (access.scopes.contains(calendarReadScope))
-              CalendarEvents.schema,
-            if (access.scopes.contains(dvcReadScope)) ...[
-              {
-                'name': _toolName,
-                'description':
-                    '対象年月のDVCポイント利用可能数を契約別に取得する。'
-                    'グループ名が未指定なら年月だけで呼び出す。所属が1件なら自動選択する。'
-                    'groupNamesが返ったら候補を示して利用者に確認し、選んだ名前で再度呼び出す。',
-                'annotations': {'readOnlyHint': true},
-                'inputSchema': {
-                  'type': 'object',
-                  'properties': {
-                    'groupName': {
-                      'type': 'string',
-                      'description': '所属グループ名（省略可）',
-                    },
-                    'yearMonth': {
-                      'type': 'string',
-                      'description': '対象年月（YYYY-MM）',
-                    },
+            CalendarEvents.schema,
+            {
+              'name': _toolName,
+              'description':
+                  '対象年月のDVCポイント利用可能数を契約別に取得する。'
+                  'グループ名が未指定なら年月だけで呼び出す。所属が1件なら自動選択する。'
+                  'groupNamesが返ったら候補を示して利用者に確認し、選んだ名前で再度呼び出す。',
+              'annotations': {'readOnlyHint': true},
+              'inputSchema': {
+                'type': 'object',
+                'properties': {
+                  'groupName': {
+                    'type': 'string',
+                    'description': '所属グループ名（省略可）',
                   },
-                  'required': ['yearMonth'],
-                  'additionalProperties': false,
-                },
-              },
-              {
-                'name': _detailsToolName,
-                'description':
-                    'DVCポイントの利用計画向けに、契約条件、期間限定ポイント、各月の利用登録と付与元別残高を取得する。'
-                    '単月の契約別残高だけを確認する場合はget_dvc_available_pointsを使う。'
-                    '開始年月と終了年月は両端を含めて1〜12か月。12か月を超える場合は重複しない期間に分けて照会する。'
-                    '所属が1件なら自動選択する。groupNamesが返ったら候補を示して利用者に確認し、同じ期間と選んだ名前で再度呼び出す。'
-                    '各月の残高は当月までの利用を反映済みで、翌月以降の利用は未反映。'
-                    '契約内で有効期限の早い順に消化し、別契約から自動補填しない。'
-                    '残高が負の場合もavailablePointsを使う。sourceTypeのcontractは通常、limitedは期間限定を示す。',
-                'annotations': {'readOnlyHint': true},
-                'inputSchema': {
-                  'type': 'object',
-                  'properties': {
-                    'groupName': {
-                      'type': 'string',
-                      'description': '所属グループ名（省略可）',
-                    },
-                    'startYearMonth': {
-                      'type': 'string',
-                      'description': '開始年月（YYYY-MM）',
-                    },
-                    'endYearMonth': {
-                      'type': 'string',
-                      'description': '終了年月（YYYY-MM）',
-                    },
+                  'yearMonth': {
+                    'type': 'string',
+                    'description': '対象年月（YYYY-MM）',
                   },
-                  'required': ['startYearMonth', 'endYearMonth'],
-                  'additionalProperties': false,
                 },
+                'required': ['yearMonth'],
+                'additionalProperties': false,
               },
-            ],
+            },
+            {
+              'name': _detailsToolName,
+              'description':
+                  'DVCポイントの利用計画向けに、契約条件、期間限定ポイント、各月の利用登録と付与元別残高を取得する。'
+                  '単月の契約別残高だけを確認する場合はget_dvc_available_pointsを使う。'
+                  '開始年月と終了年月は両端を含めて1〜12か月。12か月を超える場合は重複しない期間に分けて照会する。'
+                  '所属が1件なら自動選択する。groupNamesが返ったら候補を示して利用者に確認し、同じ期間と選んだ名前で再度呼び出す。'
+                  '各月の残高は当月までの利用を反映済みで、翌月以降の利用は未反映。'
+                  '契約内で有効期限の早い順に消化し、別契約から自動補填しない。'
+                  '残高が負の場合もavailablePointsを使う。sourceTypeのcontractは通常、limitedは期間限定を示す。',
+              'annotations': {'readOnlyHint': true},
+              'inputSchema': {
+                'type': 'object',
+                'properties': {
+                  'groupName': {
+                    'type': 'string',
+                    'description': '所属グループ名（省略可）',
+                  },
+                  'startYearMonth': {
+                    'type': 'string',
+                    'description': '開始年月（YYYY-MM）',
+                  },
+                  'endYearMonth': {
+                    'type': 'string',
+                    'description': '終了年月（YYYY-MM）',
+                  },
+                },
+                'required': ['startYearMonth', 'endYearMonth'],
+                'additionalProperties': false,
+              },
+            },
           ],
         };
       case 'tools/call':
@@ -191,12 +187,7 @@ class McpEndpoint {
           _json(response, _error(id, -32602, 'Invalid tool call'));
           return;
         }
-        final scope = name == CalendarEvents.name
-            ? calendarReadScope
-            : dvcReadScope;
-        result = access.scopes.contains(scope)
-            ? await _call(access.uid, input, name)
-            : _toolError('このツールには $scope の許可が必要です。');
+        result = await _call(uid, input, name);
       default:
         _json(response, _error(id, -32601, 'Method not found'));
         return;

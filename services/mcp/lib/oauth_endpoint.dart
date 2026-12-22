@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 
 import 'mcp_connections.dart';
-import 'mcp_scope.dart';
 
 class OAuthEndpoint {
   OAuthEndpoint({
@@ -32,22 +31,19 @@ class OAuthEndpoint {
 
   static const _callback = '/oauth/google/callback';
   static const _cookieName = 'memora_oauth';
+  static const _scope = 'memora:read';
   static const _accessLifetime = 600;
   static const _connectionLifetime = 365 * 24 * 60 * 60;
   static const _idleLifetime = 30 * 24 * 60 * 60;
   static const _retryWindow = 30;
   String get _resource => issuer.resolve('/mcp').toString();
 
-  Future<McpAccess?> verifyToken(String token) async {
+  Future<String?> verifyToken(String token) async {
     final claims = _read(token, 'access');
-    final scope = normalizeScope(claims?['scope']);
-    final uid = claims?['sub'];
-    if (scope == null ||
-        uid is! String ||
-        !_clients.containsKey(claims?['client_id'])) {
+    if (claims?['scope'] != _scope ||
+        !_clients.containsKey(claims?['client_id']))
       return null;
-    }
-    return (uid: uid, scopes: scope.split(' ').toSet());
+    return claims?['sub'] as String?;
   }
 
   Future<void> handle(HttpRequest request) async {
@@ -61,7 +57,7 @@ class OAuthEndpoint {
           _json(response, {
             'resource': _resource,
             'authorization_servers': ['$issuer'],
-            'scopes_supported': supportedScopes,
+            'scopes_supported': [_scope],
           });
         case ('GET', '/.well-known/oauth-authorization-server'):
           _json(response, {
@@ -72,7 +68,7 @@ class OAuthEndpoint {
             'grant_types_supported': ['authorization_code', 'refresh_token'],
             'code_challenge_methods_supported': ['S256'],
             'token_endpoint_auth_methods_supported': ['none'],
-            'scopes_supported': supportedScopes,
+            'scopes_supported': [_scope],
             'authorization_response_iss_parameter_supported': true,
           });
         case ('GET', '/authorize'):
@@ -92,7 +88,6 @@ class OAuthEndpoint {
   void _authorize(HttpRequest request) {
     final query = request.uri.queryParameters;
     final state = query['state'];
-    final scope = normalizeScope(query['scope'] ?? dvcReadScope);
     final challenge = query['code_challenge'];
     if (!_matchesClient(query) ||
         query['response_type'] != 'code' ||
@@ -103,7 +98,7 @@ class OAuthEndpoint {
         state == null ||
         state.isEmpty ||
         state.length > 1024 ||
-        scope == null) {
+        (query['scope'] != null && query['scope'] != _scope)) {
       _error(request.response, 'invalid_request');
       return;
     }
@@ -128,7 +123,7 @@ class OAuthEndpoint {
         'client_id': query['client_id'],
         'redirect_uri': query['redirect_uri'],
         'state': state,
-        'scope': scope,
+        'scope': _scope,
         'challenge': challenge,
         'nonce': nonce,
       }),
@@ -141,6 +136,7 @@ class OAuthEndpoint {
     final state = _read(query['state'], 'state');
     final redirect = _clients[state?['client_id']];
     if (state == null ||
+        state['scope'] != _scope ||
         redirect == null ||
         redirect != state['redirect_uri'] ||
         !request.cookies.any(
@@ -177,7 +173,7 @@ class OAuthEndpoint {
               'code': code,
               'challenge': state['challenge'],
               'nonce': state['nonce'],
-              'scope': state['scope'] ?? dvcReadScope,
+              'scope': state['scope'],
             }),
         },
       ),
@@ -211,10 +207,9 @@ class OAuthEndpoint {
     final clientId = form['client_id']!;
     final code = _read(form['code'], 'code');
     final verifier = form['code_verifier'];
-    final scope = normalizeScope(code?['scope'] ?? dvcReadScope);
     if (code == null ||
-        scope == null ||
-        (form['scope'] != null && normalizeScope(form['scope']) != scope) ||
+        code['scope'] != _scope ||
+        (form['scope'] != null && form['scope'] != _scope) ||
         code['client_id'] != clientId ||
         code['redirect_uri'] != form['redirect_uri'] ||
         verifier == null ||
@@ -251,7 +246,7 @@ class OAuthEndpoint {
         'userId': uid,
         'clientId': clientId,
         'resource': _resource,
-        'scope': scope,
+        'scope': _scope,
         'createdAt': _timestamp(now),
         'expiresAt': expires,
         'deleteAt': _timestamp(now + _idleLifetime),
@@ -263,16 +258,15 @@ class OAuthEndpoint {
       _storageUnavailable(response);
       return;
     }
-    _tokens(response, clientId, id, uid, refresh, scope);
+    _tokens(response, clientId, id, uid, refresh);
   }
 
   Future<void> _refresh(HttpResponse response, Map<String, String> form) async {
     final clientId = form['client_id'];
-    final requestedScope = normalizeScope(form['scope']);
     if (clientId == null ||
         !_clients.containsKey(clientId) ||
         (form['resource'] != null && form['resource'] != _resource) ||
-        (form['scope'] != null && requestedScope == null) ||
+        (form['scope'] != null && form['scope'] != _scope) ||
         (form['redirect_uri'] != null &&
             form['redirect_uri'] != _clients[clientId])) {
       _error(response, 'invalid_request');
@@ -297,12 +291,10 @@ class OAuthEndpoint {
       connection = await _connections.update(id, (fields) {
         final now = _now;
         final expires = fields['expiresAt'] as int;
-        final scope = normalizeScope(fields['scope']);
         if (fields['revoked'] == true ||
             fields['clientId'] != clientId ||
             fields['resource'] != _resource ||
-            scope == null ||
-            (requestedScope != null && requestedScope != scope) ||
+            fields['scope'] != _scope ||
             expires <= now ||
             !(fields['deleteAt'] as DateTime).isAfter(_timestamp(now))) {
           return null;
@@ -349,7 +341,6 @@ class OAuthEndpoint {
         connection['generation'] as int,
         connection['expiresAt'] as int,
       ),
-      connection['scope'] as String,
       issuedAt: connection['rotatedAt'] as int,
     );
   }
@@ -375,8 +366,7 @@ class OAuthEndpoint {
     String clientId,
     String id,
     String uid,
-    String refresh,
-    String scope, {
+    String refresh, {
     int? issuedAt,
   }) {
     final now = _now;
@@ -386,12 +376,12 @@ class OAuthEndpoint {
         'sid': id,
         'client_id': clientId,
         'sub': uid,
-        'scope': scope,
+        'scope': _scope,
       }),
       'refresh_token': refresh,
       'token_type': 'Bearer',
       'expires_in': max(0, expires - now),
-      'scope': scope,
+      'scope': _scope,
     });
   }
 
