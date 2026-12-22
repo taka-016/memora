@@ -87,9 +87,9 @@ class CalendarNotifier extends _$CalendarNotifier {
     CalendarEventPeriod period,
   ) {
     final expander = ref.read(calendarRecurrenceExpanderProvider);
-    return series
-        .expand((event) => expander.expand(event, period.from, period.to))
-        .toList();
+    return ref
+        .read(getCalendarEventsUsecaseProvider)
+        .forDisplay(series, period: period, expander: expander);
   }
 
   Future<void> load() async {
