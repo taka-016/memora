@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -28,14 +31,21 @@ class GetCalendarItineraryEventsUsecase {
     String groupId, {
     required CalendarEventPeriod period,
   }) async {
-    final itineraryEvents = await executeItinerary(groupId, period: period);
     try {
-      return [
-        ...itineraryEvents,
-        ...await executeTrips(groupId, period: period),
-      ];
-    } catch (_) {
-      throw CalendarTripLoadException(itineraryEvents);
+      final (itinerary, trips) = await (
+        executeItinerary(groupId, period: period),
+        executeTrips(groupId, period: period),
+      ).wait;
+      return [...itinerary, ...trips];
+    } on ParallelWaitError<
+      (List<CalendarEventDto>?, List<CalendarEventDto>?),
+      (AsyncError?, AsyncError?)
+    > catch (error) {
+      final (itinerary, trips) = error.values;
+      if (itinerary != null) throw CalendarTripLoadException(itinerary);
+      if (trips != null) throw CalendarItineraryLoadException(trips);
+      final failure = error.errors.$1!;
+      Error.throwWithStackTrace(failure.error, failure.stackTrace);
     }
   }
 }

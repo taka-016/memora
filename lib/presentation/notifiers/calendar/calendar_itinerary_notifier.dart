@@ -1,3 +1,4 @@
+import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/composition_root/providers/membership_providers.dart';
 
 import 'dart:async';
@@ -101,6 +102,9 @@ class CalendarItineraryNotifier extends _$CalendarItineraryNotifier {
               .execute(groupId, period: period),
         );
       }
+    } on CalendarItineraryLoadException catch (error) {
+      receive(error.tripEvents);
+      failed();
     } on CalendarTripLoadException catch (error) {
       receive(error.itineraryEvents);
       failed();
