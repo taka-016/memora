@@ -59,7 +59,7 @@ void main() {
     expect(metadata, {
       'resource': '$issuer/mcp',
       'authorization_servers': ['$issuer'],
-      'scopes_supported': ['dvc:read', 'calendar:read'],
+      'scopes_supported': ['memora:read'],
     });
   });
 }

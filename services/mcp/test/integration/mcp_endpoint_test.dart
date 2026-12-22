@@ -21,11 +21,7 @@ void main() {
     var calendarReads = 0;
     final endpoint = McpEndpoint(
       resource: Uri.parse('https://example.invalid/mcp'),
-      verifyToken: (token) async => switch (token) {
-        'token' => (uid: 'user-1', scopes: {'dvc:read', 'calendar:read'}),
-        'dvc-only' => (uid: 'user-1', scopes: {'dvc:read'}),
-        _ => null,
-      },
+      verifyToken: (token) async => token == 'token' ? 'user-1' : null,
       calendar: CalendarEvents(
         (uid) async {
           expect(uid, 'user-1');
@@ -90,25 +86,7 @@ void main() {
       params: {'protocolVersion': '2025-11-25'},
     );
     expect(init?['result']['protocolVersion'], '2025-11-25');
-    final (_, dvcList) = await post('tools/list', token: 'dvc-only');
-    expect(
-      (dvcList!['result']['tools'] as List).map((tool) => tool['name']),
-      unorderedEquals(['get_dvc_available_points', 'get_dvc_point_details']),
-    );
-    final (_, denied) = await post(
-      'tools/call',
-      token: 'dvc-only',
-      params: {
-        'name': 'get_calendar_events',
-        'arguments': {
-          'startDate': '2026-02-01',
-          'endDate': '2026-02-28',
-          'timeZone': 'Asia/Tokyo',
-        },
-      },
-    );
-    expect(denied!['result']['isError'], isTrue);
-    expect(calendarReads, 0);
+    expect((await post('tools/list', token: 'old-token')).$1, 401);
     final (_, list) = await post('tools/list');
     final tools = {
       for (final tool in list?['result']['tools']) tool['name']: tool,

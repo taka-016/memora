@@ -13,9 +13,7 @@ void main() {
     'memora-mcp-muse': 'https://agent.meta.ai/api/hatch/oauth/callback',
   };
   for (final id in clients.keys) {
-    final scope = id == clients.keys.first
-        ? 'dvc:read'
-        : 'dvc:read calendar:read';
+    const scope = 'memora:read';
     final other = clients.keys.singleWhere((key) => key != id);
     test('$id のGoogle認可コードとPKCEを検証してFirebase UIDに対応するトークンを発行する', () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -65,7 +63,7 @@ void main() {
         'redirect_uri': '$redirect',
         'resource': resource,
         'state': '$id-state',
-        if (scope != 'dvc:read') 'scope': scope,
+        if (id != clients.keys.first) 'scope': scope,
         'response_type': 'code',
         'code_challenge': challenge,
         'code_challenge_method': 'S256',
@@ -160,12 +158,11 @@ void main() {
       expect((await renew(refresh, target: '$resource/other')).$1, 400);
       expect((await renew(refresh, requestedScope: 'dvc:write')).$1, 400);
 
-      if (scope == 'dvc:read') {
-        expect(
-          (await renew(refresh, requestedScope: 'dvc:read calendar:read')).$1,
-          400,
-        );
-      }
+      expect(
+        (await renew(refresh, requestedScope: 'memora:readwrite')).$1,
+        400,
+      );
+      expect((await renew(refresh, requestedScope: 'dvc:read')).$1, 400);
 
       final results = await Future.wait([renew(refresh), renew(refresh)]);
       expect(results.map((result) => result.$1), everyElement(200));
@@ -176,8 +173,7 @@ void main() {
       final renewedAccess = await oauth.verifyToken(
         results.first.$2['access_token'] as String,
       );
-      expect(renewedAccess?.uid, 'firebase-uid');
-      expect(renewedAccess?.scopes, scope.split(' ').toSet());
+      expect(renewedAccess, 'firebase-uid');
       final next = await renew(successor);
       expect(next.$1, 200);
       expect((await renew(refresh)).$2['error'], 'invalid_grant');
@@ -186,8 +182,7 @@ void main() {
         'invalid_grant',
       );
       final access = await oauth.verifyToken(token['access_token'] as String);
-      expect(access?.uid, 'firebase-uid');
-      expect(access?.scopes, scope.split(' ').toSet());
+      expect(access, 'firebase-uid');
       expect(await oauth.verifyToken(reply.queryParameters['code']!), isNull);
     });
   }
