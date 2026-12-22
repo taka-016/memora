@@ -173,10 +173,11 @@ void main() {
       expect(successor, isNot(refresh));
       expect(results.first.$2['scope'], scope);
       expect(results.last.$2['refresh_token'], successor);
-      expect(
-        await oauth.verifyToken(results.first.$2['access_token'] as String),
-        (uid: 'firebase-uid', scopes: scope.split(' ').toSet()),
+      final renewedAccess = await oauth.verifyToken(
+        results.first.$2['access_token'] as String,
       );
+      expect(renewedAccess?.uid, 'firebase-uid');
+      expect(renewedAccess?.scopes, scope.split(' ').toSet());
       final next = await renew(successor);
       expect(next.$1, 200);
       expect((await renew(refresh)).$2['error'], 'invalid_grant');
@@ -184,10 +185,9 @@ void main() {
         (await renew(next.$2['refresh_token'] as String)).$2['error'],
         'invalid_grant',
       );
-      expect(await oauth.verifyToken(token['access_token'] as String), (
-        uid: 'firebase-uid',
-        scopes: scope.split(' ').toSet(),
-      ));
+      final access = await oauth.verifyToken(token['access_token'] as String);
+      expect(access?.uid, 'firebase-uid');
+      expect(access?.scopes, scope.split(' ').toSet());
       expect(await oauth.verifyToken(reply.queryParameters['code']!), isNull);
     });
   }
