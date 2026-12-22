@@ -13,7 +13,7 @@ void main() {
     'memora-mcp-muse': 'https://agent.meta.ai/api/hatch/oauth/callback',
   };
   for (final id in clients.keys) {
-    const scope = 'memora:read';
+    final scope = id == clients.keys.first ? 'memora:read' : 'memora:readwrite';
     final other = clients.keys.singleWhere((key) => key != id);
     test('$id のGoogle認可コードとPKCEを検証してFirebase UIDに対応するトークンを発行する', () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -158,10 +158,12 @@ void main() {
       expect((await renew(refresh, target: '$resource/other')).$1, 400);
       expect((await renew(refresh, requestedScope: 'dvc:write')).$1, 400);
 
-      expect(
-        (await renew(refresh, requestedScope: 'memora:readwrite')).$1,
-        400,
-      );
+      if (scope == 'memora:read') {
+        expect(
+          (await renew(refresh, requestedScope: 'memora:readwrite')).$1,
+          400,
+        );
+      }
       expect((await renew(refresh, requestedScope: 'dvc:read')).$1, 400);
 
       final results = await Future.wait([renew(refresh), renew(refresh)]);
