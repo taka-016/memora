@@ -7,6 +7,7 @@ import 'package:memora/composition_root/providers/group_providers.dart';
 import 'dart:async';
 
 import 'package:memora/application/usecases/calendar/change_calendar_recurrence_usecase.dart';
+import 'package:memora/application/usecases/calendar/get_calendar_events_usecase.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
@@ -87,9 +88,11 @@ class CalendarNotifier extends _$CalendarNotifier {
     CalendarEventPeriod period,
   ) {
     final expander = ref.read(calendarRecurrenceExpanderProvider);
-    return ref
-        .read(getCalendarEventsUsecaseProvider)
-        .forDisplay(series, period: period, expander: expander);
+    return GetCalendarEventsUsecase.forDisplay(
+      series,
+      period: period,
+      expander: expander,
+    );
   }
 
   Future<void> load() async {

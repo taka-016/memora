@@ -19,7 +19,7 @@ class GetCalendarEventsUsecase {
     );
   }
 
-  List<CalendarEventDto> forDisplay(
+  static List<CalendarEventDto> forDisplay(
     Iterable<CalendarEventDto> candidates, {
     required CalendarEventPeriod period,
     required CalendarRecurrenceExpander expander,
