@@ -1,3 +1,4 @@
+import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -59,19 +60,26 @@ class SharedCalendarWidgetData {
           checkOwner();
           final observedAt = DateTime.now().microsecondsSinceEpoch;
           List<CalendarEventDto> events;
+          List<CalendarEventDto>? partial;
           try {
             events = await fetchEvents(groupId, period: period);
           } on CalendarTripLoadException catch (error) {
             if (!preserveOnFailure) rethrow;
-            checkOwner();
             loadError = '旅行を取得できませんでした。再度更新してください';
+            events = partial = error.itineraryEvents;
+          } on CalendarItineraryLoadException catch (error) {
+            if (!preserveOnFailure) rethrow;
+            loadError = '旅程を取得できませんでした。再度更新してください';
+            events = partial = error.tripEvents;
+          }
+          checkOwner();
+          if (partial != null) {
             for (final month in requested.getRange(first, last + 1)) {
-              fetchedEvents[month] = error.itineraryEvents;
+              fetchedEvents[month] = partial;
               partialPeriods.add(month);
             }
             break;
           }
-          checkOwner();
           if (await cache.saveEvents(
             ownerId,
             groupId,

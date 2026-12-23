@@ -31,7 +31,8 @@ class OAuthEndpoint {
 
   static const _callback = '/oauth/google/callback';
   static const _cookieName = 'memora_oauth';
-  static const _scope = 'dvc:read';
+  static const _readScope = 'memora:read';
+  static const _supportedScopes = [_readScope, 'memora:readwrite'];
   static const _accessLifetime = 600;
   static const _connectionLifetime = 365 * 24 * 60 * 60;
   static const _idleLifetime = 30 * 24 * 60 * 60;
@@ -40,7 +41,7 @@ class OAuthEndpoint {
 
   Future<String?> verifyToken(String token) async {
     final claims = _read(token, 'access');
-    if (claims?['scope'] != _scope ||
+    if (!_supportedScopes.contains(claims?['scope']) ||
         !_clients.containsKey(claims?['client_id']))
       return null;
     return claims?['sub'] as String?;
@@ -57,7 +58,7 @@ class OAuthEndpoint {
           _json(response, {
             'resource': _resource,
             'authorization_servers': ['$issuer'],
-            'scopes_supported': [_scope],
+            'scopes_supported': _supportedScopes,
           });
         case ('GET', '/.well-known/oauth-authorization-server'):
           _json(response, {
@@ -68,7 +69,7 @@ class OAuthEndpoint {
             'grant_types_supported': ['authorization_code', 'refresh_token'],
             'code_challenge_methods_supported': ['S256'],
             'token_endpoint_auth_methods_supported': ['none'],
-            'scopes_supported': [_scope],
+            'scopes_supported': _supportedScopes,
             'authorization_response_iss_parameter_supported': true,
           });
         case ('GET', '/authorize'):
@@ -88,6 +89,7 @@ class OAuthEndpoint {
   void _authorize(HttpRequest request) {
     final query = request.uri.queryParameters;
     final state = query['state'];
+    final scope = query['scope'] ?? _readScope;
     final challenge = query['code_challenge'];
     if (!_matchesClient(query) ||
         query['response_type'] != 'code' ||
@@ -98,7 +100,7 @@ class OAuthEndpoint {
         state == null ||
         state.isEmpty ||
         state.length > 1024 ||
-        (query['scope'] != null && query['scope'] != _scope)) {
+        !_supportedScopes.contains(scope)) {
       _error(request.response, 'invalid_request');
       return;
     }
@@ -123,6 +125,7 @@ class OAuthEndpoint {
         'client_id': query['client_id'],
         'redirect_uri': query['redirect_uri'],
         'state': state,
+        'scope': scope,
         'challenge': challenge,
         'nonce': nonce,
       }),
@@ -135,6 +138,7 @@ class OAuthEndpoint {
     final state = _read(query['state'], 'state');
     final redirect = _clients[state?['client_id']];
     if (state == null ||
+        !_supportedScopes.contains(state['scope']) ||
         redirect == null ||
         redirect != state['redirect_uri'] ||
         !request.cookies.any(
@@ -171,6 +175,7 @@ class OAuthEndpoint {
               'code': code,
               'challenge': state['challenge'],
               'nonce': state['nonce'],
+              'scope': state['scope'],
             }),
         },
       ),
@@ -204,7 +209,11 @@ class OAuthEndpoint {
     final clientId = form['client_id']!;
     final code = _read(form['code'], 'code');
     final verifier = form['code_verifier'];
+    final scope = code?['scope'];
     if (code == null ||
+        scope is! String ||
+        !_supportedScopes.contains(scope) ||
+        (form['scope'] != null && form['scope'] != scope) ||
         code['client_id'] != clientId ||
         code['redirect_uri'] != form['redirect_uri'] ||
         verifier == null ||
@@ -241,7 +250,7 @@ class OAuthEndpoint {
         'userId': uid,
         'clientId': clientId,
         'resource': _resource,
-        'scope': _scope,
+        'scope': scope,
         'createdAt': _timestamp(now),
         'expiresAt': expires,
         'deleteAt': _timestamp(now + _idleLifetime),
@@ -253,15 +262,17 @@ class OAuthEndpoint {
       _storageUnavailable(response);
       return;
     }
-    _tokens(response, clientId, id, uid, refresh);
+    _tokens(response, clientId, id, uid, refresh, scope);
   }
 
   Future<void> _refresh(HttpResponse response, Map<String, String> form) async {
     final clientId = form['client_id'];
+    final requestedScope = form['scope'];
     if (clientId == null ||
         !_clients.containsKey(clientId) ||
         (form['resource'] != null && form['resource'] != _resource) ||
-        (form['scope'] != null && form['scope'] != _scope) ||
+        (requestedScope != null &&
+            !_supportedScopes.contains(requestedScope)) ||
         (form['redirect_uri'] != null &&
             form['redirect_uri'] != _clients[clientId])) {
       _error(response, 'invalid_request');
@@ -286,10 +297,12 @@ class OAuthEndpoint {
       connection = await _connections.update(id, (fields) {
         final now = _now;
         final expires = fields['expiresAt'] as int;
+        final scope = fields['scope'];
         if (fields['revoked'] == true ||
             fields['clientId'] != clientId ||
             fields['resource'] != _resource ||
-            fields['scope'] != _scope ||
+            !_supportedScopes.contains(scope) ||
+            (requestedScope != null && requestedScope != scope) ||
             expires <= now ||
             !(fields['deleteAt'] as DateTime).isAfter(_timestamp(now))) {
           return null;
@@ -336,6 +349,7 @@ class OAuthEndpoint {
         connection['generation'] as int,
         connection['expiresAt'] as int,
       ),
+      connection['scope'] as String,
       issuedAt: connection['rotatedAt'] as int,
     );
   }
@@ -361,7 +375,8 @@ class OAuthEndpoint {
     String clientId,
     String id,
     String uid,
-    String refresh, {
+    String refresh,
+    String scope, {
     int? issuedAt,
   }) {
     final now = _now;
@@ -371,12 +386,12 @@ class OAuthEndpoint {
         'sid': id,
         'client_id': clientId,
         'sub': uid,
-        'scope': _scope,
+        'scope': scope,
       }),
       'refresh_token': refresh,
       'token_type': 'Bearer',
       'expires_in': max(0, expires - now),
-      'scope': _scope,
+      'scope': scope,
     });
   }
 

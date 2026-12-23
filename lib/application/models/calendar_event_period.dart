@@ -1,3 +1,4 @@
+import 'package:memora_core/application/models/calendar_display_period.dart';
 import 'package:equatable/equatable.dart';
 import 'package:memora/application/services/calendar/calendar_notification_preferences.dart';
 
@@ -37,16 +38,15 @@ class CalendarEventPeriod extends Equatable {
   final DateTime from;
   final DateTime to;
 
-  // 終日はUTCの日付、時間指定は実時刻で保存されるため両方の境界を含める。
-  DateTime get queryFrom {
-    final date = DateTime.utc(from.year, from.month, from.day);
-    return from.isBefore(date) ? from : date;
-  }
+  CalendarDisplayPeriod get display => CalendarDisplayPeriod(
+    from: from,
+    to: to,
+    firstDate: CalendarDisplayPeriod.dateOnly(from),
+    afterLastDate: CalendarDisplayPeriod.dateOnly(to),
+  );
 
-  DateTime get queryTo {
-    final date = DateTime.utc(to.year, to.month, to.day);
-    return to.isAfter(date) ? to : date;
-  }
+  DateTime get queryFrom => display.queryFrom;
+  DateTime get queryTo => display.queryTo;
 
   @override
   List<Object> get props => [from, to];

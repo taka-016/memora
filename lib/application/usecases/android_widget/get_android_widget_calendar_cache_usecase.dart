@@ -1,3 +1,4 @@
+import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/services/calendar/japanese_calendar.dart';
@@ -191,6 +192,9 @@ class GetAndroidWidgetCalendarCacheUsecase {
             (occurrencesByPeriod[bounds] ??= []).addAll(
               await loadItineraries!(groupId, bounds),
             );
+          } on CalendarItineraryLoadException catch (error) {
+            (occurrencesByPeriod[bounds] ??= []).addAll(error.tripEvents);
+            itineraryLoadError = '旅程を取得できませんでした。再度更新してください';
           } on CalendarTripLoadException catch (error) {
             (occurrencesByPeriod[bounds] ??= []).addAll(error.itineraryEvents);
             itineraryLoadError = '旅行を取得できませんでした。再度更新してください';

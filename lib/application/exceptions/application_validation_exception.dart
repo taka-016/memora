@@ -1,8 +1,1 @@
-class ApplicationValidationException implements Exception {
-  const ApplicationValidationException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
+export 'package:memora_core/application/exceptions/application_validation_exception.dart';

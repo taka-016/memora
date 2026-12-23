@@ -1,3 +1,5 @@
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_query.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -11,39 +13,38 @@ Query<Map<String, dynamic>> firestoreCalendarItineraryQuery(
   FirebaseFirestore firestore,
   String groupId,
   CalendarEventPeriod period,
-) {
-  var query = firestore
-      .collection('itinerary_items')
-      .where('groupId', isEqualTo: groupId)
-      .where(
-        'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
-      );
-  if (period.to.isBefore(DateTime.utc(10000))) {
-    query = query.where(
-      'startDateTime',
-      isLessThan: Timestamp.fromDate(period.to),
-    );
-  }
-  return query.orderBy('endDateTime').orderBy('startDateTime');
-}
+) => _calendarQuery(
+  firestore,
+  groupId,
+  period,
+  CalendarFirestoreQuery.itinerary,
+);
 
 Query<Map<String, dynamic>> firestoreCalendarTripQuery(
   FirebaseFirestore firestore,
   String groupId,
   CalendarEventPeriod period,
+) => _calendarQuery(firestore, groupId, period, CalendarFirestoreQuery.trips);
+
+Query<Map<String, dynamic>> _calendarQuery(
+  FirebaseFirestore firestore,
+  String groupId,
+  CalendarEventPeriod period,
+  CalendarFirestoreQuery fields,
 ) {
   var query = firestore
-      .collection('trip_entries')
+      .collection(fields.collection)
       .where('groupId', isEqualTo: groupId)
       .where(
-        'endDate',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+        fields.endField,
+        isGreaterThanOrEqualTo: Timestamp.fromDate(
+          fields.lowerBound(period.display),
+        ),
       );
-  if (period.to.isBefore(DateTime.utc(10000))) {
-    query = query.where('startDate', isLessThan: Timestamp.fromDate(period.to));
+  if (fields.upperBound(period.display) case final to?) {
+    query = query.where(fields.startField, isLessThan: Timestamp.fromDate(to));
   }
-  return query.orderBy('endDate').orderBy('startDate');
+  return query.orderBy(fields.endField).orderBy(fields.startField);
 }
 
 class FirestoreCalendarItineraryQueryService
@@ -144,16 +145,12 @@ class FirestoreCalendarItineraryQueryService
     required String fallbackGroupId,
   }) {
     final data = document.data();
-    return CalendarItineraryItemDto(
-      id: document.id,
-      groupId: data['groupId'] as String? ?? fallbackGroupId,
-      tripId: data['tripId'] as String? ?? '',
-      name: data['name'] as String? ?? '',
-      startDateTime: FirestoreMapperValueParser.asDateTime(
+    return CalendarFirestoreMapper.itineraryItem(document.id, {
+      ...data,
+      'startDateTime': FirestoreMapperValueParser.asDateTime(
         data['startDateTime'],
-      )!,
-      endDateTime: FirestoreMapperValueParser.asDateTime(data['endDateTime'])!,
-      memo: data['memo'] as String?,
-    );
+      ),
+      'endDateTime': FirestoreMapperValueParser.asDateTime(data['endDateTime']),
+    }, fallbackGroupId);
   }
 }

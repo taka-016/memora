@@ -1,3 +1,4 @@
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_query.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 
@@ -13,8 +14,8 @@ List<Query<Map<String, dynamic>>> calendarEventQueries(
     calendarEventPeriodQuery(
       base.where('recurrenceRule', isNull: false),
       period,
-      startField: 'startDateTime',
-      endField: 'recurrenceEndDateTime',
+      startField: CalendarFirestoreQuery.recurring.startField,
+      endField: CalendarFirestoreQuery.recurring.endField,
     ).orderBy('recurrenceRule'),
   ];
 }
@@ -32,8 +33,8 @@ Query<Map<String, dynamic>> calendarSingleEventQuery(
 ) => calendarEventPeriodQuery(
   base.where('recurrenceRule', isNull: true),
   period,
-  startField: 'startDateTime',
-  endField: 'endDateTime',
+  startField: CalendarFirestoreQuery.single.startField,
+  endField: CalendarFirestoreQuery.single.endField,
 );
 
 Query<Map<String, dynamic>> calendarEventPeriodQuery(

@@ -28,6 +28,7 @@ void main() {
       oauth: oauth,
       loadGroups: (_) async => fail('参照権限の確認が呼ばれた'),
       loadDvcData: (_) async => fail('DVCデータの取得が呼ばれた'),
+      loadCalendar: (_, _, _, _) async => fail('カレンダーの取得が呼ばれた'),
     );
     server.listen(memora.handle);
 
@@ -58,7 +59,7 @@ void main() {
     expect(metadata, {
       'resource': '$issuer/mcp',
       'authorization_servers': ['$issuer'],
-      'scopes_supported': ['dvc:read'],
+      'scopes_supported': ['memora:read', 'memora:readwrite'],
     });
   });
 }

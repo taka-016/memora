@@ -104,14 +104,29 @@ void main() {
       ),
     );
   });
+  test('旅程の取得に失敗しても旅行を取得する', () async {
+    final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
+    final query = _Query([], itineraryFails: true);
+    await expectLater(
+      GetCalendarItineraryEventsUsecase(query).execute('group', period: period),
+      throwsA(isA<Exception>()),
+    );
+    expect(query.tripRequest, ('group', period));
+  });
 }
 
 class _Query implements CalendarItineraryQueryService {
-  _Query(this.result, {this.trips = const [], this.tripFails = false});
+  _Query(
+    this.result, {
+    this.trips = const [],
+    this.tripFails = false,
+    this.itineraryFails = false,
+  });
 
   final List<CalendarItineraryItemDto> result;
   final List<TripEntryDto> trips;
   final bool tripFails;
+  final bool itineraryFails;
   (String, CalendarEventPeriod)? request;
   (String, CalendarEventPeriod)? tripRequest;
 
@@ -131,6 +146,7 @@ class _Query implements CalendarItineraryQueryService {
     required CalendarEventPeriod period,
   }) async {
     request = (groupId, period);
+    if (itineraryFails) throw TestException('旅程の取得に失敗');
     return result;
   }
 }

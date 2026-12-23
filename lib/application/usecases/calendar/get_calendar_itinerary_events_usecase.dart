@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -10,27 +13,39 @@ class GetCalendarItineraryEventsUsecase {
 
   final CalendarItineraryQueryService _queryService;
 
+  Future<List<CalendarEventDto>> executeTrips(
+    String groupId, {
+    required CalendarEventPeriod period,
+  }) async => TripCalendarEventMapper.toCalendarEvents(
+    await _queryService.getCalendarTrips(groupId, period: period),
+  );
+
+  Future<List<CalendarEventDto>> executeItinerary(
+    String groupId, {
+    required CalendarEventPeriod period,
+  }) async => ItineraryCalendarEventMapper.toCalendarEvents(
+    await _queryService.getCalendarItineraryItems(groupId, period: period),
+  );
+
   Future<List<CalendarEventDto>> execute(
     String groupId, {
     required CalendarEventPeriod period,
   }) async {
-    final items = await _queryService.getCalendarItineraryItems(
-      groupId,
-      period: period,
-    );
-    final itineraryEvents = ItineraryCalendarEventMapper.toCalendarEvents(
-      items,
-    );
-    List<CalendarEventDto> tripEvents;
     try {
-      final trips = await _queryService.getCalendarTrips(
-        groupId,
-        period: period,
-      );
-      tripEvents = TripCalendarEventMapper.toCalendarEvents(trips);
-    } catch (_) {
-      throw CalendarTripLoadException(itineraryEvents);
+      final (itinerary, trips) = await (
+        executeItinerary(groupId, period: period),
+        executeTrips(groupId, period: period),
+      ).wait;
+      return [...itinerary, ...trips];
+    } on ParallelWaitError<
+      (List<CalendarEventDto>?, List<CalendarEventDto>?),
+      (AsyncError?, AsyncError?)
+    > catch (error) {
+      final (itinerary, trips) = error.values;
+      if (itinerary != null) throw CalendarTripLoadException(itinerary);
+      if (trips != null) throw CalendarItineraryLoadException(trips);
+      final failure = error.errors.$1!;
+      Error.throwWithStackTrace(failure.error, failure.stackTrace);
     }
-    return [...itineraryEvents, ...tripEvents];
   }
 }

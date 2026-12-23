@@ -1,3 +1,4 @@
+import 'package:memora_core/application/models/calendar_display_period.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/services/calendar/calendar_display_labels.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
@@ -60,25 +61,13 @@ class CalendarState {
   List<CalendarEventDto> eventsForDay(DateTime day) {
     final start = DateTime(day.year, day.month, day.day);
     final end = DateTime(day.year, day.month, day.day + 1);
-    final result = eventsForMonth(day).where((event) {
-      if (event.isAllDay) {
-        final first = DateTime(
-          event.startDateTime.year,
-          event.startDateTime.month,
-          event.startDateTime.day,
-        );
-        final last = DateTime(
-          event.endDateTime.year,
-          event.endDateTime.month,
-          event.endDateTime.day,
-        );
-        return !start.isBefore(first) && start.isBefore(last);
-      }
-      final first = event.startDateTime.toLocal();
-      final last = event.endDateTime.toLocal();
-      return first.isBefore(end) &&
-          (last.isAfter(start) || (first == last && !first.isBefore(start)));
-    }).toList();
+    final period = CalendarDisplayPeriod(
+      from: start,
+      to: end,
+      firstDate: DateTime.utc(day.year, day.month, day.day),
+      afterLastDate: DateTime.utc(day.year, day.month, day.day + 1),
+    );
+    final result = eventsForMonth(day).where(period.includes).toList();
     result.sort((a, b) {
       if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
       return a.startDateTime.compareTo(b.startDateTime);

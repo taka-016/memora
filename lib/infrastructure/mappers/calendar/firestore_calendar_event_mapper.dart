@@ -1,3 +1,4 @@
+import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
 import 'package:memora/application/mappers/calendar/calendar_event_mapper.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/infrastructure/services/iana_calendar_time_zone.dart';
@@ -17,37 +18,22 @@ class FirestoreCalendarEventMapper {
     String id,
     Map<String, dynamic> data, {
     List<CalendarEventOverride> overrides = const [],
-  }) => CalendarEventDto(
-    version: data['version'] as int?,
-    recurrenceRule: data['recurrenceRule'] as String?,
-    timeZone: data['timeZone'] as String?,
+  }) => CalendarFirestoreMapper.fromData(
+    id,
+    decodeDates(data),
     overrides: overrides,
-    id: id,
-    groupId: data['groupId'] as String,
-    labelId: data['labelId'] as String? ?? '',
-    labelType: data['labelType'] as String,
-    memberId: data['memberId'] as String? ?? '',
-    notificationMinutesBefore:
-        (data['notificationMinutesBefore'] as List? ?? const []).cast<int>(),
-    url: data['url'] as String? ?? '',
-    memo: data['memo'] as String? ?? '',
-    locationName: data['locationName'] as String? ?? '',
-    latitude: (data['latitude'] as num?)?.toDouble(),
-    longitude: (data['longitude'] as num?)?.toDouble(),
-    title: data['title'] as String,
-    startDateTime: _date(
-      data['startDateTime'] as Timestamp,
-      data['isAllDay'] as bool,
-    ),
-    endDateTime: _date(
-      data['endDateTime'] as Timestamp,
-      data['isAllDay'] as bool,
-    ),
-    isAllDay: data['isAllDay'] as bool,
   );
 
-  static DateTime _date(Timestamp value, bool allDay) =>
-      allDay ? value.toDate().toUtc() : value.toDate();
+  static Map<String, dynamic> decodeDates(Map<String, dynamic> data) => {
+    ...data,
+    for (final field in [
+      'startDateTime',
+      'endDateTime',
+      'recurrenceEndDateTime',
+    ])
+      if (data[field] case final Timestamp value) field: value.toDate(),
+  };
+
   static Map<String, dynamic> toFirestore(CalendarEvent value) => {
     'recurrenceRule': value.recurrenceRule,
     'recurrenceEndDateTime': Timestamp.fromDate(
