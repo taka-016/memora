@@ -32,7 +32,16 @@ class OAuthEndpoint {
   static const _callback = '/oauth/google/callback';
   static const _cookieName = 'memora_oauth';
   static const _readScope = 'memora:read';
-  static const _supportedScopes = [_readScope, 'memora:readwrite'];
+  static const _readWriteScope = 'memora:readwrite';
+  static const _supportedScopes = [_readScope, _readWriteScope];
+
+  static String? _normalizeScope(Object? value) => switch (value) {
+    _readScope => _readScope,
+    _readWriteScope => _readWriteScope,
+    '$_readScope $_readWriteScope' ||
+    '$_readWriteScope $_readScope' => '$_readScope $_readWriteScope',
+    _ => null,
+  };
   static const _accessLifetime = 600;
   static const _connectionLifetime = 365 * 24 * 60 * 60;
   static const _idleLifetime = 30 * 24 * 60 * 60;
@@ -41,7 +50,7 @@ class OAuthEndpoint {
 
   Future<String?> verifyToken(String token) async {
     final claims = _read(token, 'access');
-    if (!_supportedScopes.contains(claims?['scope']) ||
+    if (_normalizeScope(claims?['scope']) == null ||
         !_clients.containsKey(claims?['client_id']))
       return null;
     return claims?['sub'] as String?;
@@ -89,7 +98,7 @@ class OAuthEndpoint {
   void _authorize(HttpRequest request) {
     final query = request.uri.queryParameters;
     final state = query['state'];
-    final scope = query['scope'] ?? _readScope;
+    final scope = _normalizeScope(query['scope'] ?? _readScope);
     final challenge = query['code_challenge'];
     if (!_matchesClient(query) ||
         query['response_type'] != 'code' ||
@@ -100,7 +109,7 @@ class OAuthEndpoint {
         state == null ||
         state.isEmpty ||
         state.length > 1024 ||
-        !_supportedScopes.contains(scope)) {
+        scope == null) {
       _error(request.response, 'invalid_request');
       return;
     }
@@ -138,7 +147,7 @@ class OAuthEndpoint {
     final state = _read(query['state'], 'state');
     final redirect = _clients[state?['client_id']];
     if (state == null ||
-        !_supportedScopes.contains(state['scope']) ||
+        _normalizeScope(state['scope']) == null ||
         redirect == null ||
         redirect != state['redirect_uri'] ||
         !request.cookies.any(
@@ -209,11 +218,10 @@ class OAuthEndpoint {
     final clientId = form['client_id']!;
     final code = _read(form['code'], 'code');
     final verifier = form['code_verifier'];
-    final scope = code?['scope'];
+    final scope = _normalizeScope(code?['scope']);
     if (code == null ||
-        scope is! String ||
-        !_supportedScopes.contains(scope) ||
-        (form['scope'] != null && form['scope'] != scope) ||
+        scope == null ||
+        (form['scope'] != null && _normalizeScope(form['scope']) != scope) ||
         code['client_id'] != clientId ||
         code['redirect_uri'] != form['redirect_uri'] ||
         verifier == null ||
@@ -267,12 +275,11 @@ class OAuthEndpoint {
 
   Future<void> _refresh(HttpResponse response, Map<String, String> form) async {
     final clientId = form['client_id'];
-    final requestedScope = form['scope'];
+    final requestedScope = _normalizeScope(form['scope']);
     if (clientId == null ||
         !_clients.containsKey(clientId) ||
         (form['resource'] != null && form['resource'] != _resource) ||
-        (requestedScope != null &&
-            !_supportedScopes.contains(requestedScope)) ||
+        (form['scope'] != null && requestedScope == null) ||
         (form['redirect_uri'] != null &&
             form['redirect_uri'] != _clients[clientId])) {
       _error(response, 'invalid_request');
@@ -297,11 +304,11 @@ class OAuthEndpoint {
       connection = await _connections.update(id, (fields) {
         final now = _now;
         final expires = fields['expiresAt'] as int;
-        final scope = fields['scope'];
+        final scope = _normalizeScope(fields['scope']);
         if (fields['revoked'] == true ||
             fields['clientId'] != clientId ||
             fields['resource'] != _resource ||
-            !_supportedScopes.contains(scope) ||
+            scope == null ||
             (requestedScope != null && requestedScope != scope) ||
             expires <= now ||
             !(fields['deleteAt'] as DateTime).isAfter(_timestamp(now))) {
