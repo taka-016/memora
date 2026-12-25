@@ -17,7 +17,7 @@ void main() {
         'accountId': 'account001',
         'ownerId': 'owner001',
         'displayName': '山田太郎',
-        'birthday': Timestamp.fromDate(DateTime(2001, 2, 3)),
+        'birthday': '2001-02-03',
         'email': 'taro@example.com',
       });
 
@@ -75,7 +75,7 @@ void main() {
       expect(data['lastName'], 'Yamada');
       expect(data['displayName'], 'たろちゃん');
       expect(data['type'], '一般');
-      expect(data['birthday'], isA<Timestamp>());
+      expect(data['birthday'], '2000-01-01');
       expect(data['gender'], 'male');
       expect(data['email'], 'taro@example.com');
       expect(data.containsKey('passportNumber'), isFalse);

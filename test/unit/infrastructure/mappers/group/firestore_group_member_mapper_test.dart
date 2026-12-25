@@ -18,7 +18,7 @@ void main() {
         'orderIndex': 2.9,
         'memberId': 'member001',
         'displayName': '山田太郎',
-        'birthday': Timestamp.fromDate(DateTime(2000, 1, 1)),
+        'birthday': '2000-01-01',
         'email': 'taro@example.com',
       });
 

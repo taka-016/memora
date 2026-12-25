@@ -85,8 +85,8 @@ void main() {
         _ => {
           'trip': {
             'name': _text('旅行'),
-            'startDate': _timestamp('2026-03-07T05:00:00Z'),
-            'endDate': _timestamp('2026-03-08T05:00:00Z'),
+            'startDate': {'stringValue': '2026-03-07'},
+            'endDate': {'stringValue': '2026-03-08'},
           },
         },
       };

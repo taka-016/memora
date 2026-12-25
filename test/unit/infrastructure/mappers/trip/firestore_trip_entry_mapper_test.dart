@@ -20,8 +20,8 @@ void main() {
         'groupId': 'group001',
         'year': 2025,
         'name': '夏旅行',
-        'startDate': Timestamp.fromDate(DateTime(2025, 8, 1)),
-        'endDate': Timestamp.fromDate(DateTime(2025, 8, 3)),
+        'startDate': '2025-08-01',
+        'endDate': '2025-08-03',
         'memo': '海に行く',
       });
       const tasks = [
@@ -72,7 +72,7 @@ void main() {
       when(doc.id).thenReturn('trip002');
       when(doc.data()).thenReturn({
         'groupId': 'group002',
-        'startDate': Timestamp.fromDate(DateTime(2024, 12, 31)),
+        'startDate': '2024-12-31',
       });
 
       final result = FirestoreTripEntryMapper.fromFirestore(
@@ -102,8 +102,8 @@ void main() {
       expect(data['groupId'], 'group001');
       expect(data['year'], 2025);
       expect(data['name'], 'テスト旅行');
-      expect(data['startDate'], isA<Timestamp>());
-      expect(data['endDate'], isA<Timestamp>());
+      expect(data['startDate'], '2025-06-01');
+      expect(data['endDate'], '2025-06-10');
       expect(data['memo'], 'テストメモ');
       expect(data.containsKey('tripYear'), isFalse);
       expect(data.containsKey('tripName'), isFalse);
