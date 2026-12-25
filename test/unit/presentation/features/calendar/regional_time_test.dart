@@ -1,3 +1,5 @@
+import 'package:memora/application/services/calendar/calendar_event_input_period.dart';
+import 'package:memora/application/services/calendar/calendar_recurrence_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
@@ -62,5 +64,55 @@ void main() {
     );
     expect(result.item!.startDateTime!.toUtc(), DateTime.utc(2026, 7, 1, 8));
     expect(result.item!.endDateTime!.toUtc(), DateTime.utc(2026, 7, 1, 17));
+  });
+
+  test('地域指定を解除すると表示していた時刻を端末の時刻として保存する', () {
+    final input = CalendarEventInputPeriod(
+      start: DateTime.utc(2026, 7, 1, 10),
+      end: DateTime.utc(2026, 7, 1, 11),
+    );
+    final saved = input.toStorage(
+      allDay: false,
+      timeZone: null,
+      expander: expander,
+    );
+    expect(saved.start, DateTime(2026, 7, 1, 10));
+    expect(saved.end, DateTime(2026, 7, 1, 11));
+  });
+  test('繰り返しの地域だけ変更しても現地の最終日を維持する', () {
+    final series = event.copyWith(
+      recurrenceRule: 'FREQ=DAILY;UNTIL=20260710T145959Z',
+    );
+    final settings = CalendarRecurrenceSettings(
+      frequency: 'DAILY',
+      until: DateTime.utc(2026, 7, 10),
+    );
+    expect(
+      settings.toEventInputRule(
+        start: DateTime.utc(2026, 7, 1, 17),
+        allDay: false,
+        zone: 'America/Los_Angeles',
+        expander: expander,
+        event: series,
+        series: series,
+        recurrenceEdited: false,
+        occurrenceOnly: false,
+      ),
+      'FREQ=DAILY;UNTIL=20260711T065959Z',
+    );
+  });
+  test('旅程の日付だけを入力すると指定地域の午前0時を保存する', () {
+    final result = buildItineraryItemFromInput(
+      id: 'i',
+      tripId: 't',
+      nameInput: '移動',
+      memoInput: '',
+      startDate: DateTime(2026, 7, 1),
+      startTime: null,
+      endDate: null,
+      endTime: null,
+      startTimeZone: 'America/Los_Angeles',
+    );
+    expect(result.item!.startDateTime!.toUtc(), DateTime.utc(2026, 7, 1, 7));
   });
 }
