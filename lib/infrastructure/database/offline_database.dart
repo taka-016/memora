@@ -64,6 +64,15 @@ class OfflineDatabase extends _$OfflineDatabase implements ReadTransaction {
       }
       final zone = IanaCalendarTimeZone();
       await transaction(() async {
+        await customStatement(
+          'ALTER TABLE itinerary_items ADD COLUMN start_time_zone TEXT',
+        );
+        await customStatement(
+          'ALTER TABLE itinerary_items ADD COLUMN end_time_zone TEXT',
+        );
+        await customStatement(
+          'ALTER TABLE calendar_events ADD COLUMN single_time_zone TEXT',
+        );
         for (final (table, column) in const [
           ('members', 'birthday'),
           ('deleted_members', 'birthday'),

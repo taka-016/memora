@@ -56,7 +56,7 @@ class CalendarNotificationPlanner {
                   '${event.groupId}/${event.id}/${(occurrence.originalStartDateTime ?? start).microsecondsSinceEpoch}/$offset',
               title: occurrence.title,
               at: at,
-              startDateTime: occurrence.startDateTime,
+              startDateTime: occurrence.displayStart,
               isAllDay: occurrence.isAllDay,
             ),
           );

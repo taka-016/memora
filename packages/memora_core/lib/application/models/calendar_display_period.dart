@@ -17,6 +17,20 @@ class CalendarDisplayPeriod {
   DateTime get queryTo => to.isAfter(afterLastDate) ? to : afterLastDate;
 
   bool includes(CalendarEventDto event) {
+    if (!event.isAllDay &&
+        (event.timeZone != null || event.endTimeZone != null)) {
+      final first = dateOnly(event.displayStart);
+      final end = event.displayEnd;
+      final last = dateOnly(end);
+      if (last.isBefore(first)) {
+        return [
+          first,
+          last,
+        ].any((day) => !day.isBefore(firstDate) && day.isBefore(afterLastDate));
+      }
+      return first.isBefore(afterLastDate) &&
+          (end.isAfter(firstDate) || first == firstDate);
+    }
     final start = event.startDateTime;
     final end = event.endDateTime;
     final lower = event.isAllDay ? firstDate : from;

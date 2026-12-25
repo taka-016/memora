@@ -1,5 +1,6 @@
 import 'package:memora_core/core/time/calendar_event_duration.dart';
 import 'package:memora_core/domain/entities/calendar/calendar_event_override.dart';
+import 'package:memora_core/core/time/iana_calendar_time_zone.dart';
 import 'package:equatable/equatable.dart';
 
 // ignore: constant_identifier_names
@@ -28,6 +29,7 @@ class CalendarEventDto extends Equatable {
     this.recurrenceRule,
     this.recurrenceEndDateTime,
     this.timeZone,
+    this.endTimeZone,
     this.overrides = const [],
     this.notificationMinutesBefore = const [],
     this.originalStartDateTime,
@@ -76,6 +78,15 @@ class CalendarEventDto extends Equatable {
   final String? recurrenceRule;
   final DateTime? recurrenceEndDateTime;
   final String? timeZone;
+  final String? endTimeZone;
+  DateTime get displayStart =>
+      isAllDay ? startDateTime : displayTime(startDateTime, timeZone);
+  DateTime get displayEnd => isAllDay
+      ? endDateTime
+      : displayTime(
+          endDateTime,
+          source == CalendarEventSource.itinerary ? endTimeZone : timeZone,
+        );
   final List<CalendarEventOverride> overrides;
   final DateTime? originalStartDateTime;
 
@@ -133,6 +144,7 @@ class CalendarEventDto extends Equatable {
       recurrenceEndDateTime:
           recurrenceEndDateTime ?? this.recurrenceEndDateTime,
       timeZone: timeZone ?? this.timeZone,
+      endTimeZone: endTimeZone,
       overrides: overrides ?? this.overrides,
       originalStartDateTime:
           originalStartDateTime ?? this.originalStartDateTime,
@@ -163,6 +175,7 @@ class CalendarEventDto extends Equatable {
     recurrenceRule,
     recurrenceEndDateTime,
     timeZone,
+    endTimeZone,
     overrides,
     originalStartDateTime,
     source,

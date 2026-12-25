@@ -11,6 +11,8 @@ class SqliteItineraryItemMapper {
     name: row['name'] as String,
     startDateTime: SqliteValues.date(row['start_date_time']),
     endDateTime: SqliteValues.date(row['end_date_time']),
+    startTimeZone: row['start_time_zone'] as String?,
+    endTimeZone: row['end_time_zone'] as String?,
     memo: row['memo'] as String?,
   );
   static Map<String, Object?> toRow(ItineraryItem value) {
@@ -21,6 +23,8 @@ class SqliteItineraryItemMapper {
       'name': value.name,
       'start_date_time': value.startDateTime?.microsecondsSinceEpoch,
       'end_date_time': value.endDateTime?.microsecondsSinceEpoch,
+      'start_time_zone': value.startTimeZone,
+      'end_time_zone': value.endTimeZone,
       'memo': value.memo,
     };
   }

@@ -41,7 +41,7 @@ class LocalCalendarNotificationGateway
       final parts = (data[0] as String).split('/');
       if (parts.length != 4) return null;
       final start = DateTime.parse(data[3] as String);
-      final day = data[4] == true ? start : start.toLocal();
+      final day = start;
       final date =
           '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
       return Uri(
@@ -105,9 +105,7 @@ class LocalCalendarNotificationGateway
   }
 
   String _startText(CalendarNotificationRequest request) {
-    final start = request.isAllDay
-        ? request.startDateTime
-        : request.startDateTime.toLocal();
+    final start = request.startDateTime;
     final date = '${start.year}/${start.month}/${start.day}';
     if (request.isAllDay) return '$date（終日）';
     final hour = start.hour.toString().padLeft(2, '0');

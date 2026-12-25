@@ -1,3 +1,6 @@
+import 'package:memora_core/core/time/iana_calendar_time_zone.dart';
+import 'package:memora_core/application/exceptions/application_validation_exception.dart';
+import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/application/models/app_capabilities.dart';
@@ -70,14 +73,16 @@ class ItineraryItemEditForm extends HookConsumerWidget {
         .availability(AppFeature.maps)
         .isAvailable;
     final nameController = useTextEditingController(text: item.name);
+    final startZone = useTextEditingController(text: item.startTimeZone);
+    final endZone = useTextEditingController(text: item.endTimeZone);
     final startDate = useState<DateTime?>(
-      datePartOfDateTime(item.startDateTime),
+      datePartOfDateTime(item.displayStart),
     );
     final startTime = useState<TimeOfDay?>(
-      timePartOfDateTime(item.startDateTime),
+      timePartOfDateTime(item.displayStart),
     );
-    final endDate = useState<DateTime?>(datePartOfDateTime(item.endDateTime));
-    final endTime = useState<TimeOfDay?>(timePartOfDateTime(item.endDateTime));
+    final endDate = useState<DateTime?>(datePartOfDateTime(item.displayEnd));
+    final endTime = useState<TimeOfDay?>(timePartOfDateTime(item.displayEnd));
     final memoController = useTextEditingController(text: item.memo ?? '');
     final errorMessage = useState<String?>(null);
     final selectedLocation = useState<LocationDto?>(
@@ -95,8 +100,16 @@ class ItineraryItemEditForm extends HookConsumerWidget {
     final initial = useMemoized(
       () => (
         item.name,
-        item.startDateTime,
-        item.endDateTime,
+        buildDateTime(
+          datePartOfDateTime(item.displayStart),
+          timePartOfDateTime(item.displayStart),
+        ),
+        buildDateTime(
+          datePartOfDateTime(item.displayEnd),
+          timePartOfDateTime(item.displayEnd),
+        ),
+        startZone.text,
+        endZone.text,
         item.memo ?? '',
         selectedLocation.value,
       ),
@@ -108,6 +121,8 @@ class ItineraryItemEditForm extends HookConsumerWidget {
           nameController.text,
           buildDateTime(startDate.value, startTime.value),
           buildDateTime(endDate.value, endTime.value),
+          startZone.text,
+          endZone.text,
           memoController.text,
           selectedLocation.value,
         );
@@ -348,6 +363,8 @@ class ItineraryItemEditForm extends HookConsumerWidget {
         id: item.id,
         tripId: item.tripId,
         nameInput: nameController.text,
+        startTimeZone: startZone.text.trim(),
+        endTimeZone: endZone.text.trim(),
         startDate: startDate.value,
         startTime: startTime.value,
         endDate: endDate.value,
@@ -634,6 +651,14 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                         : clearStartDateTime,
                     dateClearTooltip: '開始日時をクリア',
                   ),
+                  TextField(
+                    controller: startZone,
+                    enabled: !isSaving,
+                    decoration: const InputDecoration(
+                      labelText: '開始タイムゾーン',
+                      hintText: 'Asia/Tokyo（空欄は端末の地域）',
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   DateTimeInputRow(
                     dateText: formatDate(endDate.value, '終了日'),
@@ -649,6 +674,14 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                         ? null
                         : clearEndDateTime,
                     dateClearTooltip: '終了日時をクリア',
+                  ),
+                  TextField(
+                    controller: endZone,
+                    enabled: !isSaving,
+                    decoration: const InputDecoration(
+                      labelText: '終了タイムゾーン',
+                      hintText: 'Asia/Tokyo（空欄は端末の地域）',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   if (mapsAvailable) buildLocationSection(),
@@ -703,6 +736,8 @@ ItineraryItemInputResult buildItineraryItemFromInput({
   required DateTime? endDate,
   required TimeOfDay? endTime,
   required String memoInput,
+  String? startTimeZone,
+  String? endTimeZone,
   LocationDto? selectedLocation,
   bool requireDateTimes = false,
 }) {
@@ -711,8 +746,26 @@ ItineraryItemInputResult buildItineraryItemFromInput({
     return const ItineraryItemInputResult(errorMessage: '旅程項目名を入力してください');
   }
 
-  final startDateTime = buildDateTime(startDate, startTime);
-  final endDateTime = buildDateTime(endDate, endTime);
+  if (startTimeZone == '') startTimeZone = null;
+  if (endTimeZone == '') endTimeZone = null;
+  final expander = CalendarRecurrenceExpander(calendarZone);
+  DateTime? resolve(DateTime? date, TimeOfDay? time, String? zone) {
+    if (zone == null || date == null || time == null)
+      return buildDateTime(date, time);
+    return expander.resolveTime(
+      DateTime.utc(date.year, date.month, date.day, time.hour, time.minute),
+      zone,
+    );
+  }
+
+  final DateTime? startDateTime;
+  final DateTime? endDateTime;
+  try {
+    startDateTime = resolve(startDate, startTime, startTimeZone);
+    endDateTime = resolve(endDate, endTime, endTimeZone);
+  } on ApplicationValidationException catch (error) {
+    return ItineraryItemInputResult(errorMessage: error.message);
+  }
   if (requireDateTimes &&
       (startDate == null ||
           startTime == null ||
@@ -732,6 +785,8 @@ ItineraryItemInputResult buildItineraryItemFromInput({
       id: id,
       tripId: tripId,
       name: name,
+      startTimeZone: startDateTime == null ? null : startTimeZone,
+      endTimeZone: endDateTime == null ? null : endTimeZone,
       startDateTime: startDateTime,
       endDateTime: endDateTime,
       memo: memo.isEmpty ? null : memo,

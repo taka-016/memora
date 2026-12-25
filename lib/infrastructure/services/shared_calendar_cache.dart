@@ -389,6 +389,7 @@ class SharedCalendarCache implements CalendarEventCache {
     DateTime start,
     DateTime? end,
   ) {
+    if (event.recurrenceRule == null) return month.display.includes(event);
     final from = event.isAllDay
         ? DateTime.utc(month.from.year, month.from.month)
         : month.from;
@@ -654,6 +655,7 @@ class SharedCalendarCache implements CalendarEventCache {
     'recurrenceEndDateTime':
         event.recurrenceEndDateTime?.microsecondsSinceEpoch,
     'timeZone': event.timeZone,
+    'endTimeZone': event.endTimeZone,
     'overrides': [
       for (final override in event.overrides)
         override.originalStartDateTime.microsecondsSinceEpoch,
@@ -694,6 +696,7 @@ class SharedCalendarCache implements CalendarEventCache {
         _ => null,
       },
       timeZone: row['timeZone'] as String?,
+      endTimeZone: row['endTimeZone'] as String?,
       overrides: [
         for (final value in row['overrides'] as List)
           CalendarEventOverride(originalStartDateTime: date(value)),

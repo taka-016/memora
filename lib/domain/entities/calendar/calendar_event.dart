@@ -39,7 +39,7 @@ class CalendarEvent extends Equatable {
       if (!isAllDay && (timeZone == null || timeZone!.trim().isEmpty)) {
         throw ValidationException('系列のタイムゾーンは必須です');
       }
-    } else if (overrides.isNotEmpty || timeZone != null) {
+    } else if (overrides.isNotEmpty || (isAllDay && timeZone != null)) {
       throw ValidationException('個別回の上書きは繰り返し予定にのみ指定できます');
     }
     if (overrides

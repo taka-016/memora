@@ -1,3 +1,4 @@
+import 'package:memora_core/core/time/iana_calendar_time_zone.dart';
 import 'package:equatable/equatable.dart';
 import 'package:memora_core/application/dtos/copy_with_helper.dart';
 import 'package:memora_core/application/dtos/trip/location_dto.dart';
@@ -9,6 +10,8 @@ class ItineraryItemDto extends Equatable {
     required this.name,
     this.startDateTime,
     this.endDateTime,
+    this.startTimeZone,
+    this.endTimeZone,
     this.memo,
     this.locationId,
     this.location,
@@ -19,6 +22,12 @@ class ItineraryItemDto extends Equatable {
   final String name;
   final DateTime? startDateTime;
   final DateTime? endDateTime;
+  final String? startTimeZone;
+  final String? endTimeZone;
+  DateTime? get displayStart =>
+      startDateTime == null ? null : displayTime(startDateTime!, startTimeZone);
+  DateTime? get displayEnd =>
+      endDateTime == null ? null : displayTime(endDateTime!, endTimeZone);
   final String? memo;
   final String? locationId;
   final LocationDto? location;
@@ -27,6 +36,8 @@ class ItineraryItemDto extends Equatable {
     String? id,
     String? tripId,
     String? name,
+    String? startTimeZone,
+    String? endTimeZone,
     Object? startDateTime = copyWithPlaceholder,
     Object? endDateTime = copyWithPlaceholder,
     Object? memo = copyWithPlaceholder,
@@ -37,6 +48,8 @@ class ItineraryItemDto extends Equatable {
       id: id ?? this.id,
       tripId: tripId ?? this.tripId,
       name: name ?? this.name,
+      startTimeZone: startTimeZone ?? this.startTimeZone,
+      endTimeZone: endTimeZone ?? this.endTimeZone,
       startDateTime: resolveCopyWithValue<DateTime>(
         startDateTime,
         this.startDateTime,
@@ -68,6 +81,8 @@ class ItineraryItemDto extends Equatable {
     name,
     startDateTime,
     endDateTime,
+    startTimeZone,
+    endTimeZone,
     memo,
     locationId,
     location,

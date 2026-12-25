@@ -430,9 +430,7 @@ class ChangeCalendarRecurrenceUsecase {
     notificationMinutesBefore: value.notificationMinutesBefore,
     isAllDay: value.isAllDay,
     recurrenceRule: rule ?? value.recurrenceRule,
-    timeZone: (rule ?? value.recurrenceRule) == null || value.isAllDay
-        ? null
-        : value.timeZone,
+    timeZone: value.isAllDay ? null : value.timeZone,
     overrides: overrides,
   );
 }

@@ -19,6 +19,8 @@ class FirestoreItineraryItemMapper {
         data['startDateTime'],
       ),
       endDateTime: FirestoreMapperValueParser.asDateTime(data['endDateTime']),
+      startTimeZone: data['startTimeZone'] as String?,
+      endTimeZone: data['endTimeZone'] as String?,
       memo: data['memo'] as String?,
       locationId: data['locationId'] as String?,
       location: location,
@@ -29,6 +31,8 @@ class FirestoreItineraryItemMapper {
     final data = <String, dynamic>{
       'tripId': item.tripId,
       'name': item.name,
+      'startTimeZone': item.startTimeZone,
+      'endTimeZone': item.endTimeZone,
       'memo': item.memo,
       'locationId': item.locationId,
       ...FirestoreWriteMetadata.forCreate(),

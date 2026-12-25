@@ -107,7 +107,7 @@ class CalendarWeekLayout {
   final entries = <CalendarWeekEntry>[];
   final visibleCounts = List.filled(7, 0);
   static DateTime _startDate(CalendarEventDto event) =>
-      event.isAllDay ? event.startDateTime : event.startDateTime.toLocal();
+      event.isAllDay ? event.startDateTime : event.displayStart;
   static DateTime _endDate(CalendarEventDto event) {
     if (event.isAllDay) {
       return DateTime.utc(
@@ -116,7 +116,7 @@ class CalendarWeekLayout {
         event.endDateTime.day - 1,
       );
     }
-    final end = event.endDateTime.toLocal();
+    final end = event.displayEnd;
     return end.isAfter(_startDate(event))
         ? end.subtract(const Duration(microseconds: 1))
         : end;

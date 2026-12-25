@@ -55,11 +55,16 @@ Query<Map<String, dynamic>> _calendarQuery(
       .where(
         fields.endField,
         isGreaterThanOrEqualTo: Timestamp.fromDate(
-          fields.lowerBound(period.display),
+          period.queryFrom.isBefore(DateTime.utc(1))
+              ? DateTime.utc(1)
+              : period.queryFrom,
         ),
       );
-  if (fields.upperBound(period.display) case final to?) {
-    query = query.where(fields.startField, isLessThan: Timestamp.fromDate(to));
+  if (period.queryTo.isBefore(DateTime.utc(10000))) {
+    query = query.where(
+      fields.startField,
+      isLessThan: Timestamp.fromDate(period.queryTo),
+    );
   }
   return query.orderBy(fields.endField).orderBy(fields.startField);
 }

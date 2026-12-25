@@ -64,6 +64,8 @@ class CalendarFirestoreMapper {
     groupId: data['groupId'] as String? ?? fallbackGroupId,
     tripId: data['tripId'] as String? ?? '',
     name: data['name'] as String? ?? '',
+    startTimeZone: data['startTimeZone'] as String?,
+    endTimeZone: data['endTimeZone'] as String?,
     startDateTime: data['startDateTime'] as DateTime,
     endDateTime: data['endDateTime'] as DateTime,
     memo: data['memo'] as String?,

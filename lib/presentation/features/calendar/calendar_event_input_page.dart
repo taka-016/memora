@@ -108,7 +108,8 @@ class _CalendarEventInputPageState
   List<int>? _notifications;
   late CalendarRecurrenceSettings _recurrence;
   bool _recurrenceEdited = false;
-  late final String _zone;
+  String? _selectedZone;
+  String get _zone => _selectedZone ?? 'Asia/Tokyo';
   late final Object _initialValues;
   List<int>? _initialNotifications;
 
@@ -128,6 +129,7 @@ class _CalendarEventInputPageState
     _hasEndTime,
     _allDay,
     _labelId,
+    _selectedZone,
     _recurrence.frequency,
     _recurrence.interval,
     (_recurrence.weekdays.toList()..sort()).join(','),
@@ -207,7 +209,7 @@ class _CalendarEventInputPageState
           ? DateTime(end.year, end.month, end.day - 1)
           : end.toLocal();
     }
-    _zone = source?.timeZone ?? 'Asia/Tokyo';
+    _selectedZone = source?.timeZone;
     final expander = ref.read(calendarRecurrenceExpanderProvider);
     if (event != null && !event.isAllDay && event.timeZone != null) {
       final start = expander.localTime(event.startDateTime, _zone);
@@ -507,7 +509,7 @@ class _CalendarEventInputPageState
         recurrenceEdited: _recurrenceEdited,
         occurrenceOnly: scope == CalendarChangeScope.only,
       );
-      final inputZone = rule != null ? _zone : widget.event?.timeZone;
+      final inputZone = rule != null ? _zone : _selectedZone;
       final (:start, :end) = CalendarEventInputPeriod(
         start: _start,
         end: _end,
@@ -541,7 +543,7 @@ class _CalendarEventInputPageState
         isAllDay: _allDay,
         notificationMinutesBefore: _notifications ?? [],
         recurrenceRule: rule,
-        timeZone: rule != null && !_allDay ? _zone : null,
+        timeZone: _allDay ? null : inputZone,
       );
       final label = ref
           .read(calendarEventInputNotifierProvider(_session))
@@ -971,6 +973,18 @@ class _CalendarEventInputPageState
                                           preferences.value == null)
                                   ? null
                                   : () => _pick(start, true),
+                            ),
+                          if (!_allDay)
+                            TextFormField(
+                              initialValue: _selectedZone,
+                              enabled: !state.isSaving && !movingSeries,
+                              decoration: const InputDecoration(
+                                labelText: '地域のタイムゾーン',
+                                hintText: 'Asia/Tokyo',
+                                helperText: '空欄の場合は単発は端末の地域、繰り返しは日本時間',
+                              ),
+                              onChanged: (text) => _selectedZone =
+                                  text.trim().isEmpty ? null : text.trim(),
                             ),
                           if (movingSeries)
                             const Text('系列全体の日時・繰り返し・取消情報を保持して移動します'),
