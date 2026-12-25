@@ -67,11 +67,10 @@ void main() {
           },
         },
         ('calendar_events', false) => {
-          'moved': _event(
-            '移動後の予定',
-            '2026-03-08T16:00:00Z',
-            '2026-03-08T17:00:00Z',
-          ),
+          'moved': {
+            'timeZone': _text('Asia/Tokyo'),
+            ..._event('移動後の予定', '2026-03-08T16:00:00Z', '2026-03-08T17:00:00Z'),
+          },
           'previous': _event(
             '前日までの予定',
             '2026-03-08T04:00:00Z',

@@ -293,11 +293,17 @@ void main() {
     when(
       query.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(
+          DateTime.utc(2026, 11, 30, 10),
+        ),
       ),
     ).thenReturn(query);
-    when(query.where('startDateTime', isLessThan: Timestamp.fromDate(to)))
-        .thenReturn(query);
+    when(
+      query.where(
+        'startDateTime',
+        isLessThan: Timestamp.fromDate(DateTime.utc(2027, 1, 1, 12)),
+      ),
+    ).thenReturn(query);
     when(query.orderBy('endDateTime')).thenReturn(query);
     when(query.orderBy('startDateTime')).thenReturn(query);
     when(query.get()).thenAnswer((_) async => snapshot);
