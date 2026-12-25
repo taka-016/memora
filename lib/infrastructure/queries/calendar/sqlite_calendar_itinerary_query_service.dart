@@ -26,8 +26,8 @@ class SqliteCalendarItineraryQueryService
           'ORDER BY start_date, end_date, id',
           variables: [
             Variable(groupId),
-            Variable(period.from.microsecondsSinceEpoch),
-            Variable(period.to.microsecondsSinceEpoch),
+            Variable(SqliteValues.dateKey(period.from)!),
+            Variable(SqliteValues.dateKey(period.to)!),
           ],
         )
         .get();

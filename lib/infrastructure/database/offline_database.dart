@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:memora/infrastructure/database/sqlite_values.dart';
+import 'package:memora/infrastructure/services/iana_calendar_time_zone.dart';
+
 import 'package:drift/drift.dart' hide OrderBy;
 import 'package:drift/native.dart';
 import 'package:memora/application/queries/order_by.dart';
@@ -36,7 +39,7 @@ class OfflineDatabase extends _$OfflineDatabase implements ReadTransaction {
   );
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,7 +59,33 @@ class OfflineDatabase extends _$OfflineDatabase implements ReadTransaction {
       }
     },
     onUpgrade: (m, from, to) async {
-      throw StateError('未対応のDBバージョンです: $from → $to');
+      if (from != 18 || to != 19) {
+        throw StateError('未対応のDBバージョンです: $from → $to');
+      }
+      final zone = IanaCalendarTimeZone();
+      await transaction(() async {
+        for (final (table, column) in const [
+          ('members', 'birthday'),
+          ('deleted_members', 'birthday'),
+          ('trip_entries', 'start_date'),
+          ('trip_entries', 'end_date'),
+        ]) {
+          final rows = await customSelect(
+            'SELECT id, $column FROM $table WHERE $column IS NOT NULL',
+          ).get();
+          for (final row in rows) {
+            final instant = DateTime.fromMicrosecondsSinceEpoch(
+              row.read<int>(column),
+              isUtc: true,
+            );
+            final date = zone.local(instant, 'Asia/Tokyo');
+            await customStatement(
+              'UPDATE $table SET $column = ? WHERE id = ?',
+              [SqliteValues.dateKey(date), row.read<String>('id')],
+            );
+          }
+        }
+      });
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

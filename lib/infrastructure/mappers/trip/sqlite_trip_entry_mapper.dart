@@ -17,8 +17,8 @@ class SqliteTripEntryMapper {
     groupId: row['group_id'] as String,
     year: row['year'] as int,
     name: row['name'] as String?,
-    startDate: SqliteValues.date(row['start_date']),
-    endDate: SqliteValues.date(row['end_date']),
+    startDate: SqliteValues.calendarDate(row['start_date']),
+    endDate: SqliteValues.calendarDate(row['end_date']),
     memo: row['memo'] as String?,
     tasks: tasks,
     itineraryItems: itineraryItems,
@@ -31,8 +31,8 @@ class SqliteTripEntryMapper {
       'group_id': value.groupId,
       'year': value.year,
       'name': value.name,
-      'start_date': value.startDate?.microsecondsSinceEpoch,
-      'end_date': value.endDate?.microsecondsSinceEpoch,
+      'start_date': SqliteValues.dateKey(value.startDate),
+      'end_date': SqliteValues.dateKey(value.endDate),
       'memo': value.memo,
     };
   }
