@@ -2,12 +2,14 @@ import '../dtos/calendar/calendar_event_dto.dart';
 
 class CalendarDisplayPeriod {
   const CalendarDisplayPeriod({
+    this.useEventTimeZone = true,
     required this.from,
     required this.to,
     required this.firstDate,
     required this.afterLastDate,
   });
 
+  final bool useEventTimeZone;
   final DateTime from;
   final DateTime to;
   final DateTime firstDate;
@@ -17,7 +19,8 @@ class CalendarDisplayPeriod {
   DateTime get queryTo => to.isAfter(afterLastDate) ? to : afterLastDate;
 
   bool includes(CalendarEventDto event) {
-    if (!event.isAllDay &&
+    if (useEventTimeZone &&
+        !event.isAllDay &&
         (event.timeZone != null || event.endTimeZone != null)) {
       final first = dateOnly(event.displayStart);
       final wall = event.displayEnd;

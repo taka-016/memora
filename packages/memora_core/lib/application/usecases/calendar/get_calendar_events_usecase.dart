@@ -25,12 +25,12 @@ class GetCalendarEventsUsecase {
       final allDay = event.isAllDay;
       final from = allDay
           ? period.firstDate
-          : event.timeZone == null
+          : !period.useEventTimeZone || event.timeZone == null
           ? period.from
           : period.firstDate.subtract(const Duration(hours: 14));
       final to = allDay
           ? period.afterLastDate
-          : event.timeZone == null
+          : !period.useEventTimeZone || event.timeZone == null
           ? period.to
           : period.afterLastDate.add(const Duration(hours: 12));
       final occurrences = event.recurrenceRule == null
