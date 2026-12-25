@@ -85,8 +85,8 @@ void main() {
       when(mockDocSnapshot.data()).thenReturn({
         'groupId': 'group001',
         'name': '夏旅行',
-        'startDate': Timestamp.fromDate(DateTime(2024, 8, 1)),
-        'endDate': Timestamp.fromDate(DateTime(2024, 8, 5)),
+        'startDate': '2024-08-01',
+        'endDate': '2024-08-05',
         'memo': '楽しかった思い出',
       });
 

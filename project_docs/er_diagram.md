@@ -18,8 +18,8 @@ erDiagram
         string groupId FK "NOT NULL"
         string name
         number year "NOT NULL"
-        timestamp startDate
-        timestamp endDate
+        date startDate
+        date endDate
         string memo
     }
     locations {
@@ -80,7 +80,7 @@ erDiagram
     }
     group_members {
         string displayName "Firestoreのみ"
-        timestamp birthday "Firestoreのみ"
+        date birthday "Firestoreのみ"
         string gender "Firestoreのみ"
         timestamp createdAt "作成日時、SQLiteはcreated_at"
         timestamp updatedAt "更新日時、SQLiteはupdated_at"
@@ -121,7 +121,7 @@ erDiagram
         string lastName
         string displayName "NOT NULL"
         string type
-        timestamp birthday
+        date birthday
         string gender
         string email
         string phoneNumber
@@ -140,7 +140,7 @@ erDiagram
         string lastName
         string displayName "NOT NULL"
         string type
-        timestamp birthday
+        date birthday
         string gender
         string email
         string phoneNumber

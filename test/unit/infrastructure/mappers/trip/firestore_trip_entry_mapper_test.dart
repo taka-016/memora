@@ -70,10 +70,8 @@ void main() {
     test('year欠損時はstartDateの年を補完する', () {
       final doc = MockDocumentSnapshot<Map<String, dynamic>>();
       when(doc.id).thenReturn('trip002');
-      when(doc.data()).thenReturn({
-        'groupId': 'group002',
-        'startDate': '2024-12-31',
-      });
+      when(doc.data())
+          .thenReturn({'groupId': 'group002', 'startDate': '2024-12-31'});
 
       final result = FirestoreTripEntryMapper.fromFirestore(
         doc,
