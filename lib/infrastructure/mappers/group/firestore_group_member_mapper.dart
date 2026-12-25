@@ -26,9 +26,7 @@ class FirestoreGroupMemberMapper {
         groupMemberData['orderIndex'],
       ),
       displayName: groupMemberData['displayName'] as String? ?? '',
-      birthday: FirestoreMapperValueParser.asDateTime(
-        groupMemberData['birthday'],
-      ),
+      birthday: FirestoreMapperValueParser.asDate(groupMemberData['birthday']),
       gender: groupMemberData['gender'] as String?,
     );
   }

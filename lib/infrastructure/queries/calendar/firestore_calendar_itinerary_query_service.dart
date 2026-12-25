@@ -32,6 +32,23 @@ Query<Map<String, dynamic>> _calendarQuery(
   CalendarEventPeriod period,
   CalendarFirestoreQuery fields,
 ) {
+  if (fields == CalendarFirestoreQuery.trips) {
+    return firestore
+        .collection(fields.collection)
+        .where('groupId', isEqualTo: groupId)
+        .where(
+          fields.endField,
+          isGreaterThanOrEqualTo: FirestoreMapperValueParser.dateString(
+            period.from,
+          ),
+        )
+        .where(
+          fields.startField,
+          isLessThan: FirestoreMapperValueParser.dateString(period.to),
+        )
+        .orderBy(fields.endField)
+        .orderBy(fields.startField);
+  }
   var query = firestore
       .collection(fields.collection)
       .where('groupId', isEqualTo: groupId)
@@ -72,10 +89,9 @@ class FirestoreCalendarItineraryQueryService
     QuerySnapshot<Map<String, dynamic>> snapshot,
   ) => [
     for (final document in snapshot.docs)
-      if (FirestoreMapperValueParser.asDateTime(document.data()['startDate']) !=
+      if (FirestoreMapperValueParser.asDate(document.data()['startDate']) !=
               null &&
-          FirestoreMapperValueParser.asDateTime(document.data()['endDate']) !=
-              null)
+          FirestoreMapperValueParser.asDate(document.data()['endDate']) != null)
         FirestoreTripEntryMapper.fromFirestore(document, fallbackTripYear: 0),
   ];
 

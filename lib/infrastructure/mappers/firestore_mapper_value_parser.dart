@@ -24,6 +24,12 @@ class FirestoreMapperValueParser {
     return defaultValue;
   }
 
+  static String? dateString(DateTime? value) =>
+      value?.toIso8601String().split('T').first;
+
+  static DateTime? asDate(Object? value) =>
+      value is String ? DateTime.tryParse(value) : null;
+
   static DateTime? asDateTime(dynamic value) {
     if (value is Timestamp) {
       return value.toDate();
