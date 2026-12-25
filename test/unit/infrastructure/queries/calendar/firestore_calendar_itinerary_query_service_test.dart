@@ -226,7 +226,10 @@ void main() {
       ),
     ).thenReturn(query);
     when(
-      query.where('startDateTime', isLessThan: Timestamp.fromDate(period.queryTo)),
+      query.where(
+        'startDateTime',
+        isLessThan: Timestamp.fromDate(period.queryTo),
+      ),
     ).thenReturn(query);
     when(query.orderBy('endDateTime')).thenReturn(query);
     when(query.orderBy('startDateTime')).thenReturn(query);

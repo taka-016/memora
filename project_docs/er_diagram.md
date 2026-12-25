@@ -55,6 +55,8 @@ erDiagram
         string name "NOT NULL"
         timestamp startDateTime
         timestamp endDateTime
+        string startTimeZone
+        string endTimeZone
         string memo
         string locationId FK
     }

@@ -750,8 +750,9 @@ ItineraryItemInputResult buildItineraryItemFromInput({
   if (endTimeZone == '') endTimeZone = null;
   final expander = CalendarRecurrenceExpander(calendarZone);
   DateTime? resolve(DateTime? date, TimeOfDay? time, String? zone) {
-    if (zone == null || date == null || time == null)
+    if (zone == null || date == null || time == null) {
       return buildDateTime(date, time);
+    }
     return expander.resolveTime(
       DateTime.utc(date.year, date.month, date.day, time.hour, time.minute),
       zone,

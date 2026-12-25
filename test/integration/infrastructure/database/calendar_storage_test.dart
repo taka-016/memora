@@ -111,6 +111,15 @@ void main() {
       'year': 2000,
       'start_date': midnight,
     });
+    await old.customStatement(
+      'ALTER TABLE itinerary_items DROP COLUMN start_time_zone',
+    );
+    await old.customStatement(
+      'ALTER TABLE itinerary_items DROP COLUMN end_time_zone',
+    );
+    await old.customStatement(
+      'ALTER TABLE calendar_events DROP COLUMN single_time_zone',
+    );
     await old.customStatement('PRAGMA user_version = 18');
     await old.close();
     for (var i = 0; i < 2; i++) {
