@@ -16,8 +16,8 @@ void main() {
       'group_id': 'group',
       'year': 2020,
       'name': '登録年が異なる旅行',
-      'start_date': DateTime(2020, 1, 1).microsecondsSinceEpoch,
-      'end_date': DateTime(2020, 1, 2).microsecondsSinceEpoch,
+      'start_date': 20200101,
+      'end_date': 20200102,
     });
     await db.insertRow('trip_entries', {
       'id': 'other-trip',
@@ -93,8 +93,12 @@ void main() {
         'id': id,
         'group_id': groupId,
         'year': 2020,
-        'start_date': start?.microsecondsSinceEpoch,
-        'end_date': end?.microsecondsSinceEpoch,
+        'start_date': start == null
+            ? null
+            : start.year * 10000 + start.month * 100 + start.day,
+        'end_date': end == null
+            ? null
+            : end.year * 10000 + end.month * 100 + end.day,
       });
     }
     final result = await service.getCalendarTrips(

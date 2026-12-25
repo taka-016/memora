@@ -94,6 +94,38 @@ void main() {
     );
   });
 
+  test('旧DBの誕生日と旅行日を日本時間の年月日に一度だけ変換する', () async {
+    final dir = await Directory.systemTemp.createTemp();
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/dates.sqlite');
+    final old = OfflineDatabase(NativeDatabase(file));
+    final midnight = DateTime.utc(1999, 12, 31, 15).microsecondsSinceEpoch;
+    await old.insertRow('members', {
+      'id': 'm',
+      'display_name': '本人',
+      'birthday': midnight,
+    });
+    await old.insertRow('trip_entries', {
+      'id': 't',
+      'group_id': 'g',
+      'year': 2000,
+      'start_date': midnight,
+    });
+    await old.customStatement('PRAGMA user_version = 18');
+    await old.close();
+    for (var i = 0; i < 2; i++) {
+      final current = OfflineDatabase(NativeDatabase(file));
+      try {
+        expect((await current.rows('members')).single['birthday'], 20000101);
+        final trip = (await current.rows('trip_entries')).single;
+        expect(trip['start_date'], 20000101);
+        expect(trip['end_date'], null);
+      } finally {
+        await current.close();
+      }
+    }
+  });
+
   for (final version in [1, 2]) {
     test('旧バージョン$versionのDBは移行せず拒否する', () async {
       final directory = await Directory.systemTemp.createTemp('memora-old-db-');
