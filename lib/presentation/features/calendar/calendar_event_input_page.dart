@@ -238,7 +238,7 @@ class _CalendarEventInputPageState
 
   Future<void> _pick(bool start, bool time) async {
     final current = start ? _start : _end;
-    final wallTime = _selectedZone == null ? DateTime.new : DateTime.utc;
+    final wallTime = _start.isUtc ? DateTime.utc : DateTime.new;
     DateTime? result;
     if (time) {
       final picked = await showTimePicker(
@@ -970,8 +970,25 @@ class _CalendarEventInputPageState
                                 hintText: 'Asia/Tokyo',
                                 helperText: '空欄の場合は単発は端末の地域、繰り返しは日本時間',
                               ),
-                              onChanged: (text) => _selectedZone =
-                                  text.trim().isEmpty ? null : text.trim(),
+                              onChanged: (text) {
+                                _selectedZone = text.trim().isEmpty
+                                    ? null
+                                    : text.trim();
+                                if (_selectedZone != null && !_start.isUtc) {
+                                  DateTime wall(DateTime value) => DateTime.utc(
+                                    value.year,
+                                    value.month,
+                                    value.day,
+                                    value.hour,
+                                    value.minute,
+                                    value.second,
+                                    value.millisecond,
+                                    value.microsecond,
+                                  );
+                                  _start = wall(_start);
+                                  _end = wall(_end);
+                                }
+                              },
                             ),
                           if (movingSeries)
                             const Text('系列全体の日時・繰り返し・取消情報を保持して移動します'),

@@ -24,7 +24,19 @@ class CalendarEventInputPeriod {
         end: DateTime.utc(end.year, end.month, end.day + 1),
       );
     }
-    if (timeZone == null) return (start: start, end: end);
+    if (timeZone == null) {
+      DateTime local(DateTime value) => DateTime(
+        value.year,
+        value.month,
+        value.day,
+        value.hour,
+        value.minute,
+        value.second,
+        value.millisecond,
+        value.microsecond,
+      );
+      return (start: local(start), end: local(end));
+    }
     return (
       start: expander.resolveTime(start, timeZone),
       end: expander.resolveTime(end, timeZone),
