@@ -1,3 +1,4 @@
+import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 import 'package:drift/drift.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -56,7 +57,7 @@ class SqliteCalendarItineraryQueryService
           ],
         )
         .get();
-    return [
+    final items = [
       for (final row in rows)
         CalendarItineraryItemDto(
           id: row.read<String>('id'),
@@ -70,5 +71,12 @@ class SqliteCalendarItineraryQueryService
           memo: row.readNullable<String>('memo'),
         ),
     ];
+    return items
+        .where(
+          (item) => period.display.includes(
+            ItineraryCalendarEventMapper.toCalendarEvent(item),
+          ),
+        )
+        .toList();
   }
 }

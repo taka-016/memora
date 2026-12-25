@@ -88,8 +88,10 @@ class CalendarWeekLayout {
           return order != 0 ? order : a.id.compareTo(b.id);
         });
     for (final event in bandEvents) {
-      final start = math.max(firstColumn, _day(_startDate(event)) - weekDay);
-      final end = math.min(lastColumn, _day(_endDate(event)) - weekDay);
+      final departure = _day(_startDate(event)) - weekDay;
+      final arrival = _day(_endDate(event)) - weekDay;
+      final start = math.max(firstColumn, math.min(departure, arrival));
+      final end = math.min(lastColumn, math.max(departure, arrival));
       if (start <= end) place(event, start, end);
     }
     for (var column = firstColumn; column <= lastColumn; column++) {

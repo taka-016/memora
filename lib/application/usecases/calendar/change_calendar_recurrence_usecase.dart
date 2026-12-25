@@ -96,6 +96,7 @@ class ChangeCalendarRecurrenceUsecase {
               startDateTime: changes.startDateTime,
               endDateTime: changes.endDateTime,
               isAllDay: changes.isAllDay,
+              timeZone: changes.isAllDay ? null : changes.timeZone,
               url: changes.url,
               memo: changes.memo,
               locationName: changes.locationName,

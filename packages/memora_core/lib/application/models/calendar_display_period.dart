@@ -20,7 +20,17 @@ class CalendarDisplayPeriod {
     if (!event.isAllDay &&
         (event.timeZone != null || event.endTimeZone != null)) {
       final first = dateOnly(event.displayStart);
-      final end = event.displayEnd;
+      final wall = event.displayEnd;
+      final end = DateTime.utc(
+        wall.year,
+        wall.month,
+        wall.day,
+        wall.hour,
+        wall.minute,
+        wall.second,
+        wall.millisecond,
+        wall.microsecond,
+      );
       final last = dateOnly(end);
       if (last.isBefore(first)) {
         return [

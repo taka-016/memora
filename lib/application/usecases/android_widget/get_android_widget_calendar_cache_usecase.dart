@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/calendar/get_calendar_events_usecase.dart';
 import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
@@ -183,8 +184,10 @@ class GetAndroidWidgetCalendarCacheUsecase {
           );
         }
         (occurrencesByPeriod[bounds] ??= []).addAll(
-          source.expand(
-            (event) => expander.expand(event, bounds.from, bounds.to),
+          GetCalendarEventsUsecase.forDisplay(
+            source,
+            period: bounds,
+            expander: expander,
           ),
         );
         if (loadItineraries != null) {

@@ -214,22 +214,8 @@ class _CalendarEventInputPageState
     if (event != null && !event.isAllDay && event.timeZone != null) {
       final start = expander.localTime(event.startDateTime, _zone);
       final end = expander.localTime(event.endDateTime, _zone);
-      _start = DateTime(
-        start.year,
-        start.month,
-        start.day,
-        start.hour,
-        start.minute,
-        start.second,
-      );
-      _end = DateTime(
-        end.year,
-        end.month,
-        end.day,
-        end.hour,
-        end.minute,
-        end.second,
-      );
+      _start = start;
+      _end = end;
     }
     _recurrence = CalendarRecurrenceSettings.fromRule(
       source?.recurrenceRule,
@@ -252,6 +238,7 @@ class _CalendarEventInputPageState
 
   Future<void> _pick(bool start, bool time) async {
     final current = start ? _start : _end;
+    final wallTime = _selectedZone == null ? DateTime.new : DateTime.utc;
     DateTime? result;
     if (time) {
       final picked = await showTimePicker(
@@ -262,7 +249,7 @@ class _CalendarEventInputPageState
         confirmText: '決定',
       );
       if (picked != null) {
-        result = DateTime(
+        result = wallTime(
           current.year,
           current.month,
           current.day,
@@ -278,7 +265,7 @@ class _CalendarEventInputPageState
         lastDate: DateTime(9999, 12, 31),
       );
       if (picked != null) {
-        result = DateTime(
+        result = wallTime(
           picked.year,
           picked.month,
           picked.day,
