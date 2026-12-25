@@ -51,13 +51,13 @@ void main() {
     when(
       itemQuery.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.queryFrom),
       ),
     ).thenReturn(itemQuery);
     when(
       itemQuery.where(
         'startDateTime',
-        isLessThan: Timestamp.fromDate(period.to),
+        isLessThan: Timestamp.fromDate(period.queryTo),
       ),
     ).thenReturn(itemQuery);
     when(itemQuery.orderBy('endDateTime')).thenReturn(itemQuery);
@@ -135,13 +135,13 @@ void main() {
     when(
       itemQuery.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.queryFrom),
       ),
     ).thenReturn(itemQuery);
     when(
       itemQuery.where(
         'startDateTime',
-        isLessThan: Timestamp.fromDate(period.to),
+        isLessThan: Timestamp.fromDate(period.queryTo),
       ),
     ).thenReturn(itemQuery);
     when(itemQuery.orderBy('endDateTime')).thenReturn(itemQuery);
@@ -222,11 +222,11 @@ void main() {
     when(
       query.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.queryFrom),
       ),
     ).thenReturn(query);
     when(
-      query.where('startDateTime', isLessThan: Timestamp.fromDate(period.to)),
+      query.where('startDateTime', isLessThan: Timestamp.fromDate(period.queryTo)),
     ).thenReturn(query);
     when(query.orderBy('endDateTime')).thenReturn(query);
     when(query.orderBy('startDateTime')).thenReturn(query);
