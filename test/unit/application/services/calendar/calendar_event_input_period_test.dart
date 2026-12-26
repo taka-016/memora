@@ -66,4 +66,15 @@ void main() {
     expect(saved.start, DateTime.utc(2026, 3, 8, 13));
     expect(saved.end, DateTime.utc(2026, 3, 8, 14));
   });
+
+  test('開始時刻から既定の所要時間が経過した時刻を終了地域で表示する', () {
+    final end = CalendarEventInputPeriod.defaultEnd(
+      start: DateTime.utc(2026, 7, 1, 17),
+      duration: const Duration(hours: 1),
+      timeZone: 'Asia/Tokyo',
+      endTimeZone: 'America/Los_Angeles',
+      expander: expander,
+    );
+    expect(end, DateTime.utc(2026, 7, 1, 2));
+  });
 }
