@@ -993,39 +993,46 @@ class _CalendarEventInputPageState
                                     );
                                   }),
                           ),
-                          for (final start in [true, false]) ...[
-                            DateTimeInputRow(
-                              dateText: _dateLabel(start),
-                              timeText: _timeLabel(start),
-                              showTime: !_allDay,
-                              timeKey: Key(
-                                'calendar_${start ? 'start' : 'end'}_time',
-                              ),
-                              onDatePressed: state.isSaving || movingSeries
-                                  ? null
-                                  : () => _pick(start, false),
-                              onTimePressed:
-                                  state.isSaving ||
-                                      movingSeries ||
-                                      (start &&
-                                          widget._duplicateSource == null &&
-                                          preferences.value == null)
-                                  ? null
-                                  : () => _pick(start, true),
-                            ),
-                            if (!_allDay)
-                              TimeZoneSelector(
-                                label: start ? '開始タイムゾーン' : '終了タイムゾーン',
-                                zone: start ? _startZone : _effectiveEndZone,
-                                deviceZone: deviceZone,
-                                onChanged: state.isSaving || movingSeries
-                                    ? null
-                                    : (zone) => setState(
-                                        () => _changeZone(start, zone),
-                                      ),
-                              ),
-                            const SizedBox(height: 12),
-                          ],
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final start in [true, false]) ...[
+                                if (!start) const SizedBox(height: 12),
+                                DateTimeInputRow(
+                                  dateText: _dateLabel(start),
+                                  timeText: _timeLabel(start),
+                                  showTime: !_allDay,
+                                  timeKey: Key(
+                                    'calendar_${start ? 'start' : 'end'}_time',
+                                  ),
+                                  onDatePressed: state.isSaving || movingSeries
+                                      ? null
+                                      : () => _pick(start, false),
+                                  onTimePressed:
+                                      state.isSaving ||
+                                          movingSeries ||
+                                          (start &&
+                                              widget._duplicateSource == null &&
+                                              preferences.value == null)
+                                      ? null
+                                      : () => _pick(start, true),
+                                ),
+                                if (!_allDay)
+                                  TimeZoneSelector(
+                                    label: start ? '開始タイムゾーン' : '終了タイムゾーン',
+                                    zone: start
+                                        ? _startZone
+                                        : _effectiveEndZone,
+                                    deviceZone: deviceZone,
+                                    onChanged: state.isSaving || movingSeries
+                                        ? null
+                                        : (zone) => setState(
+                                            () => _changeZone(start, zone),
+                                          ),
+                                  ),
+                              ],
+                            ],
+                          ),
                           if (movingSeries)
                             const Text('系列全体の日時・繰り返し・取消情報を保持して移動します'),
                           ListTile(
