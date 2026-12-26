@@ -148,7 +148,7 @@ class FirestoreDvcData {
       CalendarEventSource.trip => display.selectForDisplay(
         TripCalendarEventMapper.toCalendarEvents([
           for (final doc in await read(CalendarFirestoreQuery.trips))
-            _trip(doc, groupId, timeZone, zone),
+            _trip(doc, groupId),
         ]),
         period,
       ),
@@ -167,20 +167,15 @@ class FirestoreDvcData {
     };
   }
 
-  TripEntryDto _trip(
-    _Document doc,
-    String groupId,
-    IanaCalendarTimeZone timeZone,
-    String zone,
-  ) {
+  TripEntryDto _trip(_Document doc, String groupId) {
     final fields = doc.decodeFields();
     return TripEntryDto(
       id: doc.id,
       groupId: groupId,
       year: fields['year'] as int? ?? 0,
       name: fields['name'] as String?,
-      startDate: timeZone.local(fields['startDate'] as DateTime, zone),
-      endDate: timeZone.local(fields['endDate'] as DateTime, zone),
+      startDate: DateTime.parse(fields['startDate'] as String),
+      endDate: DateTime.parse(fields['endDate'] as String),
     );
   }
 
@@ -206,12 +201,27 @@ class FirestoreDvcData {
                   : 'IS_NOT_NULL',
             },
           },
-        _timestampFilter(
-          query.endField,
-          'GREATER_THAN_OR_EQUAL',
-          query.lowerBound(period),
-        ),
-        if (end != null) _timestampFilter(query.startField, 'LESS_THAN', end),
+        if (query == CalendarFirestoreQuery.trips) ...[
+          _periodFilter(
+            query.endField,
+            'GREATER_THAN_OR_EQUAL',
+            period.firstDate,
+            dateOnly: true,
+          ),
+          _periodFilter(
+            query.startField,
+            'LESS_THAN',
+            period.afterLastDate,
+            dateOnly: true,
+          ),
+        ] else ...[
+          _periodFilter(
+            query.endField,
+            'GREATER_THAN_OR_EQUAL',
+            query.lowerBound(period),
+          ),
+          if (end != null) _periodFilter(query.startField, 'LESS_THAN', end),
+        ],
       ],
       orderBy: [
         OrderBy(query.endField),
@@ -222,15 +232,18 @@ class FirestoreDvcData {
     );
   }
 
-  Map<String, Object> _timestampFilter(
+  Map<String, Object> _periodFilter(
     String field,
     String op,
-    DateTime value,
-  ) => {
+    DateTime value, {
+    bool dateOnly = false,
+  }) => {
     'fieldFilter': {
       'field': {'fieldPath': field},
       'op': op,
-      'value': {'timestampValue': value.toUtc().toIso8601String()},
+      'value': dateOnly
+          ? {'stringValue': value.toIso8601String().split('T').first}
+          : {'timestampValue': value.toUtc().toIso8601String()},
     },
   };
 

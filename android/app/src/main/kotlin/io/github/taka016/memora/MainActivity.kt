@@ -24,6 +24,17 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "memora/device_time_zone",
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "current") {
+                result.success(java.time.ZoneId.systemDefault().id)
+            } else {
+                result.notImplemented()
+            }
+        }
+
         calendarLaunchChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "memora/calendar_launch",

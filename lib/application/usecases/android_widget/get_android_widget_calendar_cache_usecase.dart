@@ -1,3 +1,4 @@
+import 'package:memora/application/usecases/calendar/get_calendar_events_usecase.dart';
 import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
@@ -183,8 +184,10 @@ class GetAndroidWidgetCalendarCacheUsecase {
           );
         }
         (occurrencesByPeriod[bounds] ??= []).addAll(
-          source.expand(
-            (event) => expander.expand(event, bounds.from, bounds.to),
+          GetCalendarEventsUsecase.forDisplay(
+            source,
+            period: bounds,
+            expander: expander,
           ),
         );
         if (loadItineraries != null) {
@@ -242,7 +245,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
         'textColor': label?.textColor ?? '#FFFFFF',
         'timeLabel': event.isAllDay
             ? '終日'
-            : '${timeFormat(event.startDateTime.toLocal())}–${timeFormat(event.endDateTime.toLocal())}',
+            : '${timeFormat(event.displayStart)}–${timeFormat(event.displayEnd)}',
       };
     }
 
@@ -297,12 +300,8 @@ class GetAndroidWidgetCalendarCacheUsecase {
   }
 
   bool _isMultiDay(CalendarEventDto event) {
-    final start = event.isAllDay
-        ? event.startDateTime
-        : event.startDateTime.toLocal();
-    final end = event.isAllDay
-        ? event.endDateTime
-        : event.endDateTime.toLocal();
+    final start = event.isAllDay ? event.startDateTime : event.displayStart;
+    final end = event.isAllDay ? event.endDateTime : event.displayEnd;
     final last = end.isAfter(start)
         ? end.subtract(const Duration(microseconds: 1))
         : end;
@@ -325,8 +324,14 @@ class GetAndroidWidgetCalendarCacheUsecase {
       );
       return !day.isBefore(first) && day.isBefore(last);
     }
-    final first = event.startDateTime.toLocal();
-    final last = event.endDateTime.toLocal();
+    final first = event.displayStart;
+    if (first.isUtc || event.displayEnd.isUtc) {
+      return CalendarEventPeriod(
+        from: day,
+        to: DateTime(day.year, day.month, day.day + 1),
+      ).display.includes(event);
+    }
+    final last = event.displayEnd;
     final end = DateTime(day.year, day.month, day.day + 1);
     return first.isBefore(end) &&
         (last.isAfter(day) || (first == last && !first.isBefore(day)));

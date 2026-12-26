@@ -174,6 +174,27 @@ void main() {
       });
     }
   }
+  test('この回だけ地域を指定した時刻付き予定に変更すると地域を保持する', () async {
+    await usecase.execute(
+      source,
+      DateTime.utc(2026, 10, 3),
+      CalendarChangeScope.only,
+      changes: source.copyWith(
+        isAllDay: false,
+        timeZone: 'Asia/Tokyo',
+        notificationMinutesBefore: [],
+      ),
+    );
+    final saved = verify(
+      repository.replaceCalendarEvent(
+        any,
+        any,
+        null,
+        preservedEvents: captureAnyNamed('preservedEvents'),
+      ),
+    ).captured;
+    expect((saved.single as List<CalendarEvent>).single.timeZone, 'Asia/Tokyo');
+  });
   test('この回だけ変更は元の取消と紐付けのない通常予定を一括保存する', () async {
     final changes = source.copyWith(
       startDateTime: DateTime.utc(2026, 12, 3),

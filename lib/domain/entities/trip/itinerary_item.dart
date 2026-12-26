@@ -8,6 +8,8 @@ class ItineraryItem extends Equatable {
     required this.name,
     this.startDateTime,
     this.endDateTime,
+    this.startTimeZone,
+    this.endTimeZone,
     this.memo,
     this.locationId,
   }) {
@@ -19,6 +21,8 @@ class ItineraryItem extends Equatable {
   final String name;
   final DateTime? startDateTime;
   final DateTime? endDateTime;
+  final String? startTimeZone;
+  final String? endTimeZone;
   final String? memo;
   final String? locationId;
 
@@ -26,6 +30,8 @@ class ItineraryItem extends Equatable {
     String? id,
     String? tripId,
     String? name,
+    String? startTimeZone,
+    String? endTimeZone,
     DateTime? startDateTime,
     DateTime? endDateTime,
     String? memo,
@@ -35,6 +41,8 @@ class ItineraryItem extends Equatable {
       id: id ?? this.id,
       tripId: tripId ?? this.tripId,
       name: name ?? this.name,
+      startTimeZone: startTimeZone ?? this.startTimeZone,
+      endTimeZone: endTimeZone ?? this.endTimeZone,
       startDateTime: startDateTime ?? this.startDateTime,
       endDateTime: endDateTime ?? this.endDateTime,
       memo: memo ?? this.memo,
@@ -60,6 +68,8 @@ class ItineraryItem extends Equatable {
     name,
     startDateTime,
     endDateTime,
+    startTimeZone,
+    endTimeZone,
     memo,
     locationId,
   ];

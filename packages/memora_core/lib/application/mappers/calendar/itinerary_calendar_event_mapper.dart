@@ -16,6 +16,8 @@ class ItineraryCalendarEventMapper {
         title: item.name,
         startDateTime: item.startDateTime,
         endDateTime: item.endDateTime,
+        timeZone: item.startTimeZone,
+        endTimeZone: item.endTimeZone,
         memo: item.memo ?? '',
         isAllDay: false,
         source: CalendarEventSource.itinerary,

@@ -301,19 +301,19 @@ bool isSameDate(DateTime a, DateTime b) {
 }
 
 String formatDateTimeRange(ItineraryItemDto item) {
-  if (item.startDateTime != null && item.endDateTime != null) {
-    final startDateTime = item.startDateTime!;
-    final endDateTime = item.endDateTime!;
+  if (item.displayStart != null && item.displayEnd != null) {
+    final startDateTime = item.displayStart!;
+    final endDateTime = item.displayEnd!;
     final endLabel = isSameDate(startDateTime, endDateTime)
         ? formatTimeLabel(endDateTime)
         : formatDateTimeLabel(endDateTime);
     return '${formatTimeLabel(startDateTime)} - $endLabel';
   }
-  if (item.startDateTime != null) {
-    return formatTimeLabel(item.startDateTime!);
+  if (item.displayStart != null) {
+    return formatTimeLabel(item.displayStart!);
   }
-  if (item.endDateTime != null) {
-    return '終了: ${formatDateTimeLabel(item.endDateTime!)}';
+  if (item.displayEnd != null) {
+    return '終了: ${formatDateTimeLabel(item.displayEnd!)}';
   }
   return '';
 }

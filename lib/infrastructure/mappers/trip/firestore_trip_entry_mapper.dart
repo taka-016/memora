@@ -16,8 +16,8 @@ class FirestoreTripEntryMapper {
     List<ItineraryItemDto> itineraryItems = const [],
   }) {
     final data = doc.data() ?? {};
-    final startDate = FirestoreMapperValueParser.asDateTime(data['startDate']);
-    final endDate = FirestoreMapperValueParser.asDateTime(data['endDate']);
+    final startDate = FirestoreMapperValueParser.asDate(data['startDate']);
+    final endDate = FirestoreMapperValueParser.asDate(data['endDate']);
     final year = FirestoreMapperValueParser.asNullableInt(data['year']);
     return TripEntryDto(
       version: data['version'] as int?,
@@ -44,12 +44,10 @@ class FirestoreTripEntryMapper {
       ...FirestoreWriteMetadata.forCreate(),
     };
 
-    data['startDate'] = tripEntry.startDate != null
-        ? Timestamp.fromDate(tripEntry.startDate!)
-        : null;
-    data['endDate'] = tripEntry.endDate != null
-        ? Timestamp.fromDate(tripEntry.endDate!)
-        : null;
+    data['startDate'] = FirestoreMapperValueParser.dateString(
+      tripEntry.startDate,
+    );
+    data['endDate'] = FirestoreMapperValueParser.dateString(tripEntry.endDate);
 
     return data;
   }
@@ -64,12 +62,10 @@ class FirestoreTripEntryMapper {
       ...FirestoreWriteMetadata.forUpdate(),
     };
 
-    data['startDate'] = tripEntry.startDate != null
-        ? Timestamp.fromDate(tripEntry.startDate!)
-        : null;
-    data['endDate'] = tripEntry.endDate != null
-        ? Timestamp.fromDate(tripEntry.endDate!)
-        : null;
+    data['startDate'] = FirestoreMapperValueParser.dateString(
+      tripEntry.startDate,
+    );
+    data['endDate'] = FirestoreMapperValueParser.dateString(tripEntry.endDate);
 
     return data;
   }

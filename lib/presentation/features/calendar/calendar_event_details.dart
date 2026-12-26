@@ -13,8 +13,8 @@ String calendarPeriodText(CalendarEventDto event) {
     );
     return '${calendarDateText(event.startDateTime)} 〜 ${calendarDateText(lastDay)}（終日）';
   }
-  final start = event.startDateTime.toLocal();
-  final end = event.endDateTime.toLocal();
+  final start = event.displayStart;
+  final end = event.displayEnd;
   return '${calendarDateText(start)} ${calendarTimeText(start)} 〜 ${calendarDateText(end)} ${calendarTimeText(end)}';
 }
 

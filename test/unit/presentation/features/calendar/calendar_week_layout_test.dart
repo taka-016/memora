@@ -18,6 +18,27 @@ CalendarEventDto event(
   isAllDay: allDay,
 );
 void main() {
+  test('日付変更線を越え前日に着く旅程を両日に表示する', () {
+    final flight = CalendarEventDto(
+      id: 'flight',
+      groupId: 'g',
+      title: '飛行機',
+      labelType: 'group',
+      source: CalendarEventSource.itinerary,
+      tripId: 'trip',
+      itineraryItemId: 'flight',
+      startDateTime: DateTime.utc(2026, 12, 1, 16),
+      endDateTime: DateTime.utc(2026, 12, 1, 20),
+      isAllDay: false,
+      timeZone: 'Asia/Tokyo',
+      endTimeZone: 'America/Los_Angeles',
+    );
+    final layout = CalendarWeekLayout(
+      state: CalendarState(selectedDate: DateTime(2026, 12), events: [flight]),
+      weekStart: DateTime(2026, 11, 29),
+    );
+    expect(layout.visibleCounts.sublist(2, 4), [1, 1]);
+  });
   test('通常予定と旅程のIDと日時が同じでも帯を混同しない', () {
     final calendar = event(
       'same',

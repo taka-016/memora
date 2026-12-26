@@ -45,8 +45,9 @@ class CalendarEventPeriod extends Equatable {
     afterLastDate: CalendarDisplayPeriod.dateOnly(to),
   );
 
-  DateTime get queryFrom => display.queryFrom;
-  DateTime get queryTo => display.queryTo;
+  DateTime get queryFrom =>
+      display.firstDate.subtract(const Duration(hours: 14));
+  DateTime get queryTo => display.afterLastDate.add(const Duration(hours: 12));
 
   @override
   List<Object> get props => [from, to];

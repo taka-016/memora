@@ -1,3 +1,4 @@
+import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 import 'package:drift/drift.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -26,8 +27,8 @@ class SqliteCalendarItineraryQueryService
           'ORDER BY start_date, end_date, id',
           variables: [
             Variable(groupId),
-            Variable(period.from.microsecondsSinceEpoch),
-            Variable(period.to.microsecondsSinceEpoch),
+            Variable(SqliteValues.dateKey(period.from)!),
+            Variable(SqliteValues.dateKey(period.to)!),
           ],
         )
         .get();
@@ -51,12 +52,12 @@ class SqliteCalendarItineraryQueryService
           'ORDER BY i.start_date_time, i.end_date_time, i.id',
           variables: [
             Variable(groupId),
-            Variable(period.from.microsecondsSinceEpoch),
-            Variable(period.to.microsecondsSinceEpoch),
+            Variable(period.queryFrom.microsecondsSinceEpoch),
+            Variable(period.queryTo.microsecondsSinceEpoch),
           ],
         )
         .get();
-    return [
+    final items = [
       for (final row in rows)
         CalendarItineraryItemDto(
           id: row.read<String>('id'),
@@ -65,8 +66,17 @@ class SqliteCalendarItineraryQueryService
           name: row.read<String>('name'),
           startDateTime: SqliteValues.date(row.read<int>('start_date_time'))!,
           endDateTime: SqliteValues.date(row.read<int>('end_date_time'))!,
+          startTimeZone: row.readNullable<String>('start_time_zone'),
+          endTimeZone: row.readNullable<String>('end_time_zone'),
           memo: row.readNullable<String>('memo'),
         ),
     ];
+    return items
+        .where(
+          (item) => period.display.includes(
+            ItineraryCalendarEventMapper.toCalendarEvent(item),
+          ),
+        )
+        .toList();
   }
 }

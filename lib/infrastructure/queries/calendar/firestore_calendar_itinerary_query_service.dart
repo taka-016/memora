@@ -1,3 +1,4 @@
+import 'package:memora/application/mappers/calendar/itinerary_calendar_event_mapper.dart';
 import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.dart';
 import 'package:memora_core/infrastructure/calendar/calendar_firestore_query.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -32,17 +33,39 @@ Query<Map<String, dynamic>> _calendarQuery(
   CalendarEventPeriod period,
   CalendarFirestoreQuery fields,
 ) {
+  if (fields == CalendarFirestoreQuery.trips) {
+    return firestore
+        .collection(fields.collection)
+        .where('groupId', isEqualTo: groupId)
+        .where(
+          fields.endField,
+          isGreaterThanOrEqualTo: FirestoreMapperValueParser.dateString(
+            period.from,
+          ),
+        )
+        .where(
+          fields.startField,
+          isLessThan: FirestoreMapperValueParser.dateString(period.to),
+        )
+        .orderBy(fields.endField)
+        .orderBy(fields.startField);
+  }
   var query = firestore
       .collection(fields.collection)
       .where('groupId', isEqualTo: groupId)
       .where(
         fields.endField,
         isGreaterThanOrEqualTo: Timestamp.fromDate(
-          fields.lowerBound(period.display),
+          period.queryFrom.isBefore(DateTime.utc(1))
+              ? DateTime.utc(1)
+              : period.queryFrom,
         ),
       );
-  if (fields.upperBound(period.display) case final to?) {
-    query = query.where(fields.startField, isLessThan: Timestamp.fromDate(to));
+  if (period.queryTo.isBefore(DateTime.utc(10000))) {
+    query = query.where(
+      fields.startField,
+      isLessThan: Timestamp.fromDate(period.queryTo),
+    );
   }
   return query.orderBy(fields.endField).orderBy(fields.startField);
 }
@@ -72,10 +95,9 @@ class FirestoreCalendarItineraryQueryService
     QuerySnapshot<Map<String, dynamic>> snapshot,
   ) => [
     for (final document in snapshot.docs)
-      if (FirestoreMapperValueParser.asDateTime(document.data()['startDate']) !=
+      if (FirestoreMapperValueParser.asDate(document.data()['startDate']) !=
               null &&
-          FirestoreMapperValueParser.asDateTime(document.data()['endDate']) !=
-              null)
+          FirestoreMapperValueParser.asDate(document.data()['endDate']) != null)
         FirestoreTripEntryMapper.fromFirestore(document, fallbackTripYear: 0),
   ];
 
@@ -95,7 +117,7 @@ class FirestoreCalendarItineraryQueryService
     required CalendarEventPeriod period,
   }) => _watchSnapshots(
     firestoreCalendarItineraryQuery(firestore, groupId, period),
-    (snapshot) => _items(snapshot, groupId),
+    (snapshot) => _items(snapshot, groupId, period),
   );
 
   Stream<CalendarItinerarySnapshot<T>> _watchSnapshots<T>(
@@ -121,24 +143,32 @@ class FirestoreCalendarItineraryQueryService
     final snapshot = options == null
         ? await query.get()
         : await query.get(options);
-    return _items(snapshot, groupId);
+    return _items(snapshot, groupId, period);
   }
 
   static List<CalendarItineraryItemDto> _items(
     QuerySnapshot<Map<String, dynamic>> snapshot,
     String groupId,
-  ) => [
-    for (final document in snapshot.docs)
-      if (FirestoreMapperValueParser.asDateTime(
-                document.data()['startDateTime'],
-              ) !=
-              null &&
-          FirestoreMapperValueParser.asDateTime(
-                document.data()['endDateTime'],
-              ) !=
-              null)
-        _fromFirestore(document, fallbackGroupId: groupId),
-  ];
+    CalendarEventPeriod period,
+  ) =>
+      [
+            for (final document in snapshot.docs)
+              if (FirestoreMapperValueParser.asDateTime(
+                        document.data()['startDateTime'],
+                      ) !=
+                      null &&
+                  FirestoreMapperValueParser.asDateTime(
+                        document.data()['endDateTime'],
+                      ) !=
+                      null)
+                _fromFirestore(document, fallbackGroupId: groupId),
+          ]
+          .where(
+            (item) => period.display.includes(
+              ItineraryCalendarEventMapper.toCalendarEvent(item),
+            ),
+          )
+          .toList();
 
   static CalendarItineraryItemDto _fromFirestore(
     QueryDocumentSnapshot<Map<String, dynamic>> document, {

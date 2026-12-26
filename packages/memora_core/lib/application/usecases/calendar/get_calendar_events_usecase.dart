@@ -23,8 +23,16 @@ class GetCalendarEventsUsecase {
     final events = <String, CalendarEventDto>{};
     for (final event in candidates) {
       final allDay = event.isAllDay;
-      final from = allDay ? period.firstDate : period.from;
-      final to = allDay ? period.afterLastDate : period.to;
+      final from = allDay
+          ? period.firstDate
+          : !period.useEventTimeZone || event.timeZone == null
+          ? period.from
+          : period.firstDate.subtract(const Duration(hours: 14));
+      final to = allDay
+          ? period.afterLastDate
+          : !period.useEventTimeZone || event.timeZone == null
+          ? period.to
+          : period.afterLastDate.add(const Duration(hours: 12));
       final occurrences = event.recurrenceRule == null
           ? [event]
           : to.isAfter(from)

@@ -136,7 +136,10 @@ class CalendarRecurrenceSettings {
               ? DateTime.utc(original.year, original.month, original.day)
               : expander.localTime(original, series?.timeZone ?? zone)
         : start;
-    if (occurrenceOnly || (!recurrenceEdited && allDay == seriesAllDay)) {
+    final zoneChanged =
+        !allDay && until != null && (series ?? event)?.timeZone != zone;
+    if (occurrenceOnly ||
+        (!recurrenceEdited && !zoneChanged && allDay == seriesAllDay)) {
       return event?.recurrenceRule;
     }
     return toRule(

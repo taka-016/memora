@@ -1,3 +1,4 @@
+import 'package:memora/presentation/shared/inputs/time_zone_selector.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 import 'package:memora/presentation/shared/inputs/date_time_input_row.dart';
@@ -108,7 +109,8 @@ class _CalendarEventInputPageState
   List<int>? _notifications;
   late CalendarRecurrenceSettings _recurrence;
   bool _recurrenceEdited = false;
-  late final String _zone;
+  String? _selectedZone;
+  String? _endZone;
   late final Object _initialValues;
   List<int>? _initialNotifications;
 
@@ -128,6 +130,8 @@ class _CalendarEventInputPageState
     _hasEndTime,
     _allDay,
     _labelId,
+    _selectedZone,
+    _endZone,
     _recurrence.frequency,
     _recurrence.interval,
     (_recurrence.weekdays.toList()..sort()).join(','),
@@ -207,27 +211,14 @@ class _CalendarEventInputPageState
           ? DateTime(end.year, end.month, end.day - 1)
           : end.toLocal();
     }
-    _zone = source?.timeZone ?? 'Asia/Tokyo';
+    _selectedZone = source?.timeZone;
+    _endZone = source?.endTimeZone;
     final expander = ref.read(calendarRecurrenceExpanderProvider);
-    if (event != null && !event.isAllDay && event.timeZone != null) {
-      final start = expander.localTime(event.startDateTime, _zone);
-      final end = expander.localTime(event.endDateTime, _zone);
-      _start = DateTime(
-        start.year,
-        start.month,
-        start.day,
-        start.hour,
-        start.minute,
-        start.second,
-      );
-      _end = DateTime(
-        end.year,
-        end.month,
-        end.day,
-        end.hour,
-        end.minute,
-        end.second,
-      );
+    if (event != null &&
+        !event.isAllDay &&
+        (_selectedZone != null || _endZone != null)) {
+      _start = _wallTime(event.displayStart);
+      _end = _wallTime(event.displayEnd);
     }
     _recurrence = CalendarRecurrenceSettings.fromRule(
       source?.recurrenceRule,
@@ -248,8 +239,32 @@ class _CalendarEventInputPageState
     super.dispose();
   }
 
+  static DateTime _wallTime(DateTime value) => DateTime.utc(
+    value.year,
+    value.month,
+    value.day,
+    value.hour,
+    value.minute,
+    value.second,
+    value.millisecond,
+    value.microsecond,
+  );
+
+  void _changeZone(bool start, String? zone) {
+    if (start) {
+      _selectedZone = zone;
+    } else {
+      _endZone = zone;
+    }
+    if (!_start.isUtc) {
+      _start = _wallTime(_start);
+      _end = _wallTime(_end);
+    }
+  }
+
   Future<void> _pick(bool start, bool time) async {
     final current = start ? _start : _end;
+    final wallTime = _start.isUtc ? DateTime.utc : DateTime.new;
     DateTime? result;
     if (time) {
       final picked = await showTimePicker(
@@ -260,7 +275,7 @@ class _CalendarEventInputPageState
         confirmText: '決定',
       );
       if (picked != null) {
-        result = DateTime(
+        result = wallTime(
           current.year,
           current.month,
           current.day,
@@ -276,7 +291,7 @@ class _CalendarEventInputPageState
         lastDate: DateTime(9999, 12, 31),
       );
       if (picked != null) {
-        result = DateTime(
+        result = wallTime(
           picked.year,
           picked.month,
           picked.day,
@@ -314,7 +329,18 @@ class _CalendarEventInputPageState
                 .read(calendarPreferencesNotifierProvider)
                 .value!
                 .minutes;
-            _end = _start.add(Duration(minutes: minutes));
+            try {
+              _end = CalendarEventInputPeriod.defaultEnd(
+                start: _start,
+                duration: Duration(minutes: minutes),
+                timeZone: _selectedZone,
+                endTimeZone: _endZone,
+                expander: ref.read(calendarRecurrenceExpanderProvider),
+              );
+              _error = '';
+            } on ApplicationValidationException catch (error) {
+              _error = error.message;
+            }
           }
         }
       } else {
@@ -497,21 +523,30 @@ class _CalendarEventInputPageState
       }
       final expander = ref.read(calendarRecurrenceExpanderProvider);
       final series = recurring ? widget.series : null;
+      final inputZone = _selectedZone;
+      if (!_allDay &&
+          scope != CalendarChangeScope.only &&
+          _recurrence.frequency != null &&
+          inputZone == null) {
+        throw const ApplicationValidationException('開始タイムゾーンを選択してください');
+      }
       final rule = _recurrence.toEventInputRule(
         start: _start,
         allDay: _allDay,
-        zone: _zone,
+        zone: inputZone ?? 'UTC',
         expander: expander,
         event: widget.event,
         series: widget.series,
         recurrenceEdited: _recurrenceEdited,
         occurrenceOnly: scope == CalendarChangeScope.only,
       );
-      final inputZone = rule != null ? _zone : widget.event?.timeZone;
-      final (:start, :end) = CalendarEventInputPeriod(
-        start: _start,
-        end: _end,
-      ).toStorage(allDay: _allDay, timeZone: inputZone, expander: expander);
+      final (:start, :end) = CalendarEventInputPeriod(start: _start, end: _end)
+          .toStorage(
+            allDay: _allDay,
+            timeZone: inputZone,
+            endTimeZone: _endZone,
+            expander: expander,
+          );
       if (_allDay ? !end.isAfter(start) : end.isBefore(start)) {
         setState(() => _error = '終了日時は開始日時以降にしてください');
         return;
@@ -541,7 +576,8 @@ class _CalendarEventInputPageState
         isAllDay: _allDay,
         notificationMinutesBefore: _notifications ?? [],
         recurrenceRule: rule,
-        timeZone: rule != null && !_allDay ? _zone : null,
+        timeZone: _allDay ? null : inputZone,
+        endTimeZone: _allDay ? null : _endZone,
       );
       final label = ref
           .read(calendarEventInputNotifierProvider(_session))
@@ -684,6 +720,7 @@ class _CalendarEventInputPageState
 
   @override
   Widget build(BuildContext context) {
+    final deviceZone = ref.watch(deviceTimeZoneProvider).value;
     final inputState = ref.watch(calendarEventInputNotifierProvider(_session));
     final groups = ref.watch(calendarGroupSettingsNotifierProvider);
     final state = CalendarState(selectedDate: widget.date, isSaving: _saving);
@@ -952,26 +989,44 @@ class _CalendarEventInputPageState
                                     );
                                   }),
                           ),
-                          for (final start in [true, false])
-                            DateTimeInputRow(
-                              dateText: _dateLabel(start),
-                              timeText: _timeLabel(start),
-                              showTime: !_allDay,
-                              timeKey: Key(
-                                'calendar_${start ? 'start' : 'end'}_time',
-                              ),
-                              onDatePressed: state.isSaving || movingSeries
-                                  ? null
-                                  : () => _pick(start, false),
-                              onTimePressed:
-                                  state.isSaving ||
-                                      movingSeries ||
-                                      (start &&
-                                          widget._duplicateSource == null &&
-                                          preferences.value == null)
-                                  ? null
-                                  : () => _pick(start, true),
-                            ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final start in [true, false]) ...[
+                                if (!start) const SizedBox(height: 12),
+                                DateTimeInputRow(
+                                  dateText: _dateLabel(start),
+                                  timeText: _timeLabel(start),
+                                  showTime: !_allDay,
+                                  timeKey: Key(
+                                    'calendar_${start ? 'start' : 'end'}_time',
+                                  ),
+                                  onDatePressed: state.isSaving || movingSeries
+                                      ? null
+                                      : () => _pick(start, false),
+                                  onTimePressed:
+                                      state.isSaving ||
+                                          movingSeries ||
+                                          (start &&
+                                              widget._duplicateSource == null &&
+                                              preferences.value == null)
+                                      ? null
+                                      : () => _pick(start, true),
+                                ),
+                                if (!_allDay)
+                                  TimeZoneSelector(
+                                    label: start ? '開始タイムゾーン' : '終了タイムゾーン',
+                                    zone: start ? _selectedZone : _endZone,
+                                    deviceZone: deviceZone,
+                                    onChanged: state.isSaving || movingSeries
+                                        ? null
+                                        : (zone) => setState(
+                                            () => _changeZone(start, zone),
+                                          ),
+                                  ),
+                              ],
+                            ],
+                          ),
                           if (movingSeries)
                             const Text('系列全体の日時・繰り返し・取消情報を保持して移動します'),
                           ListTile(

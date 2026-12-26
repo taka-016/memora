@@ -38,15 +38,10 @@ void main() {
     final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
     when(firestore.collection('trip_entries')).thenReturn(tripCollection);
     when(tripCollection.where('groupId', isEqualTo: 'g')).thenReturn(tripQuery);
-    when(
-      tripQuery.where(
-        'endDate',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
-      ),
-    ).thenReturn(tripQuery);
-    when(
-      tripQuery.where('startDate', isLessThan: Timestamp.fromDate(period.to)),
-    ).thenReturn(tripQuery);
+    when(tripQuery.where('endDate', isGreaterThanOrEqualTo: '2026-12-01'))
+        .thenReturn(tripQuery);
+    when(tripQuery.where('startDate', isLessThan: '2027-01-01'))
+        .thenReturn(tripQuery);
     when(tripQuery.orderBy('endDate')).thenReturn(tripQuery);
     when(tripQuery.orderBy('startDate')).thenReturn(tripQuery);
     when(tripQuery.snapshots(includeMetadataChanges: true))
@@ -56,13 +51,13 @@ void main() {
     when(
       itemQuery.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.queryFrom),
       ),
     ).thenReturn(itemQuery);
     when(
       itemQuery.where(
         'startDateTime',
-        isLessThan: Timestamp.fromDate(period.to),
+        isLessThan: Timestamp.fromDate(period.queryTo),
       ),
     ).thenReturn(itemQuery);
     when(itemQuery.orderBy('endDateTime')).thenReturn(itemQuery);
@@ -127,15 +122,10 @@ void main() {
     final period = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
     when(firestore.collection('trip_entries')).thenReturn(tripCollection);
     when(tripCollection.where('groupId', isEqualTo: 'g')).thenReturn(tripQuery);
-    when(
-      tripQuery.where(
-        'endDate',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
-      ),
-    ).thenReturn(tripQuery);
-    when(
-      tripQuery.where('startDate', isLessThan: Timestamp.fromDate(period.to)),
-    ).thenReturn(tripQuery);
+    when(tripQuery.where('endDate', isGreaterThanOrEqualTo: '2026-12-01'))
+        .thenReturn(tripQuery);
+    when(tripQuery.where('startDate', isLessThan: '2027-01-01'))
+        .thenReturn(tripQuery);
     when(tripQuery.orderBy('endDate')).thenReturn(tripQuery);
     when(tripQuery.orderBy('startDate')).thenReturn(tripQuery);
     when(tripQuery.snapshots(includeMetadataChanges: true))
@@ -145,13 +135,13 @@ void main() {
     when(
       itemQuery.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.queryFrom),
       ),
     ).thenReturn(itemQuery);
     when(
       itemQuery.where(
         'startDateTime',
-        isLessThan: Timestamp.fromDate(period.to),
+        isLessThan: Timestamp.fromDate(period.queryTo),
       ),
     ).thenReturn(itemQuery);
     when(itemQuery.orderBy('endDateTime')).thenReturn(itemQuery);
@@ -169,8 +159,8 @@ void main() {
       'groupId': 'g',
       'year': 2026,
       'name': '旅行',
-      'startDate': Timestamp.fromDate(DateTime(2026, 12, 2)),
-      'endDate': Timestamp.fromDate(DateTime(2026, 12, 3)),
+      'startDate': '2026-12-02',
+      'endDate': '2026-12-03',
     });
     final seen = <List<CalendarEventDto>>[];
     final received = Completer<void>();
@@ -219,15 +209,10 @@ void main() {
     final tripSource = StreamController<QuerySnapshot<Map<String, dynamic>>>();
     when(firestore.collection('trip_entries')).thenReturn(tripCollection);
     when(tripCollection.where('groupId', isEqualTo: 'g')).thenReturn(tripQuery);
-    when(
-      tripQuery.where(
-        'endDate',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
-      ),
-    ).thenReturn(tripQuery);
-    when(
-      tripQuery.where('startDate', isLessThan: Timestamp.fromDate(period.to)),
-    ).thenReturn(tripQuery);
+    when(tripQuery.where('endDate', isGreaterThanOrEqualTo: '2026-12-01'))
+        .thenReturn(tripQuery);
+    when(tripQuery.where('startDate', isLessThan: '2027-01-01'))
+        .thenReturn(tripQuery);
     when(tripQuery.orderBy('endDate')).thenReturn(tripQuery);
     when(tripQuery.orderBy('startDate')).thenReturn(tripQuery);
     when(tripQuery.snapshots(includeMetadataChanges: true))
@@ -237,11 +222,14 @@ void main() {
     when(
       query.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(period.from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(period.queryFrom),
       ),
     ).thenReturn(query);
     when(
-      query.where('startDateTime', isLessThan: Timestamp.fromDate(period.to)),
+      query.where(
+        'startDateTime',
+        isLessThan: Timestamp.fromDate(period.queryTo),
+      ),
     ).thenReturn(query);
     when(query.orderBy('endDateTime')).thenReturn(query);
     when(query.orderBy('startDateTime')).thenReturn(query);
@@ -305,11 +293,17 @@ void main() {
     when(
       query.where(
         'endDateTime',
-        isGreaterThanOrEqualTo: Timestamp.fromDate(from),
+        isGreaterThanOrEqualTo: Timestamp.fromDate(
+          DateTime.utc(2026, 11, 30, 10),
+        ),
       ),
     ).thenReturn(query);
-    when(query.where('startDateTime', isLessThan: Timestamp.fromDate(to)))
-        .thenReturn(query);
+    when(
+      query.where(
+        'startDateTime',
+        isLessThan: Timestamp.fromDate(DateTime.utc(2027, 1, 1, 12)),
+      ),
+    ).thenReturn(query);
     when(query.orderBy('endDateTime')).thenReturn(query);
     when(query.orderBy('startDateTime')).thenReturn(query);
     when(query.get()).thenAnswer((_) async => snapshot);

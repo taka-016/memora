@@ -20,7 +20,7 @@ class FirestoreMemberMapper {
       lastName: data['lastName'] as String?,
       displayName: data['displayName'] as String? ?? '',
       type: data['type'] as String?,
-      birthday: FirestoreMapperValueParser.asDateTime(data['birthday']),
+      birthday: FirestoreMapperValueParser.asDate(data['birthday']),
       gender: data['gender'] as String?,
       email: data['email'] as String?,
       phoneNumber: data['phoneNumber'] as String?,
@@ -40,9 +40,7 @@ class FirestoreMemberMapper {
       'lastName': member.lastName,
       'displayName': member.displayName,
       'type': member.type,
-      'birthday': member.birthday != null
-          ? Timestamp.fromDate(member.birthday!)
-          : null,
+      'birthday': FirestoreMapperValueParser.dateString(member.birthday),
       'gender': member.gender,
       'email': member.email,
       'phoneNumber': member.phoneNumber,
@@ -63,9 +61,7 @@ class FirestoreMemberMapper {
       'lastName': member.lastName,
       'displayName': member.displayName,
       'type': member.type,
-      'birthday': member.birthday != null
-          ? Timestamp.fromDate(member.birthday!)
-          : null,
+      'birthday': FirestoreMapperValueParser.dateString(member.birthday),
       'gender': member.gender,
       'email': member.email,
       'phoneNumber': member.phoneNumber,

@@ -55,6 +55,7 @@ class MoveCalendarEventUsecase {
             ? expected.recurrenceRule
             : changes.recurrenceRule,
         timeZone: recurring ? expected.timeZone : changes.timeZone,
+        endTimeZone: recurring ? expected.endTimeZone : changes.endTimeZone,
         overrides: expected.overrides,
       );
       await _repository.moveCalendarEvent(

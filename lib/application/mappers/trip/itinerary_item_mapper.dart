@@ -9,6 +9,8 @@ class ItineraryItemMapper {
       name: dto.name,
       startDateTime: dto.startDateTime,
       endDateTime: dto.endDateTime,
+      startTimeZone: dto.startTimeZone,
+      endTimeZone: dto.endTimeZone,
       memo: dto.memo,
       locationId: dto.locationId,
     );

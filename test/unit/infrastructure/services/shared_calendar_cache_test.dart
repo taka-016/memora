@@ -82,6 +82,23 @@ void main() {
     );
   });
 
+  test('指定地域で月末に始まる繰り返し予定をその月のキャッシュから取得できる', () async {
+    final january = CalendarEventPeriod.forCalendarMonth(DateTime(2026));
+    final series = CalendarEventDto(
+      id: 'series',
+      groupId: 'group',
+      title: 'ロサンゼルスの予定',
+      startDateTime: DateTime.utc(2026, 2, 1, 7),
+      endDateTime: DateTime.utc(2026, 2, 1, 7, 30),
+      isAllDay: false,
+      recurrenceRule: 'FREQ=DAILY',
+      timeZone: 'America/Los_Angeles',
+    );
+    await app.saveEvents('account', 'group', january, [series]);
+    final cached = await widget.loadEvents('account', 'group', january);
+    expect(cached?.map((event) => event.id), ['series']);
+  });
+
   test('ウィジェットで取得した繰り返し予定と取消をアプリで読み直せる', () async {
     final series = CalendarEventDto(
       id: 'series',

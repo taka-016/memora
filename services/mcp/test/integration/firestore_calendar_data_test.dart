@@ -25,15 +25,20 @@ void main() {
         for (final clause in clauses.skip(1))
           if (clause['fieldFilter'] case final Map filter) filter,
       ];
-      final lower = filters.first['value']['timestampValue'];
-      final upper = filters.last['value']['timestampValue'];
-      expect(upper, '2026-03-09T04:00:00.000Z');
-      expect(
-        lower,
-        collection == 'calendar_events'
-            ? '2026-03-08T00:00:00.000Z'
-            : '2026-03-08T05:00:00.000Z',
-      );
+      if (collection == 'trip_entries') {
+        expect(filters.first['value'], _text('2026-03-08'));
+        expect(filters.last['value'], _text('2026-03-09'));
+      } else {
+        final lower = filters.first['value']['timestampValue'];
+        final upper = filters.last['value']['timestampValue'];
+        expect(upper, '2026-03-09T04:00:00.000Z');
+        expect(
+          lower,
+          collection == 'calendar_events'
+              ? '2026-03-08T00:00:00.000Z'
+              : '2026-03-08T05:00:00.000Z',
+        );
+      }
       if (collection == 'itinerary_items') {
         request.response.statusCode = HttpStatus.serviceUnavailable;
         await request.response.close();
@@ -62,11 +67,10 @@ void main() {
           },
         },
         ('calendar_events', false) => {
-          'moved': _event(
-            '移動後の予定',
-            '2026-03-08T16:00:00Z',
-            '2026-03-08T17:00:00Z',
-          ),
+          'moved': {
+            'timeZone': _text('Asia/Tokyo'),
+            ..._event('移動後の予定', '2026-03-08T16:00:00Z', '2026-03-08T17:00:00Z'),
+          },
           'previous': _event(
             '前日までの予定',
             '2026-03-08T04:00:00Z',
@@ -85,8 +89,8 @@ void main() {
         _ => {
           'trip': {
             'name': _text('旅行'),
-            'startDate': _timestamp('2026-03-07T05:00:00Z'),
-            'endDate': _timestamp('2026-03-08T05:00:00Z'),
+            'startDate': {'stringValue': '2026-03-07'},
+            'endDate': {'stringValue': '2026-03-08'},
           },
         },
       };

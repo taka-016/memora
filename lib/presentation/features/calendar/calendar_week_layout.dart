@@ -88,8 +88,10 @@ class CalendarWeekLayout {
           return order != 0 ? order : a.id.compareTo(b.id);
         });
     for (final event in bandEvents) {
-      final start = math.max(firstColumn, _day(_startDate(event)) - weekDay);
-      final end = math.min(lastColumn, _day(_endDate(event)) - weekDay);
+      final departure = _day(_startDate(event)) - weekDay;
+      final arrival = _day(_endDate(event)) - weekDay;
+      final start = math.max(firstColumn, math.min(departure, arrival));
+      final end = math.min(lastColumn, math.max(departure, arrival));
       if (start <= end) place(event, start, end);
     }
     for (var column = firstColumn; column <= lastColumn; column++) {
@@ -107,7 +109,7 @@ class CalendarWeekLayout {
   final entries = <CalendarWeekEntry>[];
   final visibleCounts = List.filled(7, 0);
   static DateTime _startDate(CalendarEventDto event) =>
-      event.isAllDay ? event.startDateTime : event.startDateTime.toLocal();
+      event.isAllDay ? event.startDateTime : event.displayStart;
   static DateTime _endDate(CalendarEventDto event) {
     if (event.isAllDay) {
       return DateTime.utc(
@@ -116,7 +118,7 @@ class CalendarWeekLayout {
         event.endDateTime.day - 1,
       );
     }
-    final end = event.endDateTime.toLocal();
+    final end = event.displayEnd;
     return end.isAfter(_startDate(event))
         ? end.subtract(const Duration(microseconds: 1))
         : end;

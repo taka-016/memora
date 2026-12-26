@@ -62,12 +62,12 @@ List<ItineraryDateGroup> itineraryDateGroups(List<ItineraryItemDto> items) {
   final groups = <ItineraryDateGroup>[];
 
   for (final item in items) {
-    final key = itineraryDateGroupKey(item.startDateTime);
+    final key = itineraryDateGroupKey(item.displayStart);
     if (groups.isEmpty || groups.last.key != key) {
       groups.add(
         ItineraryDateGroup(
           key: key,
-          label: itineraryDateGroupLabel(item.startDateTime),
+          label: itineraryDateGroupLabel(item.displayStart),
           items: [item],
         ),
       );

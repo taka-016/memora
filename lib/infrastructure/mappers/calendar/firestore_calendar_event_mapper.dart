@@ -42,6 +42,7 @@ class FirestoreCalendarEventMapper {
           DateTime.utc(9999, 12, 31, 23, 59, 59),
     ),
     'timeZone': value.timeZone,
+    'endTimeZone': value.endTimeZone,
     'referencedLabelIds': {if (value.labelType == 'custom') value.labelId}
         .toList(),
     'groupId': value.groupId,

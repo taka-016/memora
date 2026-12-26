@@ -60,6 +60,7 @@ class CalendarEvents {
     final CalendarDisplayPeriod period;
     try {
       period = CalendarDisplayPeriod(
+        useEventTimeZone: false,
         from: timeZone.startOfDay(first, zone),
         to: timeZone.startOfDay(afterLast, zone),
         firstDate: first,
