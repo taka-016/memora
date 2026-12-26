@@ -51,8 +51,9 @@ void main() {
     );
     final selection = await usecase.execute();
     expect(selection!.visibleGroups.map((g) => g.id), ['mine']);
-    expect(storage.owner, 'online:uid');
+    expect(storage.owner, 'uid');
     final scope = selection.cacheScope;
+    expect(scope, '["uid",["mine"]]');
     when(groups.getGroupIdsByMemberId(current.id))
         .thenAnswer((_) async => {'mine'});
     clearInteractions(groups);
