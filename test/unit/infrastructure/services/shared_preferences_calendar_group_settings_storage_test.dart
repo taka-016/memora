@@ -10,10 +10,7 @@ void main() {
   const storage = SharedPreferencesCalendarGroupSettingsStorage();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('背景側で一度読んだ後も別isolateの表示解除を読み直す', () async {
-    await storage.save(
-      'a',
-      CalendarGroupSettings(visibleGroupIds: {'g'}),
-    );
+    await storage.save('a', CalendarGroupSettings(visibleGroupIds: {'g'}));
     expect((await storage.load('a')).visibleGroupIds, {'g'});
     await SharedPreferencesStorePlatform.instance.setValue(
       'String',
@@ -45,10 +42,7 @@ void main() {
         defaultGroupId: 'private',
       ),
     );
-    await storage.save(
-      'b',
-      CalendarGroupSettings(visibleGroupIds: {'local'}),
-    );
+    await storage.save('b', CalendarGroupSettings(visibleGroupIds: {'local'}));
     final value = await storage.load('a');
     expect(value.visibleGroupIds, {'family', 'friends'});
     expect(value.defaultGroupId, 'private');

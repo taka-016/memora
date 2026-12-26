@@ -47,7 +47,7 @@ final class CalendarGroupSettingsNotifierProvider
 }
 
 String _$calendarGroupSettingsNotifierHash() =>
-    r'6da5394009cccc02f4477322ec40d0877fd88bca';
+    r'4b0d90060d1af275086ad3ca812c8b4fc065bfd1';
 
 abstract class _$CalendarGroupSettingsNotifier
     extends $Notifier<CalendarGroupSettingsState> {

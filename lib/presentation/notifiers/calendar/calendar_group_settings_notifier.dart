@@ -1,7 +1,7 @@
 import 'package:memora/presentation/notifiers/startup/startup_common_data_notifier.dart';
 import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
 
-import 'dart:convert';
+import 'package:memora/application/usecases/android_widget/get_calendar_widget_selection_usecase.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:memora/core/app_logger.dart';
@@ -185,11 +185,10 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
       final owner = _owner;
       final scope = owner == null
           ? null
-          : jsonEncode([
-              owner.split(':').first,
+          : CalendarWidgetSelection.encodeScope(
               owner,
-              state.effectiveSettings.visibleGroupIds.toList()..sort(),
-            ]);
+              state.effectiveSettings.visibleGroupIds,
+            );
       final needsRefresh = await ref.read(prepareCalendarWidgetRefreshProvider)(
         scope,
       );
