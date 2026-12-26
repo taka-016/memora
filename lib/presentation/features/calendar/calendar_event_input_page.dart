@@ -118,7 +118,6 @@ class _CalendarEventInputPageState
       widget.event?.timeZone ??
       widget._duplicateSource?.timeZone ??
       _deviceZone;
-  String get _zone => _startZone ?? 'Asia/Tokyo';
   late final Object _initialValues;
   List<int>? _initialNotifications;
 
@@ -341,7 +340,7 @@ class _CalendarEventInputPageState
               _end = CalendarEventInputPeriod.defaultEnd(
                 start: _start,
                 duration: Duration(minutes: minutes),
-                timeZone: _recurrence.frequency == null ? _startZone : _zone,
+                timeZone: _startZone,
                 endTimeZone: _effectiveEndZone,
                 expander: ref.read(calendarRecurrenceExpanderProvider),
               );
@@ -531,17 +530,20 @@ class _CalendarEventInputPageState
       }
       final expander = ref.read(calendarRecurrenceExpanderProvider);
       final series = recurring ? widget.series : null;
+      final inputZone = _startZone;
+      if (!_allDay && _recurrence.frequency != null && inputZone == null) {
+        throw const ApplicationValidationException('開始タイムゾーンを選択してください');
+      }
       final rule = _recurrence.toEventInputRule(
         start: _start,
         allDay: _allDay,
-        zone: _zone,
+        zone: inputZone ?? 'UTC',
         expander: expander,
         event: widget.event,
         series: widget.series,
         recurrenceEdited: _recurrenceEdited,
         occurrenceOnly: scope == CalendarChangeScope.only,
       );
-      final inputZone = rule != null ? _zone : _startZone;
       final (:start, :end) = CalendarEventInputPeriod(start: _start, end: _end)
           .toStorage(
             allDay: _allDay,

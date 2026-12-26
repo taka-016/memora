@@ -1,4 +1,4 @@
-import 'package:timezone/data/latest.dart' as data;
+import 'package:timezone/data/latest_all.dart' as data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:memora_core/domain/services/calendar/calendar_time_zone.dart';
 import 'package:memora_core/domain/exceptions/validation_exception.dart';
@@ -11,7 +11,20 @@ class IanaCalendarTimeZone implements CalendarTimeZone {
     }
   }
   static bool _initialized = false;
+  static final _offsetPattern = RegExp(
+    r'^(?:GMT|UTC)?([+-])([01][0-9]):([0-5][0-9])$',
+  );
+
+  Duration? _fixedOffset(String zone) {
+    final match = _offsetPattern.firstMatch(zone);
+    if (match == null) return null;
+    final minutes = int.parse(match[2]!) * 60 + int.parse(match[3]!);
+    if (minutes > 18 * 60) return null;
+    return Duration(minutes: match[1] == '-' ? -minutes : minutes);
+  }
+
   bool supports(String zone) {
+    if (_fixedOffset(zone) != null) return true;
     try {
       _location(zone);
       return true;
@@ -38,6 +51,7 @@ class IanaCalendarTimeZone implements CalendarTimeZone {
     DateTime before,
     String zone,
   ) {
+    if (_fixedOffset(zone) != null) return const [];
     final location = _location(zone);
     final skipped = <DateTime>{};
     final time = wallStart.difference(
@@ -72,6 +86,8 @@ class IanaCalendarTimeZone implements CalendarTimeZone {
 
   @override
   DateTime local(DateTime instant, String zone) {
+    final offset = _fixedOffset(zone);
+    if (offset != null) return instant.toUtc().add(offset);
     final value = tz.TZDateTime.from(instant, _location(zone));
     return DateTime.utc(
       value.year,
@@ -87,6 +103,8 @@ class IanaCalendarTimeZone implements CalendarTimeZone {
 
   @override
   DateTime? resolve(DateTime wallTime, String zone) {
+    final fixedOffset = _fixedOffset(zone);
+    if (fixedOffset != null) return wallTime.subtract(fixedOffset);
     final location = _location(zone);
     final matches = <DateTime>[];
     for (final offset in location.zones.map((z) => z.offset).toSet()) {
