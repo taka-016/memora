@@ -101,14 +101,14 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
       expect(result.exitCode, 0, reason: result.stderr as String);
       final apk = File(
         '${testProject.path}/build/app/outputs/flutter-apk/'
-        'memora-1.2.3-online.apk',
+        'memora-1.2.3.apk',
       );
       expect(apk.readAsStringSync(), revision);
       final digest = (Process.runSync('sha256sum', [apk.path]).stdout as String)
           .split(' ')
           .first;
       final mapping = File(
-        '${apk.parent.path}/mappings/memora-1.2.3-online-$digest.mapping.txt',
+        '${apk.parent.path}/mappings/memora-1.2.3-$digest.mapping.txt',
       );
       expect(mapping.existsSync(), isTrue);
       expect(mapping.readAsStringSync(), '$revisionの対応表');
@@ -116,7 +116,7 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
       savedMappings.add(mapping);
       final symbols = File(
         '${apk.parent.path}/symbols/'
-        'memora-1.2.3-online-$digest.android-arm64.symbols',
+        'memora-1.2.3-$digest.android-arm64.symbols',
       );
       expect(symbols.readAsStringSync(), revision);
       savedSymbols.add(symbols);
@@ -130,7 +130,7 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
   test('難読化対応表がないか空なら既存APKを置き換えず失敗する', () {
     final target = File(
       '${testProject.path}/build/app/outputs/flutter-apk/'
-      'memora-1.2.3-online.apk',
+      'memora-1.2.3.apk',
     );
     target.parent.createSync(recursive: true);
     target.writeAsStringSync('配布済みAPK');
@@ -174,11 +174,24 @@ ${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/release/mapping.txt
     final apkDirectory = Directory(
       '${testProject.path}/build/app/outputs/flutter-apk',
     )..createSync(recursive: true);
-    final oldApks = ['memora-0.9.0-online.apk', 'memora-1.2.3-online.apk'];
-    final retainedApks = ['app-debug.apk', 'unrelated.apk'];
+    final oldApks = ['memora-0.9.0-online.apk', 'memora-1.2.3.apk'];
+    final retainedApks = [
+      'app-debug.apk',
+      'unrelated.apk',
+      'memora-0.8.0-offline.apk',
+      'memora-manual.apk',
+    ];
     for (final name in [...oldApks, ...retainedApks]) {
       File('${apkDirectory.path}/$name').writeAsStringSync(name);
     }
+    final previous = File('${apkDirectory.path}/memora-1.2.3.apk');
+    final digest =
+        (Process.runSync('sha256sum', [previous.path]).stdout as String)
+            .split(' ')
+            .first;
+    File('${apkDirectory.path}/mappings/memora-1.2.3-$digest.mapping.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('過去の難読化対応表');
     final source = File('${apkDirectory.path}/app-release.apk')
       ..writeAsStringSync('新しいAPK');
 
@@ -186,7 +199,7 @@ ${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/release/mapping.txt
 
     expect(result.exitCode, 0, reason: result.stderr as String);
     expect(
-      File('${apkDirectory.path}/memora-2.0.0-online.apk').readAsStringSync(),
+      File('${apkDirectory.path}/memora-2.0.0.apk').readAsStringSync(),
       source.readAsStringSync(),
     );
     for (final name in oldApks) {
@@ -200,7 +213,7 @@ ${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/release/mapping.txt
     test('$failureに失敗した場合は過去のAPKを残す', () {
       final oldApk = File(
         '${testProject.path}/build/app/outputs/flutter-apk/'
-        'memora-0.9.0-online.apk',
+        'memora-0.9.0.apk',
       );
       oldApk.parent.createSync(recursive: true);
       oldApk.writeAsStringSync('過去のAPK');
