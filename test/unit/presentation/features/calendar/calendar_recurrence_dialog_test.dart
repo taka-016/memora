@@ -1,3 +1,4 @@
+import 'package:memora/presentation/shared/inputs/time_zone_selector.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:memora/presentation/shared/dialogs/custom_date_picker_dialog.dart';
 import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
@@ -14,6 +15,28 @@ import 'calendar_test_support.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('端末がUTCでも未設定を選んで地域指定を解除できる', (tester) async {
+    String? zone = 'Asia/Tokyo';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TimeZoneSelector(
+            label: '開始タイムゾーン',
+            zone: zone,
+            deviceZone: 'UTC',
+            onChanged: (value) => zone = value,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('開始タイムゾーンを編集'));
+    await tester.pumpAndSettle();
+    expect(find.text('UTC'), findsNothing);
+    await tester.tap(find.text('未設定'));
+    await tester.pumpAndSettle();
+    expect(zone, isNull);
+  });
+
   for (final isWeekday in [true, false]) {
     testWidgets('平日プリセットの表示は開始日の区分に従う（平日: $isWeekday）', (tester) async {
       await tester.pumpWidget(
