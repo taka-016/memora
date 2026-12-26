@@ -1,3 +1,5 @@
+import 'package:memora/presentation/shared/inputs/time_zone_selector.dart';
+import 'package:memora/composition_root/providers/calendar_providers.dart';
 import 'package:memora_core/core/time/iana_calendar_time_zone.dart';
 import 'package:memora_core/application/exceptions/application_validation_exception.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
@@ -73,8 +75,9 @@ class ItineraryItemEditForm extends HookConsumerWidget {
         .availability(AppFeature.maps)
         .isAvailable;
     final nameController = useTextEditingController(text: item.name);
-    final startZone = useTextEditingController(text: item.startTimeZone);
-    final endZone = useTextEditingController(text: item.endTimeZone);
+    final deviceZone = ref.watch(deviceTimeZoneProvider).value;
+    final startZone = useState<String?>(item.startTimeZone);
+    final endZone = useState<String?>(item.endTimeZone);
     final startDate = useState<DateTime?>(
       datePartOfDateTime(item.displayStart),
     );
@@ -108,8 +111,8 @@ class ItineraryItemEditForm extends HookConsumerWidget {
           datePartOfDateTime(item.displayEnd),
           timePartOfDateTime(item.displayEnd),
         ),
-        startZone.text,
-        endZone.text,
+        startZone.value,
+        endZone.value,
         item.memo ?? '',
         selectedLocation.value,
       ),
@@ -121,8 +124,8 @@ class ItineraryItemEditForm extends HookConsumerWidget {
           nameController.text,
           buildDateTime(startDate.value, startTime.value),
           buildDateTime(endDate.value, endTime.value),
-          startZone.text,
-          endZone.text,
+          startZone.value,
+          endZone.value,
           memoController.text,
           selectedLocation.value,
         );
@@ -363,8 +366,8 @@ class ItineraryItemEditForm extends HookConsumerWidget {
         id: item.id,
         tripId: item.tripId,
         nameInput: nameController.text,
-        startTimeZone: startZone.text.trim(),
-        endTimeZone: endZone.text.trim(),
+        startTimeZone: startZone.value ?? deviceZone,
+        endTimeZone: endZone.value ?? deviceZone,
         startDate: startDate.value,
         startTime: startTime.value,
         endDate: endDate.value,
@@ -651,13 +654,13 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                         : clearStartDateTime,
                     dateClearTooltip: '開始日時をクリア',
                   ),
-                  TextField(
-                    controller: startZone,
-                    enabled: !isSaving,
-                    decoration: const InputDecoration(
-                      labelText: '開始タイムゾーン',
-                      hintText: 'Asia/Tokyo',
-                    ),
+                  TimeZoneSelector(
+                    label: '開始タイムゾーン',
+                    zone: startZone.value ?? deviceZone,
+                    deviceZone: deviceZone,
+                    onChanged: isSaving
+                        ? null
+                        : (zone) => startZone.value = zone,
                   ),
                   const SizedBox(height: 12),
                   DateTimeInputRow(
@@ -675,13 +678,11 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                         : clearEndDateTime,
                     dateClearTooltip: '終了日時をクリア',
                   ),
-                  TextField(
-                    controller: endZone,
-                    enabled: !isSaving,
-                    decoration: const InputDecoration(
-                      labelText: '終了タイムゾーン',
-                      hintText: 'Asia/Tokyo',
-                    ),
+                  TimeZoneSelector(
+                    label: '終了タイムゾーン',
+                    zone: endZone.value ?? deviceZone,
+                    deviceZone: deviceZone,
+                    onChanged: isSaving ? null : (zone) => endZone.value = zone,
                   ),
                   const SizedBox(height: 12),
                   if (mapsAvailable) buildLocationSection(),

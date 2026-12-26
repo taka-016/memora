@@ -1,3 +1,4 @@
+import 'package:memora/presentation/shared/inputs/time_zone_selector.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 import 'package:memora/presentation/shared/inputs/date_time_input_row.dart';
@@ -110,7 +111,14 @@ class _CalendarEventInputPageState
   bool _recurrenceEdited = false;
   String? _selectedZone;
   String? _endZone;
-  String get _zone => _selectedZone ?? 'Asia/Tokyo';
+  String? get _deviceZone => ref.read(deviceTimeZoneProvider).value;
+  String? get _startZone => _selectedZone ?? _deviceZone;
+  String? get _effectiveEndZone =>
+      _endZone ??
+      widget.event?.timeZone ??
+      widget._duplicateSource?.timeZone ??
+      _deviceZone;
+  String get _zone => _startZone ?? 'Asia/Tokyo';
   late final Object _initialValues;
   List<int>? _initialNotifications;
 
@@ -250,14 +258,13 @@ class _CalendarEventInputPageState
     value.microsecond,
   );
 
-  void _changeZone(bool start, String text) {
-    final zone = text.trim().isEmpty ? null : text.trim();
+  void _changeZone(bool start, String zone) {
     if (start) {
       _selectedZone = zone;
     } else {
       _endZone = zone;
     }
-    if (zone != null && !_start.isUtc) {
+    if (!_start.isUtc) {
       _start = _wallTime(_start);
       _end = _wallTime(_end);
     }
@@ -334,8 +341,8 @@ class _CalendarEventInputPageState
               _end = CalendarEventInputPeriod.defaultEnd(
                 start: _start,
                 duration: Duration(minutes: minutes),
-                timeZone: _recurrence.frequency == null ? _selectedZone : _zone,
-                endTimeZone: _endZone,
+                timeZone: _recurrence.frequency == null ? _startZone : _zone,
+                endTimeZone: _effectiveEndZone,
                 expander: ref.read(calendarRecurrenceExpanderProvider),
               );
               _error = '';
@@ -534,12 +541,12 @@ class _CalendarEventInputPageState
         recurrenceEdited: _recurrenceEdited,
         occurrenceOnly: scope == CalendarChangeScope.only,
       );
-      final inputZone = rule != null ? _zone : _selectedZone;
+      final inputZone = rule != null ? _zone : _startZone;
       final (:start, :end) = CalendarEventInputPeriod(start: _start, end: _end)
           .toStorage(
             allDay: _allDay,
             timeZone: inputZone,
-            endTimeZone: _endZone,
+            endTimeZone: _effectiveEndZone,
             expander: expander,
           );
       if (_allDay ? !end.isAfter(start) : end.isBefore(start)) {
@@ -572,7 +579,7 @@ class _CalendarEventInputPageState
         notificationMinutesBefore: _notifications ?? [],
         recurrenceRule: rule,
         timeZone: _allDay ? null : inputZone,
-        endTimeZone: _allDay ? null : _endZone,
+        endTimeZone: _allDay ? null : _effectiveEndZone,
       );
       final label = ref
           .read(calendarEventInputNotifierProvider(_session))
@@ -715,6 +722,7 @@ class _CalendarEventInputPageState
 
   @override
   Widget build(BuildContext context) {
+    final deviceZone = ref.watch(deviceTimeZoneProvider).value;
     final inputState = ref.watch(calendarEventInputNotifierProvider(_session));
     final groups = ref.watch(calendarGroupSettingsNotifierProvider);
     final state = CalendarState(selectedDate: widget.date, isSaving: _saving);
@@ -1004,15 +1012,15 @@ class _CalendarEventInputPageState
                                   : () => _pick(start, true),
                             ),
                             if (!_allDay)
-                              TextFormField(
-                                key: ValueKey(start),
-                                initialValue: start ? _selectedZone : _endZone,
-                                enabled: !state.isSaving && !movingSeries,
-                                decoration: InputDecoration(
-                                  labelText: start ? '開始タイムゾーン' : '終了タイムゾーン',
-                                  hintText: 'Asia/Tokyo',
-                                ),
-                                onChanged: (text) => _changeZone(start, text),
+                              TimeZoneSelector(
+                                label: start ? '開始タイムゾーン' : '終了タイムゾーン',
+                                zone: start ? _startZone : _effectiveEndZone,
+                                deviceZone: deviceZone,
+                                onChanged: state.isSaving || movingSeries
+                                    ? null
+                                    : (zone) => setState(
+                                        () => _changeZone(start, zone),
+                                      ),
                               ),
                             const SizedBox(height: 12),
                           ],

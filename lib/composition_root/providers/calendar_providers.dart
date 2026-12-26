@@ -1,3 +1,4 @@
+import 'package:memora/infrastructure/services/device_time_zone.dart';
 import 'package:memora/application/usecases/calendar/calendar_event_mutation_usecase.dart';
 import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
@@ -79,6 +80,10 @@ final reorderCalendarLabelsUsecaseProvider =
         ref.watch(calendarLabelRepositoryProvider),
       ),
     );
+
+final deviceTimeZoneProvider = FutureProvider.autoDispose<String?>(
+  (ref) => readDeviceTimeZone(),
+);
 
 final calendarRecurrenceExpanderProvider = Provider<CalendarRecurrenceExpander>(
   (ref) => CalendarRecurrenceExpander(IanaCalendarTimeZone()),
