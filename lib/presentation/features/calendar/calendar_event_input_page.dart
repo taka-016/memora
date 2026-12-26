@@ -330,7 +330,18 @@ class _CalendarEventInputPageState
                 .read(calendarPreferencesNotifierProvider)
                 .value!
                 .minutes;
-            _end = _start.add(Duration(minutes: minutes));
+            try {
+              _end = CalendarEventInputPeriod.defaultEnd(
+                start: _start,
+                duration: Duration(minutes: minutes),
+                timeZone: _recurrence.frequency == null ? _selectedZone : _zone,
+                endTimeZone: _endZone,
+                expander: ref.read(calendarRecurrenceExpanderProvider),
+              );
+              _error = '';
+            } on ApplicationValidationException catch (error) {
+              _error = error.message;
+            }
           }
         }
       } else {
