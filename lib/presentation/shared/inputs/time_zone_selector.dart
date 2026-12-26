@@ -41,7 +41,9 @@ class TimeZoneSelector extends StatelessWidget {
   };
 
   Future<void> _select(BuildContext context) async {
-    final zones = {null, ?deviceZone, ?zone, ..._cities.keys};
+    const utcIds = {'UTC', 'Etc/UTC', 'Etc/UCT', 'UCT', 'GMT', 'Etc/GMT', 'Z'};
+    final deviceOption = utcIds.contains(deviceZone) ? null : deviceZone;
+    final zones = {null, ?deviceOption, ?zone, ..._cities.keys};
     final selected = await showDialog<({String? zone})>(
       context: context,
       builder: (context) => SimpleDialog(
