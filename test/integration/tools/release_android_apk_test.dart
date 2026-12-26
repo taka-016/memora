@@ -180,18 +180,22 @@ ${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/release/mapping.txt
       'unrelated.apk',
       'memora-0.8.0-offline.apk',
       'memora-manual.apk',
+      'memora-manual-online.apk',
     ];
     for (final name in [...oldApks, ...retainedApks]) {
       File('${apkDirectory.path}/$name').writeAsStringSync(name);
     }
-    final previous = File('${apkDirectory.path}/memora-1.2.3.apk');
-    final digest =
-        (Process.runSync('sha256sum', [previous.path]).stdout as String)
-            .split(' ')
-            .first;
-    File('${apkDirectory.path}/mappings/memora-1.2.3-$digest.mapping.txt')
-      ..createSync(recursive: true)
-      ..writeAsStringSync('過去の難読化対応表');
+    for (final name in [...oldApks, 'memora-0.8.0-offline.apk']) {
+      final previous = File('${apkDirectory.path}/$name');
+      final digest =
+          (Process.runSync('sha256sum', [previous.path]).stdout as String)
+              .split(' ')
+              .first;
+      final stem = name.substring(0, name.length - '.apk'.length);
+      File('${apkDirectory.path}/mappings/$stem-$digest.mapping.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('過去の難読化対応表');
+    }
     final source = File('${apkDirectory.path}/app-release.apk')
       ..writeAsStringSync('新しいAPK');
 
