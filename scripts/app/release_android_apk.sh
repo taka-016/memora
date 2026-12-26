@@ -64,7 +64,7 @@ flutter build apk \
 
 apk_dir="$ROOT_DIR/build/app/outputs/flutter-apk"
 source_apk="$apk_dir/app-release.apk"
-target_apk="$apk_dir/memora-${build_name}-online.apk"
+target_apk="$apk_dir/memora-${build_name}.apk"
 
 if [ ! -f "$source_apk" ]; then
   echo "ビルド成果物が見つかりません: $source_apk" >&2
@@ -85,17 +85,28 @@ fi
 apk_sha256="$(sha256sum "$source_apk" | awk '{print $1}')"
 mapping_dir="$apk_dir/mappings"
 symbols_dir="$apk_dir/symbols"
-target_mapping="$mapping_dir/memora-${build_name}-online-${apk_sha256}.mapping.txt"
-target_symbols="$symbols_dir/memora-${build_name}-online-${apk_sha256}.android-arm64.symbols"
+target_mapping="$mapping_dir/memora-${build_name}-${apk_sha256}.mapping.txt"
+target_symbols="$symbols_dir/memora-${build_name}-${apk_sha256}.android-arm64.symbols"
 mkdir -p "$mapping_dir" "$symbols_dir"
 cp -f "$source_mapping" "$target_mapping"
 cp -f "$source_symbols" "$target_symbols"
 cp -f "$source_apk" "$target_apk"
 
-for previous_apk in "$apk_dir"/memora-*-online.apk; do
-  if [ -f "$previous_apk" ] && [ "$previous_apk" != "$target_apk" ]; then
-    rm -- "$previous_apk"
+for previous_apk in "$apk_dir"/memora-*.apk; do
+  if [[ ! -f "$previous_apk" || "$previous_apk" == "$target_apk" ]]; then
+    continue
   fi
+  previous_name="${previous_apk##*/}"
+  if [[ "$previous_name" == *-offline.apk ]]; then
+    continue
+  fi
+  if [[ "$previous_name" != *-online.apk ]]; then
+    previous_sha256="$(sha256sum "$previous_apk" | awk '{print $1}')"
+    if [[ ! -f "$mapping_dir/${previous_name%.apk}-$previous_sha256.mapping.txt" ]]; then
+      continue
+    fi
+  fi
+  rm -- "$previous_apk"
 done
 
 echo "リリースAPKを作成しました: $target_apk"
