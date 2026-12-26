@@ -12,7 +12,7 @@ class TimeZoneSelector extends StatelessWidget {
   final String label;
   final String? zone;
   final String? deviceZone;
-  final ValueChanged<String>? onChanged;
+  final ValueChanged<String?>? onChanged;
 
   static const _cities = {
     'Asia/Tokyo': '東京',
@@ -38,29 +38,30 @@ class TimeZoneSelector extends StatelessWidget {
     'Pacific/Guam': 'グアム',
     'Australia/Sydney': 'シドニー',
     'Pacific/Auckland': 'オークランド',
-    'UTC': 'UTC',
   };
 
   Future<void> _select(BuildContext context) async {
-    final zones = {?deviceZone, ?zone, ..._cities.keys};
-    final selected = await showDialog<String>(
+    final zones = {null, ?deviceZone, ?zone, ..._cities.keys};
+    final selected = await showDialog<({String? zone})>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(label),
         children: [
           for (final id in zones)
             ListTile(
-              title: Text(_cities[id] ?? id),
-              subtitle: id == deviceZone ? const Text('端末のタイムゾーン') : null,
+              title: Text(_cities[id] ?? id ?? '未設定'),
+              subtitle: id != null && id == deviceZone
+                  ? const Text('端末のタイムゾーン')
+                  : null,
               selected: id == zone,
               trailing: id == zone ? const Icon(Icons.check) : null,
-              onTap: () => Navigator.pop(context, id),
+              onTap: () => Navigator.pop(context, (zone: id)),
             ),
         ],
       ),
     );
-    if (context.mounted && selected != null && selected != zone) {
-      onChanged?.call(selected);
+    if (context.mounted && selected != null && selected.zone != zone) {
+      onChanged?.call(selected.zone);
     }
   }
 
@@ -69,7 +70,7 @@ class TimeZoneSelector extends StatelessWidget {
     children: [
       const Icon(Icons.public, size: 18),
       const SizedBox(width: 8),
-      Flexible(child: Text(_cities[zone] ?? zone ?? '端末のタイムゾーン')),
+      Flexible(child: Text(_cities[zone] ?? zone ?? '未設定')),
       IconButton(
         tooltip: '$labelを編集',
         icon: const Icon(Icons.edit_outlined, size: 18),

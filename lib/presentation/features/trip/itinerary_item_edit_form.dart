@@ -366,8 +366,8 @@ class ItineraryItemEditForm extends HookConsumerWidget {
         id: item.id,
         tripId: item.tripId,
         nameInput: nameController.text,
-        startTimeZone: startZone.value ?? deviceZone,
-        endTimeZone: endZone.value ?? deviceZone,
+        startTimeZone: startZone.value,
+        endTimeZone: endZone.value,
         startDate: startDate.value,
         startTime: startTime.value,
         endDate: endDate.value,
@@ -656,7 +656,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                   ),
                   TimeZoneSelector(
                     label: '開始タイムゾーン',
-                    zone: startZone.value ?? deviceZone,
+                    zone: startZone.value,
                     deviceZone: deviceZone,
                     onChanged: isSaving
                         ? null
@@ -680,7 +680,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                   ),
                   TimeZoneSelector(
                     label: '終了タイムゾーン',
-                    zone: endZone.value ?? deviceZone,
+                    zone: endZone.value,
                     deviceZone: deviceZone,
                     onChanged: isSaving ? null : (zone) => endZone.value = zone,
                   ),

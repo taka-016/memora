@@ -111,13 +111,6 @@ class _CalendarEventInputPageState
   bool _recurrenceEdited = false;
   String? _selectedZone;
   String? _endZone;
-  String? get _deviceZone => ref.read(deviceTimeZoneProvider).value;
-  String? get _startZone => _selectedZone ?? _deviceZone;
-  String? get _effectiveEndZone =>
-      _endZone ??
-      widget.event?.timeZone ??
-      widget._duplicateSource?.timeZone ??
-      _deviceZone;
   late final Object _initialValues;
   List<int>? _initialNotifications;
 
@@ -257,7 +250,7 @@ class _CalendarEventInputPageState
     value.microsecond,
   );
 
-  void _changeZone(bool start, String zone) {
+  void _changeZone(bool start, String? zone) {
     if (start) {
       _selectedZone = zone;
     } else {
@@ -340,8 +333,8 @@ class _CalendarEventInputPageState
               _end = CalendarEventInputPeriod.defaultEnd(
                 start: _start,
                 duration: Duration(minutes: minutes),
-                timeZone: _startZone,
-                endTimeZone: _effectiveEndZone,
+                timeZone: _selectedZone,
+                endTimeZone: _endZone,
                 expander: ref.read(calendarRecurrenceExpanderProvider),
               );
               _error = '';
@@ -530,8 +523,11 @@ class _CalendarEventInputPageState
       }
       final expander = ref.read(calendarRecurrenceExpanderProvider);
       final series = recurring ? widget.series : null;
-      final inputZone = _startZone;
-      if (!_allDay && _recurrence.frequency != null && inputZone == null) {
+      final inputZone = _selectedZone;
+      if (!_allDay &&
+          scope != CalendarChangeScope.only &&
+          _recurrence.frequency != null &&
+          inputZone == null) {
         throw const ApplicationValidationException('開始タイムゾーンを選択してください');
       }
       final rule = _recurrence.toEventInputRule(
@@ -548,7 +544,7 @@ class _CalendarEventInputPageState
           .toStorage(
             allDay: _allDay,
             timeZone: inputZone,
-            endTimeZone: _effectiveEndZone,
+            endTimeZone: _endZone,
             expander: expander,
           );
       if (_allDay ? !end.isAfter(start) : end.isBefore(start)) {
@@ -581,7 +577,7 @@ class _CalendarEventInputPageState
         notificationMinutesBefore: _notifications ?? [],
         recurrenceRule: rule,
         timeZone: _allDay ? null : inputZone,
-        endTimeZone: _allDay ? null : _effectiveEndZone,
+        endTimeZone: _allDay ? null : _endZone,
       );
       final label = ref
           .read(calendarEventInputNotifierProvider(_session))
@@ -1020,9 +1016,7 @@ class _CalendarEventInputPageState
                                 if (!_allDay)
                                   TimeZoneSelector(
                                     label: start ? '開始タイムゾーン' : '終了タイムゾーン',
-                                    zone: start
-                                        ? _startZone
-                                        : _effectiveEndZone,
+                                    zone: start ? _selectedZone : _endZone,
                                     deviceZone: deviceZone,
                                     onChanged: state.isSaving || movingSeries
                                         ? null
