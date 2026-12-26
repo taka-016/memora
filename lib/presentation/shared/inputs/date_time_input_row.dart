@@ -28,6 +28,7 @@ class DateTimeInputRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const textPadding = EdgeInsets.symmetric(vertical: 16);
     final inputStyle = TextButton.styleFrom(
       alignment: Alignment.centerLeft,
       foregroundColor: Theme.of(context).colorScheme.onSurface,
@@ -50,10 +51,7 @@ class DateTimeInputRow extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Text(dateText),
-                    ),
+                    child: Padding(padding: textPadding, child: Text(dateText)),
                   ),
                   if (onDateClear != null)
                     IconButton(
@@ -77,10 +75,7 @@ class DateTimeInputRow extends StatelessWidget {
                 key: timeKey,
                 style: inputStyle,
                 onPressed: onTimePressed,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(timeText),
-                ),
+                child: Padding(padding: textPadding, child: Text(timeText)),
               ),
             ),
         ],
