@@ -48,22 +48,11 @@ printf '$command %s\\n' "\$*" >> "\$MEMORA_TEST_COMMAND_LOG"
     testProject.deleteSync(recursive: true);
   });
 
-  test('モード指定をテストへ渡してログへ出力する', () {
+  test('廃止したオフライン版の指定は検証開始前に拒否する', () {
     final result = runCheckScript(['offline']);
 
-    expect(result.exitCode, 0, reason: result.stderr as String);
-    expect(result.stdout, contains('MEMORA_APP_MODE=offline'));
-    expect(
-      commandLog.readAsStringSync(),
-      contains('dart pub get --enforce-lockfile'),
-    );
-    expect(
-      commandLog.readAsStringSync(),
-      contains(
-        'dart pub global run very_good_cli:very_good test '
-        '--dart-define=MEMORA_APP_MODE=offline',
-      ),
-    );
+    expect(result.exitCode, isNot(0));
+    expect(commandLog.existsSync(), isFalse);
   });
 
   test('未指定時はオンラインモードで検証する', () {
