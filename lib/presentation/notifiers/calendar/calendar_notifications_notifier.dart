@@ -6,7 +6,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:memora/application/services/calendar/calendar_notification_gateway.dart';
 import 'package:memora/composition_root/providers/calendar_notification_providers.dart';
 import 'package:memora/presentation/notifiers/member/current_member_notifier.dart';
-import 'package:memora/presentation/notifiers/backup/offline_backup_notifier.dart';
 part 'calendar_notifications_notifier.g.dart';
 
 class CalendarNotificationsState {
@@ -42,11 +41,6 @@ class CalendarNotificationsNotifier extends _$CalendarNotificationsNotifier {
       unawaited(_subscription?.cancel());
       _subscription = null;
       unawaited(refresh());
-    });
-    ref.listen(offlineBackupNotifierProvider, (previous, next) {
-      if (previous?.isRestoring == true && !next.isWorking) {
-        unawaited(refresh());
-      }
     });
     final timer = Timer.periodic(const Duration(hours: 1), (_) {
       unawaited(refresh());

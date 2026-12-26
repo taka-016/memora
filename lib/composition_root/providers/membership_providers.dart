@@ -18,7 +18,7 @@ final membershipChangesProvider = StreamProvider<Set<String>>(
   (ref) => const Stream.empty(),
 );
 
-final onlineMembershipOverrides = <Override>[
+final firebaseMembershipOverrides = <Override>[
   currentGroupIdsProvider.overrideWithValue(tokenGroupIds),
   membershipSyncProvider.overrideWith((ref) => firebaseMembershipSync()),
   membershipChangesProvider.overrideWith((ref) => membershipChanges()),

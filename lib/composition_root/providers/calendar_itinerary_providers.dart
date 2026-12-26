@@ -1,12 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/queries/calendar/calendar_itinerary_query_service.dart';
 import 'package:memora/application/queries/calendar/calendar_itinerary_watch_query_service.dart';
 import 'package:memora/application/usecases/calendar/watch_calendar_itinerary_events_usecase.dart';
 import 'package:memora/application/usecases/calendar/get_calendar_itinerary_events_usecase.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/dtos/calendar/calendar_itinerary_item_dto.dart';
@@ -21,9 +19,8 @@ typedef ApplyCalendarTripChange = Future<void> Function(
 final captureCalendarTripChangeProvider =
     Provider<ApplyCalendarTripChange Function()>((ref) {
       return () {
-        final online = ref.read(appModeProvider) == AppMode.online;
-        final currentOwner = ref.read(onlineCalendarCacheOwnerProvider);
-        final owner = online ? currentOwner() : null;
+        final currentOwner = ref.read(sharedCalendarCacheOwnerProvider);
+        final owner = currentOwner();
         return (tripId, trip, {groupId}) async {
           if (owner == null || !ref.mounted || owner != currentOwner()) return;
           await ref
@@ -76,12 +73,11 @@ final getCalendarItineraryEventsUsecaseProvider =
 
 final watchCalendarItineraryEventsUsecaseProvider =
     Provider<WatchCalendarItineraryEventsUsecase?>((ref) {
-      if (ref.watch(appModeProvider) == AppMode.offline) return null;
       return WatchCalendarItineraryEventsUsecase(
         QueryServiceFactory.create<CalendarItineraryWatchQueryService>(
           ref: ref,
         ),
         cache: ref.watch(sharedCalendarItineraryCacheProvider),
-        currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
+        currentOwnerId: ref.watch(sharedCalendarCacheOwnerProvider),
       );
     });

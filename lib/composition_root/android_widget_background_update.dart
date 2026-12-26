@@ -1,9 +1,5 @@
 import 'package:memora/composition_root/calendar_notification_background.dart';
-import 'package:memora/infrastructure/services/offline_app_services.dart';
 import 'package:memora/composition_root/android_widget_composition_root.dart';
-import 'package:memora/application/models/app_mode.dart';
-import 'package:memora/application/services/app_mode_resolver.dart';
-import 'package:memora/infrastructure/config/app_mode_build_configuration.dart';
 import 'package:memora/application/usecases/android_widget/android_widget_background_update.dart';
 
 import 'dart:async';
@@ -12,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:memora/application/services/android_widget_toast_notifier.dart';
 import 'package:memora/core/app_logger.dart';
+import 'package:memora/infrastructure/factories/app_services_factory.dart';
 import 'package:memora/infrastructure/services/home_widget_android_widget_cache_storage.dart';
 import 'package:memora/infrastructure/services/method_channel_android_widget_toast_notifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,12 +23,6 @@ const _cacheRefreshTimeout = Duration(seconds: 20);
 const _widgetUpdateTimeout = Duration(seconds: 4);
 const _notificationTimeout = Duration(seconds: 2);
 const _statusStorageTimeout = Duration(seconds: 2);
-Constraints androidWidgetNetworkConstraints(AppMode mode) => Constraints(
-  networkType: mode == AppMode.online
-      ? NetworkType.connected
-      : NetworkType.notRequired,
-);
-
 Future<void> initializeAndroidWidgetBackgroundUpdate() async {
   if (!Platform.isAndroid) {
     return;
@@ -43,9 +34,6 @@ Future<void> registerAndroidWidgetPeriodicUpdateTask(Duration frequency) async {
   if (!Platform.isAndroid) {
     return;
   }
-  final mode = const AppModeResolver().resolve(
-    forcedMode: AppModeBuildConfiguration.fromEnvironment().forcedMode,
-  );
   final workmanager = Workmanager();
   const statusStorage = _AndroidWidgetBackgroundUpdateStatusStorage();
   final registrar = AndroidWidgetPeriodicUpdateRegistrar(
@@ -62,7 +50,7 @@ Future<void> registerAndroidWidgetPeriodicUpdateTask(Duration frequency) async {
         androidWidgetPeriodicUpdateTaskName,
         existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
         frequency: frequency,
-        constraints: androidWidgetNetworkConstraints(mode),
+        constraints: Constraints(networkType: NetworkType.connected),
       );
     },
     now: DateTime.now,
@@ -82,7 +70,7 @@ void androidWidgetBackgroundUpdateDispatcher() {
       return true;
     }
     WidgetsFlutterBinding.ensureInitialized();
-    logger = OfflineAppServices().log;
+    logger = AppServicesFactory.create().log;
     return await _refreshAndroidWidgetFromBackground();
   });
 }

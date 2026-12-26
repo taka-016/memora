@@ -14,21 +14,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/usecases/android_widget/get_calendar_widget_selection_usecase.dart';
 import 'package:memora/application/usecases/android_widget/get_android_widget_calendar_cache_usecase.dart';
 import 'package:memora/application/usecases/android_widget/refresh_android_widget_caches_usecase.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/composition_root/factories/auth_service_factory.dart';
 import 'package:memora/composition_root/providers/android_widget_providers.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/calendar_providers.dart';
 import 'package:memora/composition_root/providers/calendar_group_settings_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/infrastructure/services/home_widget_calendar_cache_storage.dart';
 
 final getCalendarWidgetSelectionUsecaseProvider =
     Provider<GetCalendarWidgetSelectionUsecase>(
       (ref) => GetCalendarWidgetSelectionUsecase(
-        mode: ref.watch(appModeProvider),
         currentMember: ref.watch(getCurrentMemberUsecaseProvider),
         groups: ref.watch(groupQueryServiceProvider),
         storage: ref.watch(calendarGroupSettingsStorageProvider),
@@ -44,57 +41,41 @@ final calendarWidgetCacheStorageProvider =
     );
 final getAndroidWidgetCalendarCacheUsecaseProvider =
     Provider<GetAndroidWidgetCalendarCacheUsecase>((ref) {
-      final mode = ref.watch(appModeProvider);
-      SharedCalendarWidgetData? shared;
-      SharedCalendarWidgetData? sharedItineraries;
-      if (mode == AppMode.online) {
-        final firestore = ref.watch(firebaseFirestoreProvider);
-        const server = GetOptions(source: Source.server);
-        shared = SharedCalendarWidgetData(
-          cache: ref.watch(sharedCalendarCacheProvider),
-          currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
-          fetchEvents: FirestoreCalendarEventQueryService(
-            firestore: firestore,
-            options: server,
-          ).getCalendarEventsForWidget,
-          fetchLabels: FirestoreCalendarLabelQueryService(
-            firestore: firestore,
-            options: server,
-          ).getCalendarLabelsByGroupId,
-        );
-        final itineraryUsecase = GetCalendarItineraryEventsUsecase(
-          FirestoreCalendarItineraryQueryService(firestore, options: server),
-        );
-        sharedItineraries = SharedCalendarWidgetData(
-          cache: ref.watch(sharedCalendarItineraryCacheProvider),
-          currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
-          fetchEvents: (groupId, {required period}) =>
-              itineraryUsecase.execute(groupId, period: period),
-          fetchLabels: (_) async => [],
-          preserveOnFailure: true,
-        );
-      }
+      final firestore = ref.watch(firebaseFirestoreProvider);
+      const server = GetOptions(source: Source.server);
+      final shared = SharedCalendarWidgetData(
+        cache: ref.watch(sharedCalendarCacheProvider),
+        currentOwnerId: ref.watch(sharedCalendarCacheOwnerProvider),
+        fetchEvents: FirestoreCalendarEventQueryService(
+          firestore: firestore,
+          options: server,
+        ).getCalendarEventsForWidget,
+        fetchLabels: FirestoreCalendarLabelQueryService(
+          firestore: firestore,
+          options: server,
+        ).getCalendarLabelsByGroupId,
+      );
+      final itineraryUsecase = GetCalendarItineraryEventsUsecase(
+        FirestoreCalendarItineraryQueryService(firestore, options: server),
+      );
+      final sharedItineraries = SharedCalendarWidgetData(
+        cache: ref.watch(sharedCalendarItineraryCacheProvider),
+        currentOwnerId: ref.watch(sharedCalendarCacheOwnerProvider),
+        fetchEvents: (groupId, {required period}) =>
+            itineraryUsecase.execute(groupId, period: period),
+        fetchLabels: (_) async => [],
+        preserveOnFailure: true,
+      );
       return GetAndroidWidgetCalendarCacheUsecase(
-        events: ref.watch(calendarEventQueryServiceProvider),
-        labels: ref.watch(calendarLabelQueryServiceProvider),
         expander: ref.watch(calendarRecurrenceExpanderProvider),
-        mode: mode,
-        currentUser: mode == AppMode.online
-            ? ref.watch(authServiceProvider)
-            : null,
-        loadSharedGroup: shared?.load,
-        loadSharedItineraries: sharedItineraries?.load,
-        loadItineraries: mode == AppMode.offline
-            ? (groupId, period) => ref
-                  .read(getCalendarItineraryEventsUsecaseProvider)
-                  .execute(groupId, period: period)
-            : null,
+        currentUser: ref.watch(authServiceProvider),
+        loadSharedGroup: shared.load,
+        loadSharedItineraries: sharedItineraries.load,
       );
     });
 
 typedef _RefreshCalendarWidget = Future<void> Function(
   DateTime?, {
-  bool afterRestore,
   bool force,
   bool afterMutation,
   bool moveToToday,
@@ -102,14 +83,12 @@ typedef _RefreshCalendarWidget = Future<void> Function(
 
 final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
   var generation = 0;
-  var discardPreviousMonths = false;
   var forceRequested = false;
   var redrawPublishedMonths = false;
   var refreshLabels = false;
   Future<void> pending = Future.value();
   return (
     date, {
-    afterRestore = false,
     force = false,
     afterMutation = false,
     moveToToday = false,
@@ -120,7 +99,6 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
     )()).contains(AndroidWidgetKind.calendar)) {
       return;
     }
-    if (afterRestore) discardPreviousMonths = true;
     if (afterMutation) {
       redrawPublishedMonths = true;
       if (force) refreshLabels = true;
@@ -163,7 +141,7 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
           await storage.loadSelectedDate() ??
           await storage.loadMonth() ??
           clock.now();
-      final publishedMonths = redrawPublishedMonths && !discardPreviousMonths
+      final publishedMonths = redrawPublishedMonths
           ? await storage.loadPublishedMonths(selection.cacheScope)
           : const <DateTime>[];
       await storage.refresh(selection.cacheScope, month, () async {
@@ -192,12 +170,9 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
                 cache['lastUpdatedAt'] ?? (synchronized ? now : ''),
             if (synchronized) 'synchronizedAt': now,
           },
-          retainMonthsWithin: discardPreviousMonths
-              ? 0
-              : (date == null && !redrawPublishedMonths ? 2 : null),
+          retainMonthsWithin: date == null && !redrawPublishedMonths ? 2 : null,
         );
         if (request == generation) {
-          discardPreviousMonths = false;
           forceRequested = false;
           redrawPublishedMonths = false;
           refreshLabels = false;

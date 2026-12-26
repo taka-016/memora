@@ -30,7 +30,7 @@ import '../../notifiers/calendar/calendar_notifier_test.mocks.dart';
 import 'calendar_test_support.dart';
 
 void main() {
-  testWidgets('オンラインは手動更新を隠し編集入力と期待値を保持して監視エラーを再試行する', (tester) async {
+  testWidgets('予定監視では手動更新を隠し編集入力と期待値を保持して監視エラーを再試行する', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final events = EventSource();
     final labels = LabelSource();

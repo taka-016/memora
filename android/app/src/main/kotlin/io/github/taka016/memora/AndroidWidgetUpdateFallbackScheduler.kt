@@ -44,11 +44,6 @@ object AndroidWidgetUpdateFallbackScheduler {
     }
 
     fun recoverIfOverdue(context: Context) {
-        val networkType = when (BuildConfig.RESOLVED_APP_MODE) {
-            "offline" -> NetworkType.NOT_REQUIRED
-            "online" -> NetworkType.CONNECTED
-            else -> return
-        }
         val preferences = homeWidgetPreferences(context)
         val calendarScope = preferences.getString("memora_widget_calendar_scope", null).orEmpty()
         if (calendarScope.isEmpty()) {
@@ -84,7 +79,7 @@ object AndroidWidgetUpdateFallbackScheduler {
             .apply()
 
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(networkType)
+            .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
         val inputData = Data.Builder()
             .putString(BackgroundWorker.DART_TASK_KEY, PERIODIC_UPDATE_TASK_NAME)

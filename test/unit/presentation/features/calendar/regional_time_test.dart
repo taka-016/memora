@@ -1,6 +1,5 @@
 import 'package:memora/application/mappers/calendar/calendar_event_mapper.dart';
 import 'package:memora/infrastructure/mappers/calendar/firestore_calendar_event_mapper.dart';
-import 'package:memora/infrastructure/mappers/calendar/sqlite_calendar_event_mapper.dart';
 import 'package:memora/application/services/calendar/calendar_event_input_period.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,7 +143,6 @@ void main() {
         value.id,
         FirestoreCalendarEventMapper.toFirestore(value),
       ),
-      SqliteCalendarEventMapper.fromRow(SqliteCalendarEventMapper.toRow(value)),
     ]) {
       expect(calendarPeriodText(saved), '2026/7/1 17:00 〜 2026/7/1 10:00');
     }

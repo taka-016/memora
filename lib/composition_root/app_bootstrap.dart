@@ -5,9 +5,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/composition_root/app_composition_root.dart';
-import 'package:memora/composition_root/providers/offline_backup_providers.dart';
 import 'package:memora/composition_root/android_widget_interactivity_callback.dart';
 
 Future<void> initializeAppDisplay() async {
@@ -18,7 +16,7 @@ Future<void> initializeAppDisplay() async {
 }
 
 Future<void> launchApp(Widget app) async {
-  final root = AppCompositionRoot.fromBuildConfiguration();
+  final root = AppCompositionRoot();
   await runZonedGuarded<Future<void>>(
     () async {
       await initializeAppDisplay();
@@ -31,24 +29,6 @@ Future<void> launchApp(Widget app) async {
           );
         };
         registerAndroidWidgetInteractivityCallback();
-        if (root.mode == AppMode.offline) {
-          try {
-            await container
-                .read(
-                  retryPendingOfflineBackupRestoreBeforeDisplayUsecaseProvider,
-                )
-                .execute();
-          } catch (error, stackTrace) {
-            root.services.log.w(
-              '復元後の派生データ同期を次回起動時に再試行します',
-              error: error,
-              stackTrace: stackTrace,
-            );
-          }
-        }
-        root.services.log.i(
-          'MEMORA_APP_MODE=${root.requestedValue ?? root.mode.name}, AppMode=${root.mode.name}',
-        );
         runApp(
           UncontrolledProviderScope(
             container: container,

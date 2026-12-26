@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const _checkScriptPath = 'scripts/app/check.sh';
-const _appModeArgumentsScriptPath = 'scripts/app/app_mode_arguments.sh';
 
 void main() {
   late Directory testProject;
@@ -31,8 +30,6 @@ void main() {
     Directory('${testProject.path}/services/mcp').createSync(recursive: true);
     File('justfile').copySync('${testProject.path}/justfile');
     File(_checkScriptPath).copySync('${testProject.path}/$_checkScriptPath');
-    File(_appModeArgumentsScriptPath)
-        .copySync('${testProject.path}/scripts/app/app_mode_arguments.sh');
     commandLog = File('${testProject.path}/commands.log');
 
     for (final command in ['dart', 'flutter']) {
@@ -48,57 +45,15 @@ printf '$command %s\\n' "\$*" >> "\$MEMORA_TEST_COMMAND_LOG"
     testProject.deleteSync(recursive: true);
   });
 
-  test('モード指定をテストへ渡してログへ出力する', () {
-    final result = runCheckScript(['offline']);
+  test('検証対象とオプションをテストコマンドへ渡す', () {
+    final result = runCheckScript(['test/unit/', '--reporter', 'expanded']);
 
     expect(result.exitCode, 0, reason: result.stderr as String);
-    expect(result.stdout, contains('MEMORA_APP_MODE=offline'));
-    expect(
-      commandLog.readAsStringSync(),
-      contains('dart pub get --enforce-lockfile'),
-    );
     expect(
       commandLog.readAsStringSync(),
       contains(
-        'dart pub global run very_good_cli:very_good test '
-        '--dart-define=MEMORA_APP_MODE=offline',
+        'dart pub global run very_good_cli:very_good test test/unit/ --reporter expanded',
       ),
     );
-  });
-
-  test('未指定時はオンラインモードで検証する', () {
-    final result = runCheckScript([]);
-
-    expect(result.exitCode, 0, reason: result.stderr as String);
-    expect(result.stdout, contains('MEMORA_APP_MODE=online'));
-    expect(
-      commandLog.readAsStringSync(),
-      contains(
-        'dart pub global run very_good_cli:very_good test '
-        '--dart-define=MEMORA_APP_MODE=online',
-      ),
-    );
-  });
-
-  for (final mode in ['auto', 'invalid']) {
-    test('$modeは検証開始前に設定誤りとして終了する', () {
-      final result = runCheckScript([mode]);
-
-      expect(result.exitCode, isNot(0));
-      expect(result.stderr, contains('online、offline'));
-      expect(commandLog.existsSync(), isFalse);
-    });
-  }
-
-  test('追加引数によるモードの上書きは検証開始前に拒否する', () {
-    final result = runCheckScript([
-      'offline',
-      '--dart-define',
-      'MEMORA_APP_MODE=online',
-    ]);
-
-    expect(result.exitCode, isNot(0));
-    expect(result.stderr, contains('MEMORA_APP_MODE'));
-    expect(commandLog.existsSync(), isFalse);
   });
 }

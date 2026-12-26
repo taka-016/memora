@@ -12,7 +12,6 @@ import 'package:memora/application/services/calendar/calendar_notification_sourc
 import 'package:memora/application/usecases/calendar/get_calendar_events_usecase.dart';
 import 'package:memora/application/usecases/group/get_groups_with_members_usecase.dart';
 import 'package:memora/application/usecases/member/get_current_member_usecase.dart';
-import 'package:memora/infrastructure/database/offline_database.dart';
 
 class DeviceCalendarNotificationSource implements CalendarNotificationSource {
   DeviceCalendarNotificationSource({
@@ -20,7 +19,6 @@ class DeviceCalendarNotificationSource implements CalendarNotificationSource {
     required this.groups,
     required this.events,
     required this.clock,
-    this.database,
     this.firestore,
     this.watchEvents,
     this.watchIds = watchTokenGroupIds,
@@ -32,7 +30,6 @@ class DeviceCalendarNotificationSource implements CalendarNotificationSource {
   final GetCurrentMemberUseCase currentMember;
   final GetGroupsWithMembersUsecase groups;
   final GetCalendarEventsUsecase events;
-  final OfflineDatabase? database;
   final FirebaseFirestore? firestore;
 
   Future<List<String>> _groupIds() async {
@@ -55,7 +52,6 @@ class DeviceCalendarNotificationSource implements CalendarNotificationSource {
 
   @override
   Stream<void> changes() {
-    if (database != null) return database!.tableUpdates().map((_) {});
     final subscriptions = <StreamSubscription<dynamic>>[];
     final groupSubscriptions = <String, List<StreamSubscription<dynamic>>>{};
     final received = <String, List<CalendarEventDto>>{};

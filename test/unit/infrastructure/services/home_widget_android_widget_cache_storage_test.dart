@@ -185,7 +185,7 @@ void main() {
     final data = <String, Object?>{
       'lastUpdatedAt': '2026-11-11T12:00:00.000',
       'groupId': 'group',
-      'sourceMode': 'offline',
+      'sourceMode': 'online',
       'months': {
         '2026-11-01': {'month': '2026-11-01', 'days': <Object?>[]},
       },
@@ -222,7 +222,7 @@ void main() {
         months[key] = {'month': key, 'days': <Object?>[]};
       }
       await storage.save({
-        'sourceMode': 'offline',
+        'sourceMode': 'online',
         'groupId': 'group',
         'month': months.keys.first,
         'months': months,
@@ -261,7 +261,7 @@ void main() {
     const storage = HomeWidgetCalendarCacheStorage();
     values[HomeWidgetCalendarCacheStorage.selectedDateKey] = '2026-11-03';
     Map<String, Object?> month(String key) => {
-      'sourceMode': 'offline',
+      'sourceMode': 'online',
       'groupId': 'group',
       'month': key,
       'months': {
@@ -284,8 +284,8 @@ void main() {
     const storage = HomeWidgetCalendarCacheStorage();
     final file = File('${directory.path}/previous_calendar.json');
     final data = {
-      'cacheScope': 'offline:a',
-      'sourceMode': 'offline',
+      'cacheScope': 'online:a',
+      'sourceMode': 'online',
       'month': '2026-11-01',
       'months': {
         '2026-11-01': {'days': <Object?>[]},
@@ -294,9 +294,9 @@ void main() {
     for (final previous in [
       '{',
       '[]',
-      '{"cacheScope":"offline:a","sourceMode":"offline","months":[]}',
-      '{"cacheScope":"offline:a","sourceMode":"offline","months":{"不正な日付":[]}}',
-      '{"cacheScope":"offline:a","sourceMode":"offline","months":{"2027-01-01":[]}}',
+      '{"cacheScope":"online:a","sourceMode":"online","months":[]}',
+      '{"cacheScope":"online:a","sourceMode":"online","months":{"不正な日付":[]}}',
+      '{"cacheScope":"online:a","sourceMode":"online","months":{"2027-01-01":[]}}',
     ]) {
       await file.writeAsString(previous);
       values[HomeWidgetCalendarCacheStorage.cacheKey] = file.path;

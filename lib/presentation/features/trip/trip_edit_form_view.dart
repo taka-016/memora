@@ -1,6 +1,4 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
-import 'package:memora/application/models/app_capabilities.dart';
 import 'package:memora/presentation/shared/map_views/map_view_builder.dart';
 
 import 'dart:async';
@@ -51,10 +49,6 @@ class TripEditFormView extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mapsAvailable = ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.maps)
-        .isAvailable;
     final nameController = useTextEditingController(text: value.name ?? '');
     final memoController = useTextEditingController(text: value.memo ?? '');
     final valueRef = useRef(value);
@@ -548,7 +542,7 @@ class TripEditFormView extends HookConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          if (mapsAvailable) buildTripLocationsMap(),
+          buildTripLocationsMap(),
           const SizedBox(height: 16),
         ],
       ),

@@ -11,7 +11,7 @@ import 'package:memora/infrastructure/logging/crashlytics_app_log.dart';
 import 'package:memora/infrastructure/logging/device_app_log.dart';
 import 'package:memora/infrastructure/time/ntp_synchronized_app_clock.dart';
 
-class OnlineAppServices implements AppServices {
+class FirebaseAppServices implements AppServices {
   @override
   final AppClock clock = NtpSynchronizedAppClock();
 

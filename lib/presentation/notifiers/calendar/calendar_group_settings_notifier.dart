@@ -3,7 +3,6 @@ import 'package:memora/composition_root/providers/startup_common_data_providers.
 
 import 'dart:convert';
 
-import 'package:memora/presentation/notifiers/backup/offline_backup_notifier.dart';
 import 'package:flutter/foundation.dart';
 import 'package:memora/core/app_logger.dart';
 
@@ -71,7 +70,6 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
   int _generation = 0;
   int _loadRequest = 0;
   String? _owner;
-  bool _skipInitialSelection = false;
   @override
   CalendarGroupSettingsState build() {
     CalendarGroupSettingsState? lastUsable;
@@ -91,9 +89,6 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
         return;
       }
       unawaited(_refreshWidget(groupsChanged: groupsChanged));
-    });
-    ref.listen(offlineBackupNotifierProvider, (_, next) {
-      if (next.isRestoring) _skipInitialSelection = true;
     });
     final generation = ++_generation;
     _owner = ref.watch(calendarSettingsOwnerProvider);
@@ -207,8 +202,7 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
     }
   }
 
-  Future<void> reload({bool afterRestore = false}) async {
-    if (afterRestore) _skipInitialSelection = true;
+  Future<void> reload() async {
     final owner = _owner;
     if (owner == null || state.isSaving) return;
     final generation = _generation;
@@ -218,15 +212,11 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
       final settings = await ref
           .read(calendarGroupSettingsStorageProvider)
           .load(owner);
-      final allowed =
-          !owner.startsWith('offline:') ||
-          await ref.read(calendarGroupInitializationAllowedProvider)(owner);
       if (!ref.mounted ||
           generation != _generation ||
           request != _loadRequest) {
         return;
       }
-      if (!allowed) _skipInitialSelection = true;
       await _applyLoaded(
         state.copyWith(settings: settings, isLoading: false, loadFailed: false),
       );
@@ -245,8 +235,7 @@ class CalendarGroupSettingsNotifier extends _$CalendarGroupSettingsNotifier {
   }
 
   Future<void> _applyLoaded(CalendarGroupSettingsState next) async {
-    if (_skipInitialSelection ||
-        !next.canUseSettings ||
+    if (!next.canUseSettings ||
         next.settings.hasSavedSettings ||
         next.groups.length != 1) {
       state = next;

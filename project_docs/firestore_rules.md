@@ -1,6 +1,6 @@
 # Firestoreルール
 
-オンライン版のクライアントに許可する操作と保存条件をまとめる。適用される条件は [firestore.rules](../firestore.rules) で確認できる。メンバーとグループの権限の設計は [ADR-015](adr/adr-015-group-and-member-permissions.md) を参照する。
+アプリのクライアントに許可する操作と保存条件をまとめる。適用される条件は [firestore.rules](../firestore.rules) で確認できる。メンバーとグループの権限の設計は [ADR-015](adr/adr-015-group-and-member-permissions.md) を参照する。
 
 ## 認証と所属の確認
 
@@ -39,4 +39,4 @@
 
 ## 更新時の確認
 
-Firestoreルールを変更したときは、この資料の該当箇所と [ルールのテスト](../tools/ci/) を確認する。オンライン版の環境設定は [README](../README.md#オンライン版の設定) を参照する。
+Firestoreルールを変更したときは、この資料の該当箇所と [ルールのテスト](../tools/ci/) を確認する。Firebaseの環境設定は [README](../README.md#firebaseの設定) を参照する。

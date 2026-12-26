@@ -79,11 +79,4 @@ void main() {
     );
     expect(ran, isFalse);
   });
-
-  test('オフライン版は外部設定とビルド番号を取得せず利用できる', () async {
-    expect(
-      await const CheckAppAvailabilityUsecase.unrestricted().execute(),
-      AppAvailability.available,
-    );
-  });
 }

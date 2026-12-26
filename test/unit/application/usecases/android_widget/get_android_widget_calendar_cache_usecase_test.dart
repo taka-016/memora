@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/models/calendar_widget_group_data.dart';
 import 'package:memora/application/services/current_user_service.dart';
@@ -16,9 +15,6 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 
 import 'get_android_widget_calendar_cache_usecase_test.mocks.dart';
-import '../../../../helpers/test_exception.dart';
-
-import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 @GenerateNiceMocks([
   MockSpec<CalendarEventQueryService>(),
@@ -26,44 +22,10 @@ import 'package:memora/application/exceptions/calendar_trip_load_exception.dart'
   MockSpec<CurrentUserService>(),
 ])
 void main() {
-  test('オフラインの旅行取得失敗でも旅程を表示し取得エラーを残す', () async {
-    final event = CalendarEventDto(
-      id: 'item',
-      groupId: 'g',
-      title: '朝食',
-      startDateTime: DateTime(2026, 12, 2, 8),
-      endDateTime: DateTime(2026, 12, 2, 9),
-      isAllDay: false,
-      source: CalendarEventSource.itinerary,
-      tripId: 'trip',
-      itineraryItemId: 'item',
-    );
-    final events = MockCalendarEventQueryService();
-    when(events.getCalendarEventsByGroupId(any, period: anyNamed('period')))
-        .thenAnswer((_) async => []);
-    final usecase = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: MockCalendarLabelQueryService(),
-      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.offline,
-      loadItineraries: (_, _) async => throw CalendarTripLoadException([event]),
-    );
-    final cache = (await usecase.execute([
-      const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: []),
-    ], DateTime(2026, 12)))!;
-    final day = (cache['days'] as List).singleWhere(
-      (d) => d['date'] == '2026-12-02',
-    );
-    expect((day['events'] as List).single['source'], 'itinerary');
-    expect(cache['itineraryLoadError'], isNotEmpty);
-  });
-
   test('通常予定の更新に成功しても旅程取得に失敗した場合は同期完了にしない', () async {
     final usecase = GetAndroidWidgetCalendarCacheUsecase(
-      events: MockCalendarEventQueryService(),
-      labels: MockCalendarLabelQueryService(),
+      currentUser: MockCurrentUserService(),
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.online,
       loadSharedGroup:
           (_, _, periods, {required force, required forceLabels}) async =>
               CalendarWidgetGroupData(
@@ -89,10 +51,8 @@ void main() {
 
   test('旅程の共有月キャッシュと更新検知用ファイルをウィジェットへ引き継ぐ', () async {
     final usecase = GetAndroidWidgetCalendarCacheUsecase(
-      events: MockCalendarEventQueryService(),
-      labels: MockCalendarLabelQueryService(),
+      currentUser: MockCurrentUserService(),
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.online,
       loadSharedGroup:
           (_, _, periods, {required force, required forceLabels}) async =>
               CalendarWidgetGroupData(
@@ -133,38 +93,6 @@ void main() {
     expect((day['events'] as List).single['source'], 'itinerary');
     expect(cache['sourceFiles'], containsPair('itinerary.json', 25));
   });
-  test('旅程の取得失敗でも通常の予定を公開し旅程取得エラーを残す', () async {
-    final events = MockCalendarEventQueryService();
-    final labels = MockCalendarLabelQueryService();
-    when(events.getCalendarEventsByGroupId(any, period: anyNamed('period')))
-        .thenAnswer(
-          (_) async => [
-            CalendarEventDto(
-              id: 'event',
-              groupId: 'g',
-              title: '予定',
-              startDateTime: DateTime(2026, 12, 2, 8),
-              endDateTime: DateTime(2026, 12, 2, 9),
-              isAllDay: false,
-            ),
-          ],
-        );
-    final usecase = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: labels,
-      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.offline,
-      loadItineraries: (_, _) async => throw TestException('旅程取得失敗'),
-    );
-    final cache = (await usecase.execute([
-      const GroupDto(id: 'g', ownerId: 'o', name: '家族', members: []),
-    ], DateTime(2026, 12)))!;
-    final day = (cache['days'] as List).singleWhere(
-      (d) => d['date'] == '2026-12-02',
-    );
-    expect((day['events'] as List).single['title'], '予定');
-    expect(cache['itineraryLoadError'], isNotEmpty);
-  });
   test('ウィジェットに通常予定と同じIDの旅程と編集先を混在させる', () async {
     final source = MockCalendarEventQueryService();
     final labels = MockCalendarLabelQueryService();
@@ -187,15 +115,23 @@ void main() {
       ],
     );
     final usecase = GetAndroidWidgetCalendarCacheUsecase(
-      events: source,
-      labels: labels,
+      currentUser: MockCurrentUserService(),
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.offline,
-      loadItineraries: (_, period) async => [itinerary],
+      loadSharedGroup: loadGroup(source, labels),
+      loadSharedItineraries:
+          (_, _, periods, {required force, required forceLabels}) async =>
+              CalendarWidgetGroupData(
+                eventsByPeriod: {
+                  for (final period in periods) period: [itinerary],
+                },
+                labels: null,
+              ),
     );
-    final cache = (await usecase.execute([
-      const GroupDto(id: 'group', ownerId: 'o', name: '家族', members: []),
-    ], DateTime(2026, 12)))!;
+    final cache = (await usecase.execute(
+      [const GroupDto(id: 'group', ownerId: 'o', name: '家族', members: [])],
+      DateTime(2026, 12),
+      ownerId: 'owner',
+    ))!;
     final day = (cache['days'] as List).singleWhere(
       (d) => d['date'] == '2026-12-02',
     );
@@ -219,10 +155,10 @@ void main() {
     events = MockCalendarEventQueryService();
     labels = MockCalendarLabelQueryService();
     usecase = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: labels,
+      currentUser: MockCurrentUserService(),
+      loadSharedGroup: loadGroup(events, labels),
+      loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.offline,
     );
   });
 
@@ -243,32 +179,15 @@ void main() {
     recurrenceRule: rule,
   );
 
-  for (final month in [DateTime(2026, 11), DateTime(2016, 1)]) {
-    test('${month.year}年${month.month}月への移動は3か月とグリッドの期間だけ取得する', () async {
-      await usecase.execute([group], month);
-      final period =
-          verify(
-                events.getCalendarEventsByGroupId(
-                  'group',
-                  period: captureAnyNamed('period'),
-                ),
-              ).captured.single
-              as CalendarEventPeriod;
-      expect(period.from, DateTime(month.year, month.month - 1, -5));
-      expect(period.to, DateTime(month.year, month.month + 2, 7));
-    });
-  }
-
   test('公開月が離れていても前後月を取得して繰り返しと取消を反映する', () async {
     final december = DateTime(2026, 12);
     final march = DateTime(2026, 3);
     final january = CalendarEventPeriod.forCalendarMonth(DateTime(2027, 1));
     final april = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 4));
-    final online = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: labels,
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      currentUser: MockCurrentUserService(),
+      loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.online,
       loadSharedGroup:
           (_, groupId, periods, {required force, required forceLabels}) async {
             expect(periods, [
@@ -314,7 +233,7 @@ void main() {
             );
           },
     );
-    final result = (await online.execute(
+    final result = (await usecase.execute(
       [group],
       december,
       ownerId: 'online:a',
@@ -333,7 +252,6 @@ void main() {
     expect(titles('2026-12-01', '2026-11-30'), ['前月の予定']);
     expect(titles('2026-12-01', '2027-01-01'), ['毎日']);
     expect(titles('2026-12-01', '2027-01-02'), isEmpty);
-    verifyZeroInteractions(events);
   });
 
   test('全表示グループで表示月を取得した場合だけ同期完了とする', () async {
@@ -347,11 +265,10 @@ void main() {
     final anotherGroup = group.copyWith(id: 'another');
     var fetched = {previous};
     var skipSecondGroup = false;
-    final online = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: labels,
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      currentUser: MockCurrentUserService(),
+      loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.online,
       loadSharedGroup:
           (_, groupId, periods, {required force, required forceLabels}) async {
             expect(periods, [
@@ -371,7 +288,7 @@ void main() {
           },
     );
     Future<Object?> synchronized() async {
-      final cache = await online.execute(
+      final cache = await usecase.execute(
         [group, anotherGroup],
         month,
         ownerId: 'online:account',
@@ -385,7 +302,6 @@ void main() {
     expect(await synchronized(), isFalse);
     skipSecondGroup = false;
     expect(await synchronized(), isTrue);
-    verifyZeroInteractions(events);
   });
 
   test('公開済みの別の月を共有キャッシュから一緒に描き直す', () async {
@@ -401,11 +317,10 @@ void main() {
       DateTime.utc(2026, 9, 10),
       DateTime.utc(2026, 9, 11),
     );
-    final online = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: labels,
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      currentUser: MockCurrentUserService(),
+      loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.online,
       loadSharedGroup:
           (_, groupId, periods, {required force, required forceLabels}) async {
             expect(periods, [
@@ -426,7 +341,7 @@ void main() {
             );
           },
     );
-    final result = (await online.execute(
+    final result = (await usecase.execute(
       [group],
       november,
       ownerId: 'online:a',
@@ -439,7 +354,6 @@ void main() {
     );
     expect((day['events'] as List).single['title'], '変更後の予定');
     expect(result['month'], '2026-11-01');
-    verifyZeroInteractions(events);
   });
 
   test('前日開始の時刻付き予定より終日を先頭にし各分類内を開始日時順で保存する', () async {
@@ -462,7 +376,11 @@ void main() {
             event('終日前日', DateTime.utc(2026, 11, 1), DateTime.utc(2026, 11, 3)),
           ],
         );
-    final cache = (await usecase.execute([group], DateTime(2026, 11)))!;
+    final cache = (await usecase.execute(
+      [group],
+      DateTime(2026, 11),
+      ownerId: 'owner',
+    ))!;
     final day = (cache['days'] as List).firstWhere(
       (value) => value['date'] == '2026-11-02',
     );
@@ -483,8 +401,12 @@ void main() {
             event('月またぎ', DateTime(2026, 11, 30), DateTime(2026, 12, 2)),
           ],
         );
-    final cache = (await usecase.execute([group], DateTime(2026, 11)))!;
-    expect(cache['sourceMode'], 'offline');
+    final cache = (await usecase.execute(
+      [group],
+      DateTime(2026, 11),
+      ownerId: 'owner',
+    ))!;
+    expect(cache['sourceMode'], 'online');
     expect(cache['visibleGroupIds'], ['group']);
     final days = cache['days'] as List;
     expect(days[8]['holidayName'], '文化の日');
@@ -507,9 +429,6 @@ void main() {
       '2026-11-01',
       '2026-12-01',
     ]);
-    verify(
-      events.getCalendarEventsByGroupId('group', period: anyNamed('period')),
-    ).called(1);
     verify(labels.getCalendarLabelsByGroupId('group')).called(1);
     expect(days[36]['events'].single['title'], '月またぎ');
   });
@@ -533,7 +452,12 @@ void main() {
           ],
         );
     final days =
-        (await usecase.execute([group], DateTime(2026, 11)))!['days'] as List;
+        (await usecase.execute(
+              [group],
+              DateTime(2026, 11),
+              ownerId: 'owner',
+            ))!['days']
+            as List;
     expect((days[7]['events'] as List).map((e) => e['title']), ['毎週', '夜の予定']);
     expect(days[8]['events'], isEmpty);
     expect(days[14]['events'].single['title'], '毎週');
@@ -572,7 +496,11 @@ void main() {
         ),
       ],
     );
-    final cache = (await usecase.execute([group], DateTime(2026, 11)))!;
+    final cache = (await usecase.execute(
+      [group],
+      DateTime(2026, 11),
+      ownerId: 'owner',
+    ))!;
     final days = cache['days'] as List;
     final first = days.firstWhere((day) => day['date'] == '2026-11-02');
     final flags = {
@@ -592,7 +520,7 @@ void main() {
     ]);
   });
 
-  test('オンラインではグループ所有者ではなく現在の利用者を端末カレンダーの表示元にする', () async {
+  test('グループ所有者ではなく現在の利用者を端末カレンダーの表示元にする', () async {
     final current = MockCurrentUserService();
     when(current.getCurrentUser()).thenAnswer(
       (_) async => const User(
@@ -601,34 +529,23 @@ void main() {
         isVerified: true,
       ),
     );
-    final online = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: labels,
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
+      loadSharedGroup: loadGroup(events, labels),
+      loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.online,
       currentUser: current,
     );
-    final cache = (await online.execute([group], DateTime(2026, 11)))!;
+    final cache = (await usecase.execute(
+      [group],
+      DateTime(2026, 11),
+      ownerId: 'owner',
+    ))!;
     expect(cache['deviceCalendarOwnerId'], 'viewer');
     expect(
       (cache['days'] as List).expand((day) => day['events'] as List),
       isEmpty,
     );
     verify(current.getCurrentUser()).called(1);
-  });
-
-  test('オフラインでは端末カレンダーの利用者を取得しない', () async {
-    final current = MockCurrentUserService();
-    final offline = GetAndroidWidgetCalendarCacheUsecase(
-      events: events,
-      labels: labels,
-      expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
-      mode: AppMode.offline,
-      currentUser: current,
-    );
-    final cache = (await offline.execute([group], DateTime(2026, 11)))!;
-    expect(cache['deviceCalendarOwnerId'], isNull);
-    verifyNever(current.getCurrentUser());
   });
 
   test('複数グループの同じ予定IDと固定ラベルを元グループ付きで保存する', () async {
@@ -651,7 +568,11 @@ void main() {
             ],
           );
     }
-    final cache = (await usecase.execute([other, group], DateTime(2026, 11)))!;
+    final cache = (await usecase.execute(
+      [other, group],
+      DateTime(2026, 11),
+      ownerId: 'owner',
+    ))!;
     final day = (cache['days'] as List).firstWhere(
       (day) => day['date'] == '2026-11-02',
     );
@@ -666,7 +587,11 @@ void main() {
   });
 
   test('未選択でも日付・祝日・六曜を保持して予定を取得しない', () async {
-    final cache = (await usecase.execute([], DateTime(2026, 11)))!;
+    final cache = (await usecase.execute(
+      [],
+      DateTime(2026, 11),
+      ownerId: 'owner',
+    ))!;
     final day = (cache['days'] as List).firstWhere(
       (day) => day['date'] == '2026-11-03',
     );
@@ -678,3 +603,32 @@ void main() {
     );
   });
 }
+
+Future<CalendarWidgetGroupData> Function(
+  String,
+  String,
+  List<CalendarEventPeriod>, {
+  required bool force,
+  required bool forceLabels,
+})
+loadGroup(CalendarEventQueryService events, CalendarLabelQueryService labels) {
+  return (_, groupId, periods, {required force, required forceLabels}) async =>
+      CalendarWidgetGroupData(
+        eventsByPeriod: {
+          for (final period in periods)
+            period: await events.getCalendarEventsByGroupId(
+              groupId,
+              period: period,
+            ),
+        },
+        labels: await labels.getCalendarLabelsByGroupId(groupId),
+      );
+}
+
+Future<CalendarWidgetGroupData> emptyItineraries(
+  String ownerId,
+  String groupId,
+  List<CalendarEventPeriod> periods, {
+  required bool force,
+  required bool forceLabels,
+}) async => const CalendarWidgetGroupData(eventsByPeriod: {}, labels: null);

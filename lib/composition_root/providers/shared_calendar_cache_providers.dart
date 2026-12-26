@@ -6,7 +6,7 @@ final sharedCalendarCacheProvider = Provider<SharedCalendarCache>(
   (ref) => SharedCalendarCache(),
 );
 
-final onlineCalendarCacheOwnerProvider = Provider<String? Function()>((ref) {
+final sharedCalendarCacheOwnerProvider = Provider<String? Function()>((ref) {
   return () {
     if (!ref.mounted) return null;
     final id = ref.read(firebaseAuthProvider).currentUser?.uid;

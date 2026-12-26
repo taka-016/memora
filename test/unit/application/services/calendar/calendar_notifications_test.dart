@@ -6,7 +6,6 @@ import 'package:memora/application/services/calendar/calendar_notification_prefe
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
 import 'package:memora/infrastructure/services/iana_calendar_time_zone.dart';
-import 'package:memora/infrastructure/mappers/calendar/sqlite_calendar_event_mapper.dart';
 import 'package:memora/infrastructure/mappers/calendar/calendar_override_mapper.dart';
 import 'package:memora/infrastructure/mappers/calendar/firestore_calendar_event_mapper.dart';
 import 'package:memora/infrastructure/mappers/calendar/firestore_calendar_event_override_mapper.dart';
@@ -125,14 +124,9 @@ void main() {
       DateTime(2026, 11, 1, 7),
     );
   });
-  test('予定の通知設定と取消をSQLiteとFirestoreへ変換する', () {
+  test('予定の通知設定と取消をFirestoreへ変換する', () {
     final source = event();
     final entity = CalendarEventMapper.toEntity(source);
-    expect(
-      SqliteCalendarEventMapper.fromRow(SqliteCalendarEventMapper.toRow(entity))
-          .notificationMinutesBefore,
-      [0, 1440],
-    );
     expect(
       FirestoreCalendarEventMapper.toFirestore(
         entity,

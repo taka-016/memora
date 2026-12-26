@@ -26,7 +26,6 @@ import 'package:memora/application/usecases/calendar/move_calendar_event_usecase
 import 'package:memora/presentation/features/calendar/calendar_labels_dialog.dart';
 import 'package:memora/composition_root/providers/external_calendar_providers.dart';
 import 'package:memora/presentation/notifiers/calendar/external_calendar_notifier.dart';
-import 'package:memora/application/models/app_capabilities.dart';
 import 'package:memora/application/usecases/location/search_locations_usecase.dart';
 import 'package:memora/composition_root/providers/location_providers.dart';
 import 'package:memora/composition_root/providers/url_launcher_provider.dart';
@@ -103,7 +102,6 @@ class CalendarTestHarness {
 
   Future<void> pump(
     WidgetTester tester, {
-    AppCapabilities? capabilities,
     SearchLocationsUsecase? locationSearch,
     Future<bool> Function(Uri)? openUrl,
     ExternalCalendarNotifier? externalCalendar,
@@ -221,8 +219,6 @@ class CalendarTestHarness {
             externalCalendarNotifierProvider.overrideWith(
               () => externalCalendar,
             ),
-          if (capabilities != null)
-            appCapabilitiesProvider.overrideWithValue(capabilities),
           if (locationSearch != null)
             searchLocationsUsecaseProvider.overrideWithValue(locationSearch),
           if (openUrl != null) openUrlProvider.overrideWithValue(openUrl),

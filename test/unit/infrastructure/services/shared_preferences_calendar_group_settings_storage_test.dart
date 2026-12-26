@@ -28,7 +28,7 @@ void main() {
     expect(value.defaultGroupId, isNull);
     expect(value.hasSavedSettings, isFalse);
   });
-  test('表示対象と非表示の既定グループを利用者・モードごとに分けて保存する', () async {
+  test('表示対象と非表示の既定グループを利用者ごとに分けて保存する', () async {
     await storage.save(
       'online:a',
       CalendarGroupSettings(
@@ -37,14 +37,14 @@ void main() {
       ),
     );
     await storage.save(
-      'offline:a',
+      'online:b',
       CalendarGroupSettings(visibleGroupIds: {'local'}),
     );
     final value = await storage.load('online:a');
     expect(value.visibleGroupIds, {'family', 'friends'});
     expect(value.defaultGroupId, 'private');
-    expect((await storage.load('online:b')).visibleGroupIds, isEmpty);
-    expect((await storage.load('offline:a')).visibleGroupIds, {'local'});
+    expect((await storage.load('online:c')).visibleGroupIds, isEmpty);
+    expect((await storage.load('online:b')).visibleGroupIds, {'local'});
     await storage.save('online:a', CalendarGroupSettings());
     expect((await storage.load('online:a')).defaultGroupId, isNull);
     expect((await storage.load('online:a')).hasSavedSettings, isTrue);

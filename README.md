@@ -10,11 +10,11 @@ Memoraは、家族の日々の予定調整や買い物から、旅行の計画�
 
 ### 主な機能
 
-- **カレンダー**: 家族の予定・旅行・旅程を日付ごとに確認し、誰に関係する予定かをラベルで識別。繰り返し予定や通知に対応し、オンライン版では端末カレンダーの自分の予定も一緒に表示
-- **買い物リスト（オンライン版）**: 家族で必要な品物と数量を共有し、購入済みの品物を履歴で確認
+- **カレンダー**: 家族の予定・旅行・旅程を日付ごとに確認し、誰に関係する予定かをラベルで識別。繰り返し予定や通知に対応し、端末カレンダーの自分の予定も一緒に表示
+- **買い物リスト**: 家族で必要な品物と数量を共有し、購入済みの品物を履歴で確認
 - **年表・イベント管理**: 家族全体やメンバー別の出来事、旅行、ライフイベントを年ごとに見渡し、過去の記録や未来の計画を整理
 - **旅行管理**: 家族旅行の計画や記録、訪問場所、旅程、タスクをまとめて管理
-- **地図連携（オンライン版）**: 場所の検索やピンの配置、経路表示で旅程を確認し、訪問履歴を地図で振り返る
+- **地図連携**: 場所の検索やピンの配置、経路表示で旅程を確認し、訪問履歴を地図で振り返る
 - **ライフイベント自動計算**: メンバーの生年月日を基に、七五三・学齢・成人などの将来の節目を表示
 - **グループ・メンバー管理**: 家族や友人のグループを作成し、メンバーや共有する記録を管理。自分だけのグループにも対応
 - **ホーム画面ウィジェット**: アプリを開かずにカレンダーで通常の予定と旅程を一緒に確認
@@ -24,7 +24,7 @@ Memoraは、家族の日々の予定調整や買い物から、旅行の計画�
 - [ユーザーストーリー](./project_docs/user_stories.md) — 利用シナリオ・受け入れ条件
 - [ユースケース図](./project_docs/usecase_diagram.md) — 利用目的・モード別の機能
 - [ER図](./project_docs/er_diagram.md) — データモデル
-- [Firestoreルール](./project_docs/firestore_rules.md) — オンライン版で許可する操作と保存条件
+- [Firestoreルール](./project_docs/firestore_rules.md) — 許可する操作と保存条件
 - [ADR](./project_docs/adr/) — アーキテクチャ上の判断
 - [TODO一覧](./project_docs/todo.md) — 未完了の作業
 - [Memora MCPの初回セットアップ](./services/mcp/README.md#cloud-runの初回セットアップ) — Google OAuth・Firebaseの設定と複数のAIからの接続手順
@@ -85,7 +85,7 @@ cd /workspaces/memora
 5. Google Cloud ConsoleでMaps SDK for Android・Places API (New)を有効にする。
 6. `android/local.properties`に`MAPS_API_KEY=<APIキー>`を設定し、アプリを再ビルドする。
 
-### オンライン版の設定
+### Firebaseの設定
 
 1. [Firebase Console](https://console.firebase.google.com/)でプロジェクトを作成する。
 2. AuthenticationのGoogle認証、Firestore Database（本番モード）、Identity Toolkit API、Token Service APIを有効にする。
@@ -102,7 +102,7 @@ APIキーはGoogle Cloudの「APIとサービス → 認証情報」で確認す
 
 Firebase用キーにはIdentity Toolkit API・Token Service API・Firebase Installations APIを許可する。Androidアプリ制限を設定する場合は、使用するapplication IDと署名証明書のSHA-1も登録する。Maps用キーをFirebase認証に使うと、ログイン時に`SignInWithPassword are blocked`などのエラーになる。
 
-オンライン版は、同じFirebaseプロジェクトにリリース用 `io.github.taka016.memora` とデバッグ用 `io.github.taka016.memora.debug` を登録し、両方を含む`google-services.json`を共用する。Firebase用・Maps用キーのAndroidアプリ制限には、それぞれのapplication IDと使用する署名証明書のSHA-1を登録する。
+同じFirebaseプロジェクトにリリース用 `io.github.taka016.memora` とデバッグ用 `io.github.taka016.memora.debug` を登録し、両方を含む`google-services.json`を共用する。Firebase用・Maps用キーのAndroidアプリ制限には、それぞれのapplication IDと使用する署名証明書のSHA-1を登録する。
 
 Googleログインには、Firebaseの各Androidアプリへの署名証明書のSHA-1登録と、Google認証を有効にした後の`google-services.json`が必要。JSONにWeb OAuthクライアント（`client_type: 3`）を含める。既存利用者は、同じFirebase UIDへGoogle認証を連携してから利用する。[公式手順](https://firebase.google.com/docs/auth/flutter/federated-auth)
 
@@ -128,55 +128,31 @@ Googleログインには、Firebaseの各Androidアプリへの署名証明書�
 
 MCPの設定は不要。権限の反映待ちで失敗した場合は、反映後に同じコマンドを再実行する。
 
-#### オンライン版の所属制限
+#### 所属制限
 
 所属変更後は、発行済みのIDトークンが失効するまで最大約1時間、変更前の権限で記録にアクセスできる。
 
-### アプリモード・配布
+### Androidアプリの配布
 
-- 実行・ビルドはAndroid向け。オンライン版とオフライン版は同じ端末にインストールでき、データは共有しない。機能差は[ユースケース図](./project_docs/usecase_diagram.md)を参照。
-- バージョン名は`pubspec.yaml`で管理。オンライン版のビルド番号はリリース時に自動採番し、デバッグでは現在値を使う。`--build-number`は指定不可。
-- オフライン版はFirestoreに接続せず、`pubspec.yaml`のビルド番号を使う。
+- 実行・ビルドはAndroid向け。業務データはFirestoreに保存する。機能は[ユースケース図](./project_docs/usecase_diagram.md)を参照。
+- バージョン名は`pubspec.yaml`で管理。ビルド番号はリリース時に自動採番し、デバッグでは現在値を使う。`--build-number`は指定不可。
 - リリース版はAndroidのコードとリソースを削減し、Dartのデバッグ情報を外出しする。障害解析に備え、配布するAPKと対応するR8難読化対応表・Dartシンボルをビルド環境の外へセットで保管する。保存先は[justfile](./justfile)を参照。Dartのスタックトレースは `flutter symbolize -i <ログのパス> -d <Dartシンボルのパス>` で復元できる。
 - APKのインストール：`adb install -r <APKのパス>`。
 - 初期化：`adb shell pm clear <application ID>`。アンインストール：`adb uninstall <application ID>`。どちらも対象アプリのデータを削除する。
 
-デバッグ版とリリース版も同じ端末にインストールできる。オンラインの両ビルドは同じFirebaseプロジェクトを利用する。
+デバッグ版とリリース版は同じ端末にインストールできる。両ビルドは同じFirebaseプロジェクトを利用する。
 
-| モード | ビルド種別 | アプリ名 | application ID |
-| --- | --- | --- | --- |
-| オンライン | release・profile | memora | `io.github.taka016.memora` |
-| オンライン | debug | memora-debug | `io.github.taka016.memora.debug` |
-| オフライン | release・profile | memora lite | `io.github.taka016.memora.offline` |
-| オフライン | debug | memora lite-debug | `io.github.taka016.memora.offline.debug` |
+| ビルド種別 | アプリ名 | application ID |
+| --- | --- | --- |
+| release・profile | memora | `io.github.taka016.memora` |
+| debug | memora-debug | `io.github.taka016.memora.debug` |
 
 ### 端末カレンダー連携
 
-- Androidオンライン版のカレンダー画面で「端末カレンダー連携」を開き、読み取りを許可してアカウントごとの表示対象を選ぶ。
+- Androidアプリのカレンダー画面で「端末カレンダー連携」を開き、読み取りを許可してアカウントごとの表示対象を選ぶ。
 - Google等の予定は端末側の同期を有効にする。表示は同期済みの範囲のみで、編集・他メンバーへの共有は不可。
 - 選択した予定はホーム画面のカレンダーウィジェットにも表示し、更新時に端末から再取得する。
 - 権限を取り消した場合は、Androidの設定から再度許可する。
-
-### ヘッドレスAndroidエミュレータ
-
-- ホストはx86_64 Linux。Dockerから`/dev/kvm`へアクセスできること（WSL2もDocker Engine側で確認）。
-- 外部通信・Googleサービスは利用不可。オフライン版の確認に使う。
-- 開発コンテナで実行し、実機の誤操作を避けるため端末IDを指定する。
-
-```bash
-just emulator-up
-emulator_serial=localfilesystem:/root/.android/memora-adb/adbd.sock
-adb connect "$emulator_serial"
-just run offline -d "$emulator_serial"
-adb -s "$emulator_serial" exec-out screencap -p > /tmp/memora-screen.png
-```
-
-実行終了後に切断・停止します。端末データは次回起動時も保持されます。
-
-```bash
-adb disconnect "$emulator_serial"
-just emulator-stop
-```
 
 ### 紹介ページ・ポリシーの公開
 

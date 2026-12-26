@@ -129,7 +129,7 @@ internal object CalendarWidgetData {
             cache = loaded
         }
         cache?.takeIf {
-            it.cacheScope == scope(context) && it.sourceMode == BuildConfig.RESOLVED_APP_MODE
+            it.cacheScope == scope(context) && it.sourceMode == "online"
         }
     }.getOrNull()
 
