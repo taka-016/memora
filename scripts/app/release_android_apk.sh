@@ -100,11 +100,11 @@ for previous_apk in "$apk_dir"/memora-*.apk; do
   if [[ "$previous_name" == *-offline.apk ]]; then
     continue
   fi
-  if [[ "$previous_name" != *-online.apk ]]; then
-    previous_sha256="$(sha256sum "$previous_apk" | awk '{print $1}')"
-    if [[ ! -f "$mapping_dir/${previous_name%.apk}-$previous_sha256.mapping.txt" ]]; then
-      continue
-    fi
+  if ! previous_sha256="$(sha256sum "$previous_apk" | awk '{print $1}')"; then
+    continue
+  fi
+  if [[ ! -f "$mapping_dir/${previous_name%.apk}-$previous_sha256.mapping.txt" ]]; then
+    continue
   fi
   rm -- "$previous_apk"
 done
