@@ -73,7 +73,7 @@ void main() {
     expect(saved.recurrenceRule, 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH,SA;COUNT=10');
     expect(tester.takeException(), isNull);
   });
-  testWidgets('端末の地域を初期表示し、終了だけ都市を選んで毎日の予定に保存する', (tester) async {
+  testWidgets('地域のない予定は未設定と表示し、選んだ都市を毎日の予定に保存する', (tester) async {
     const channel = MethodChannel('memora/device_time_zone');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (call) async => 'Asia/Tokyo');
@@ -97,7 +97,11 @@ void main() {
     await calendarTapVisible(tester, find.text('毎日').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('東京'), findsNWidgets(2));
+    expect(find.text('未設定'), findsNWidgets(2));
+    await calendarTapVisible(tester, find.byTooltip('開始タイムゾーンを編集'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('東京'));
+    await tester.pumpAndSettle();
     await calendarTapVisible(tester, find.byTooltip('終了タイムゾーンを編集'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
