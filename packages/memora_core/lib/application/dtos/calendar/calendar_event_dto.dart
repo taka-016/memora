@@ -85,7 +85,9 @@ class CalendarEventDto extends Equatable {
       ? endDateTime
       : displayTime(
           endDateTime,
-          source == CalendarEventSource.itinerary ? endTimeZone : timeZone,
+          source == CalendarEventSource.itinerary
+              ? endTimeZone
+              : endTimeZone ?? timeZone,
         );
   final List<CalendarEventOverride> overrides;
   final DateTime? originalStartDateTime;
@@ -111,6 +113,7 @@ class CalendarEventDto extends Equatable {
     String? recurrenceRule,
     DateTime? recurrenceEndDateTime,
     String? timeZone,
+    String? endTimeZone,
     List<CalendarEventOverride>? overrides,
     DateTime? originalStartDateTime,
     CalendarEventSource? source,
@@ -144,7 +147,7 @@ class CalendarEventDto extends Equatable {
       recurrenceEndDateTime:
           recurrenceEndDateTime ?? this.recurrenceEndDateTime,
       timeZone: timeZone ?? this.timeZone,
-      endTimeZone: endTimeZone,
+      endTimeZone: endTimeZone ?? this.endTimeZone,
       overrides: overrides ?? this.overrides,
       originalStartDateTime:
           originalStartDateTime ?? this.originalStartDateTime,

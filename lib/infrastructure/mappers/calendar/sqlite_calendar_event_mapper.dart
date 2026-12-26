@@ -14,6 +14,7 @@ class SqliteCalendarEventMapper {
     List<CalendarEventOverride> overrides = const [],
   }) => CalendarEventDto(
     recurrenceRule: row['recurrence_rule'] as String?,
+    endTimeZone: row['end_time_zone'] as String?,
     timeZone: (row['time_zone'] ?? row['single_time_zone']) as String?,
     overrides: overrides,
     id: row['id'] as String,
@@ -63,6 +64,7 @@ class SqliteCalendarEventMapper {
           .toList()
         ..sort(),
     ),
+    'end_time_zone': value.endTimeZone,
     'time_zone': value.recurrenceRule == null ? null : value.timeZone,
     'single_time_zone': value.recurrenceRule == null ? value.timeZone : null,
     'id': value.id,

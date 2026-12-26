@@ -109,6 +109,7 @@ class _CalendarEventInputPageState
   late CalendarRecurrenceSettings _recurrence;
   bool _recurrenceEdited = false;
   String? _selectedZone;
+  String? _endZone;
   String get _zone => _selectedZone ?? 'Asia/Tokyo';
   late final Object _initialValues;
   List<int>? _initialNotifications;
@@ -130,6 +131,7 @@ class _CalendarEventInputPageState
     _allDay,
     _labelId,
     _selectedZone,
+    _endZone,
     _recurrence.frequency,
     _recurrence.interval,
     (_recurrence.weekdays.toList()..sort()).join(','),
@@ -210,12 +212,13 @@ class _CalendarEventInputPageState
           : end.toLocal();
     }
     _selectedZone = source?.timeZone;
+    _endZone = source?.endTimeZone;
     final expander = ref.read(calendarRecurrenceExpanderProvider);
-    if (event != null && !event.isAllDay && event.timeZone != null) {
-      final start = expander.localTime(event.startDateTime, _zone);
-      final end = expander.localTime(event.endDateTime, _zone);
-      _start = start;
-      _end = end;
+    if (event != null &&
+        !event.isAllDay &&
+        (_selectedZone != null || _endZone != null)) {
+      _start = _wallTime(event.displayStart);
+      _end = _wallTime(event.displayEnd);
     }
     _recurrence = CalendarRecurrenceSettings.fromRule(
       source?.recurrenceRule,
@@ -234,6 +237,30 @@ class _CalendarEventInputPageState
     _memo.dispose();
     _locationName.dispose();
     super.dispose();
+  }
+
+  static DateTime _wallTime(DateTime value) => DateTime.utc(
+    value.year,
+    value.month,
+    value.day,
+    value.hour,
+    value.minute,
+    value.second,
+    value.millisecond,
+    value.microsecond,
+  );
+
+  void _changeZone(bool start, String text) {
+    final zone = text.trim().isEmpty ? null : text.trim();
+    if (start) {
+      _selectedZone = zone;
+    } else {
+      _endZone = zone;
+    }
+    if (zone != null && !_start.isUtc) {
+      _start = _wallTime(_start);
+      _end = _wallTime(_end);
+    }
   }
 
   Future<void> _pick(bool start, bool time) async {
@@ -497,10 +524,13 @@ class _CalendarEventInputPageState
         occurrenceOnly: scope == CalendarChangeScope.only,
       );
       final inputZone = rule != null ? _zone : _selectedZone;
-      final (:start, :end) = CalendarEventInputPeriod(
-        start: _start,
-        end: _end,
-      ).toStorage(allDay: _allDay, timeZone: inputZone, expander: expander);
+      final (:start, :end) = CalendarEventInputPeriod(start: _start, end: _end)
+          .toStorage(
+            allDay: _allDay,
+            timeZone: inputZone,
+            endTimeZone: _endZone,
+            expander: expander,
+          );
       if (_allDay ? !end.isAfter(start) : end.isBefore(start)) {
         setState(() => _error = '終了日時は開始日時以降にしてください');
         return;
@@ -531,6 +561,7 @@ class _CalendarEventInputPageState
         notificationMinutesBefore: _notifications ?? [],
         recurrenceRule: rule,
         timeZone: _allDay ? null : inputZone,
+        endTimeZone: _allDay ? null : _endZone,
       );
       final label = ref
           .read(calendarEventInputNotifierProvider(_session))
@@ -941,7 +972,7 @@ class _CalendarEventInputPageState
                                     );
                                   }),
                           ),
-                          for (final start in [true, false])
+                          for (final start in [true, false]) ...[
                             DateTimeInputRow(
                               dateText: _dateLabel(start),
                               timeText: _timeLabel(start),
@@ -961,35 +992,19 @@ class _CalendarEventInputPageState
                                   ? null
                                   : () => _pick(start, true),
                             ),
-                          if (!_allDay)
-                            TextFormField(
-                              initialValue: _selectedZone,
-                              enabled: !state.isSaving && !movingSeries,
-                              decoration: const InputDecoration(
-                                labelText: '地域のタイムゾーン',
-                                hintText: 'Asia/Tokyo',
-                                helperText: '空欄の場合は単発は端末の地域、繰り返しは日本時間',
+                            if (!_allDay)
+                              TextFormField(
+                                key: ValueKey(start),
+                                initialValue: start ? _selectedZone : _endZone,
+                                enabled: !state.isSaving && !movingSeries,
+                                decoration: InputDecoration(
+                                  labelText: start ? '開始タイムゾーン' : '終了タイムゾーン',
+                                  hintText: 'Asia/Tokyo',
+                                ),
+                                onChanged: (text) => _changeZone(start, text),
                               ),
-                              onChanged: (text) {
-                                _selectedZone = text.trim().isEmpty
-                                    ? null
-                                    : text.trim();
-                                if (_selectedZone != null && !_start.isUtc) {
-                                  DateTime wall(DateTime value) => DateTime.utc(
-                                    value.year,
-                                    value.month,
-                                    value.day,
-                                    value.hour,
-                                    value.minute,
-                                    value.second,
-                                    value.millisecond,
-                                    value.microsecond,
-                                  );
-                                  _start = wall(_start);
-                                  _end = wall(_end);
-                                }
-                              },
-                            ),
+                            const SizedBox(height: 12),
+                          ],
                           if (movingSeries)
                             const Text('系列全体の日時・繰り返し・取消情報を保持して移動します'),
                           ListTile(

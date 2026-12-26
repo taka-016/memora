@@ -29,6 +29,7 @@ class CalendarEvent extends Equatable {
     required this.isAllDay,
     this.recurrenceRule,
     this.timeZone,
+    this.endTimeZone,
     this.overrides = const [],
     this.notificationMinutesBefore = const [],
   }) {
@@ -98,6 +99,7 @@ class CalendarEvent extends Equatable {
   final List<int> notificationMinutesBefore;
   final String? recurrenceRule;
   final String? timeZone;
+  final String? endTimeZone;
   final List<CalendarEventOverride> overrides;
 
   CalendarEvent copyWith({
@@ -120,6 +122,7 @@ class CalendarEvent extends Equatable {
     List<int>? notificationMinutesBefore,
     String? recurrenceRule,
     String? timeZone,
+    String? endTimeZone,
     List<CalendarEventOverride>? overrides,
   }) {
     return CalendarEvent(
@@ -147,6 +150,7 @@ class CalendarEvent extends Equatable {
           notificationMinutesBefore ?? this.notificationMinutesBefore,
       recurrenceRule: recurrenceRule ?? this.recurrenceRule,
       timeZone: timeZone ?? this.timeZone,
+      endTimeZone: endTimeZone ?? this.endTimeZone,
       overrides: overrides ?? this.overrides,
     );
   }
@@ -171,6 +175,7 @@ class CalendarEvent extends Equatable {
     notificationMinutesBefore,
     recurrenceRule,
     timeZone,
+    endTimeZone,
     overrides,
   ];
 }

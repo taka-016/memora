@@ -7280,6 +7280,17 @@ class CalendarEvents extends Table
     requiredDuringInsert: false,
     $customConstraints: '',
   );
+  static const VerificationMeta _endTimeZoneMeta = const VerificationMeta(
+    'endTimeZone',
+  );
+  late final GeneratedColumn<String> endTimeZone = GeneratedColumn<String>(
+    'end_time_zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     createdAt,
@@ -7304,6 +7315,7 @@ class CalendarEvents extends Table
     overridesFingerprint,
     timeZone,
     singleTimeZone,
+    endTimeZone,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7484,6 +7496,15 @@ class CalendarEvents extends Table
         ),
       );
     }
+    if (data.containsKey('end_time_zone')) {
+      context.handle(
+        _endTimeZoneMeta,
+        endTimeZone.isAcceptableOrUnknown(
+          data['end_time_zone']!,
+          _endTimeZoneMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -7585,6 +7606,10 @@ class CalendarEvents extends Table
         DriftSqlType.string,
         data['${effectivePrefix}single_time_zone'],
       ),
+      endTimeZone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_time_zone'],
+      ),
     );
   }
 
@@ -7629,6 +7654,7 @@ class SqliteCalendarEventRow extends DataClass
   final String overridesFingerprint;
   final String? timeZone;
   final String? singleTimeZone;
+  final String? endTimeZone;
   const SqliteCalendarEventRow({
     required this.createdAt,
     required this.updatedAt,
@@ -7652,6 +7678,7 @@ class SqliteCalendarEventRow extends DataClass
     required this.overridesFingerprint,
     this.timeZone,
     this.singleTimeZone,
+    this.endTimeZone,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7696,6 +7723,9 @@ class SqliteCalendarEventRow extends DataClass
     if (!nullToAbsent || singleTimeZone != null) {
       map['single_time_zone'] = Variable<String>(singleTimeZone);
     }
+    if (!nullToAbsent || endTimeZone != null) {
+      map['end_time_zone'] = Variable<String>(endTimeZone);
+    }
     return map;
   }
 
@@ -7739,6 +7769,9 @@ class SqliteCalendarEventRow extends DataClass
       singleTimeZone: singleTimeZone == null && nullToAbsent
           ? const Value.absent()
           : Value(singleTimeZone),
+      endTimeZone: endTimeZone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endTimeZone),
     );
   }
 
@@ -7776,6 +7809,7 @@ class SqliteCalendarEventRow extends DataClass
       ),
       timeZone: serializer.fromJson<String?>(json['time_zone']),
       singleTimeZone: serializer.fromJson<String?>(json['single_time_zone']),
+      endTimeZone: serializer.fromJson<String?>(json['end_time_zone']),
     );
   }
   @override
@@ -7808,6 +7842,7 @@ class SqliteCalendarEventRow extends DataClass
       'overrides_fingerprint': serializer.toJson<String>(overridesFingerprint),
       'time_zone': serializer.toJson<String?>(timeZone),
       'single_time_zone': serializer.toJson<String?>(singleTimeZone),
+      'end_time_zone': serializer.toJson<String?>(endTimeZone),
     };
   }
 
@@ -7834,6 +7869,7 @@ class SqliteCalendarEventRow extends DataClass
     String? overridesFingerprint,
     Value<String?> timeZone = const Value.absent(),
     Value<String?> singleTimeZone = const Value.absent(),
+    Value<String?> endTimeZone = const Value.absent(),
   }) => SqliteCalendarEventRow(
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -7864,6 +7900,7 @@ class SqliteCalendarEventRow extends DataClass
     singleTimeZone: singleTimeZone.present
         ? singleTimeZone.value
         : this.singleTimeZone,
+    endTimeZone: endTimeZone.present ? endTimeZone.value : this.endTimeZone,
   );
   SqliteCalendarEventRow copyWithCompanion(CalendarEventsCompanion data) {
     return SqliteCalendarEventRow(
@@ -7905,6 +7942,9 @@ class SqliteCalendarEventRow extends DataClass
       singleTimeZone: data.singleTimeZone.present
           ? data.singleTimeZone.value
           : this.singleTimeZone,
+      endTimeZone: data.endTimeZone.present
+          ? data.endTimeZone.value
+          : this.endTimeZone,
     );
   }
 
@@ -7932,7 +7972,8 @@ class SqliteCalendarEventRow extends DataClass
           ..write('recurrenceEndDateTime: $recurrenceEndDateTime, ')
           ..write('overridesFingerprint: $overridesFingerprint, ')
           ..write('timeZone: $timeZone, ')
-          ..write('singleTimeZone: $singleTimeZone')
+          ..write('singleTimeZone: $singleTimeZone, ')
+          ..write('endTimeZone: $endTimeZone')
           ..write(')'))
         .toString();
   }
@@ -7961,6 +8002,7 @@ class SqliteCalendarEventRow extends DataClass
     overridesFingerprint,
     timeZone,
     singleTimeZone,
+    endTimeZone,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -7987,7 +8029,8 @@ class SqliteCalendarEventRow extends DataClass
           other.recurrenceEndDateTime == this.recurrenceEndDateTime &&
           other.overridesFingerprint == this.overridesFingerprint &&
           other.timeZone == this.timeZone &&
-          other.singleTimeZone == this.singleTimeZone);
+          other.singleTimeZone == this.singleTimeZone &&
+          other.endTimeZone == this.endTimeZone);
 }
 
 class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
@@ -8013,6 +8056,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
   final Value<String> overridesFingerprint;
   final Value<String?> timeZone;
   final Value<String?> singleTimeZone;
+  final Value<String?> endTimeZone;
   final Value<int> rowid;
   const CalendarEventsCompanion({
     this.createdAt = const Value.absent(),
@@ -8037,6 +8081,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     this.overridesFingerprint = const Value.absent(),
     this.timeZone = const Value.absent(),
     this.singleTimeZone = const Value.absent(),
+    this.endTimeZone = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CalendarEventsCompanion.insert({
@@ -8062,6 +8107,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     this.overridesFingerprint = const Value.absent(),
     this.timeZone = const Value.absent(),
     this.singleTimeZone = const Value.absent(),
+    this.endTimeZone = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        groupId = Value(groupId),
@@ -8093,6 +8139,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     Expression<String>? overridesFingerprint,
     Expression<String>? timeZone,
     Expression<String>? singleTimeZone,
+    Expression<String>? endTimeZone,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -8121,6 +8168,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
         'overrides_fingerprint': overridesFingerprint,
       if (timeZone != null) 'time_zone': timeZone,
       if (singleTimeZone != null) 'single_time_zone': singleTimeZone,
+      if (endTimeZone != null) 'end_time_zone': endTimeZone,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8148,6 +8196,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     Value<String>? overridesFingerprint,
     Value<String?>? timeZone,
     Value<String?>? singleTimeZone,
+    Value<String?>? endTimeZone,
     Value<int>? rowid,
   }) {
     return CalendarEventsCompanion(
@@ -8175,6 +8224,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
       overridesFingerprint: overridesFingerprint ?? this.overridesFingerprint,
       timeZone: timeZone ?? this.timeZone,
       singleTimeZone: singleTimeZone ?? this.singleTimeZone,
+      endTimeZone: endTimeZone ?? this.endTimeZone,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8254,6 +8304,9 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
     if (singleTimeZone.present) {
       map['single_time_zone'] = Variable<String>(singleTimeZone.value);
     }
+    if (endTimeZone.present) {
+      map['end_time_zone'] = Variable<String>(endTimeZone.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8285,6 +8338,7 @@ class CalendarEventsCompanion extends UpdateCompanion<SqliteCalendarEventRow> {
           ..write('overridesFingerprint: $overridesFingerprint, ')
           ..write('timeZone: $timeZone, ')
           ..write('singleTimeZone: $singleTimeZone, ')
+          ..write('endTimeZone: $endTimeZone, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

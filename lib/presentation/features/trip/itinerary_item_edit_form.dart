@@ -656,7 +656,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     enabled: !isSaving,
                     decoration: const InputDecoration(
                       labelText: '開始タイムゾーン',
-                      hintText: 'Asia/Tokyo（空欄は端末の地域）',
+                      hintText: 'Asia/Tokyo',
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -680,7 +680,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     enabled: !isSaving,
                     decoration: const InputDecoration(
                       labelText: '終了タイムゾーン',
-                      hintText: 'Asia/Tokyo（空欄は端末の地域）',
+                      hintText: 'Asia/Tokyo',
                     ),
                   ),
                   const SizedBox(height: 12),

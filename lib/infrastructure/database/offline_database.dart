@@ -73,6 +73,9 @@ class OfflineDatabase extends _$OfflineDatabase implements ReadTransaction {
         await customStatement(
           'ALTER TABLE calendar_events ADD COLUMN single_time_zone TEXT',
         );
+        await customStatement(
+          'ALTER TABLE calendar_events ADD COLUMN end_time_zone TEXT',
+        );
         for (final (table, column) in const [
           ('members', 'birthday'),
           ('deleted_members', 'birthday'),

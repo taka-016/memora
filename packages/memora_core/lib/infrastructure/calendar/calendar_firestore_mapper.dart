@@ -11,6 +11,7 @@ class CalendarFirestoreMapper {
     version: data['version'] as int?,
     recurrenceRule: data['recurrenceRule'] as String?,
     timeZone: data['timeZone'] as String?,
+    endTimeZone: data['endTimeZone'] as String?,
     overrides: overrides,
     id: id,
     groupId: data['groupId'] as String,

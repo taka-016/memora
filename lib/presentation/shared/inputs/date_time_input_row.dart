@@ -31,7 +31,7 @@ class DateTimeInputRow extends StatelessWidget {
     final inputStyle = TextButton.styleFrom(
       alignment: Alignment.centerLeft,
       foregroundColor: Theme.of(context).colorScheme.onSurface,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       shape: RoundedRectangleBorder(
         side: BorderSide(color: Theme.of(context).colorScheme.outline),
         borderRadius: BorderRadius.circular(4),
@@ -49,7 +49,12 @@ class DateTimeInputRow extends StatelessWidget {
               onPressed: onDatePressed,
               child: Row(
                 children: [
-                  Expanded(child: Text(dateText)),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Text(dateText),
+                    ),
+                  ),
                   if (onDateClear != null)
                     IconButton(
                       key: dateClearKey,
@@ -72,7 +77,10 @@ class DateTimeInputRow extends StatelessWidget {
                 key: timeKey,
                 style: inputStyle,
                 onPressed: onTimePressed,
-                child: Text(timeText),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(timeText),
+                ),
               ),
             ),
         ],

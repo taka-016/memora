@@ -25,6 +25,7 @@ class CalendarEventMapper {
       isAllDay: value.isAllDay,
       recurrenceRule: value.recurrenceRule,
       timeZone: value.timeZone,
+      endTimeZone: value.endTimeZone,
       overrides: value.overrides,
     );
   }
@@ -52,6 +53,7 @@ class CalendarEventMapper {
       isAllDay: value.isAllDay,
       recurrenceRule: value.recurrenceRule,
       timeZone: value.timeZone,
+      endTimeZone: value.endTimeZone,
       overrides: value.overrides,
     );
   }

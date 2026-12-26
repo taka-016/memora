@@ -16,6 +16,7 @@ class CalendarEventInputPeriod {
   ({DateTime start, DateTime end}) toStorage({
     required bool allDay,
     required String? timeZone,
+    String? endTimeZone,
     required CalendarRecurrenceExpander expander,
   }) {
     if (allDay) {
@@ -24,8 +25,9 @@ class CalendarEventInputPeriod {
         end: DateTime.utc(end.year, end.month, end.day + 1),
       );
     }
-    if (timeZone == null) {
-      DateTime local(DateTime value) => DateTime(
+    DateTime resolve(DateTime value, String? zone) {
+      if (zone != null) return expander.resolveTime(value, zone);
+      return DateTime(
         value.year,
         value.month,
         value.day,
@@ -35,11 +37,11 @@ class CalendarEventInputPeriod {
         value.millisecond,
         value.microsecond,
       );
-      return (start: local(start), end: local(end));
     }
+
     return (
-      start: expander.resolveTime(start, timeZone),
-      end: expander.resolveTime(end, timeZone),
+      start: resolve(start, timeZone),
+      end: resolve(end, endTimeZone ?? timeZone),
     );
   }
 }

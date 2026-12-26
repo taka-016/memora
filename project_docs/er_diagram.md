@@ -215,7 +215,8 @@ erDiagram
         boolean isAllDay "NOT NULL"
         int[] notificationMinutesBefore "開始何分前か、0は開始時"
         string recurrenceRule
-        string timeZone
+        string timeZone "開始"
+        string endTimeZone "終了"
     }
     calendar_event_overrides {
         timestamp createdAt "作成日時、SQLiteはcreated_at"

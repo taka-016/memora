@@ -202,6 +202,7 @@ CREATE TABLE calendar_events (
   overrides_fingerprint TEXT NOT NULL DEFAULT '[]',
   time_zone TEXT,
   single_time_zone TEXT,
+  end_time_zone TEXT,
   UNIQUE (id, group_id),
   CHECK ((label_type = 'group' AND member_id IS NULL AND label_id IS NULL)
       OR (label_type = 'member' AND member_id IS NOT NULL AND length(trim(member_id)) > 0 AND label_id IS NULL)

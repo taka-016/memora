@@ -97,6 +97,7 @@ class ChangeCalendarRecurrenceUsecase {
               endDateTime: changes.endDateTime,
               isAllDay: changes.isAllDay,
               timeZone: changes.isAllDay ? null : changes.timeZone,
+              endTimeZone: changes.isAllDay ? null : changes.endTimeZone,
               url: changes.url,
               memo: changes.memo,
               locationName: changes.locationName,
@@ -432,6 +433,7 @@ class ChangeCalendarRecurrenceUsecase {
     isAllDay: value.isAllDay,
     recurrenceRule: rule ?? value.recurrenceRule,
     timeZone: value.isAllDay ? null : value.timeZone,
+    endTimeZone: value.isAllDay ? null : value.endTimeZone,
     overrides: overrides,
   );
 }
