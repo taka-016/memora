@@ -335,7 +335,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         firebaseFirestoreProvider.overrideWithValue(firestore),
-        onlineCalendarCacheOwnerProvider.overrideWithValue(() => null),
+        sharedCalendarCacheOwnerProvider.overrideWithValue(() => null),
       ],
     );
     final watcher = container.read(watchCalendarEventsUsecaseProvider)!;

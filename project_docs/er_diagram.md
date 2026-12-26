@@ -35,7 +35,7 @@ erDiagram
     tasks {
         timestamp createdAt "作成日時"
         timestamp updatedAt "更新日時"
-        string groupId "オンライン専用・親旅行と同じ保存先"
+        string groupId "親旅行と同じ保存先"
         string id PK
         string tripId FK "NOT NULL"
         number orderIndex "NOT NULL"
@@ -104,7 +104,7 @@ erDiagram
     }
     member_account_registrations {
         string memberId FK "本人のメンバーID"
-        string accountId PK, FK "オンライン専用、Firestore文書ID"
+        string accountId PK, FK "Firestore文書ID"
         string invitationCode "任意、招待受理時に入力したコード"
         timestamp createdAt "作成日時"
         timestamp updatedAt "更新日時"

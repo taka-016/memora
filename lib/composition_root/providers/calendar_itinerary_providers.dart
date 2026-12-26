@@ -19,7 +19,7 @@ typedef ApplyCalendarTripChange = Future<void> Function(
 final captureCalendarTripChangeProvider =
     Provider<ApplyCalendarTripChange Function()>((ref) {
       return () {
-        final currentOwner = ref.read(onlineCalendarCacheOwnerProvider);
+        final currentOwner = ref.read(sharedCalendarCacheOwnerProvider);
         final owner = currentOwner();
         return (tripId, trip, {groupId}) async {
           if (owner == null || !ref.mounted || owner != currentOwner()) return;
@@ -78,6 +78,6 @@ final watchCalendarItineraryEventsUsecaseProvider =
           ref: ref,
         ),
         cache: ref.watch(sharedCalendarItineraryCacheProvider),
-        currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
+        currentOwnerId: ref.watch(sharedCalendarCacheOwnerProvider),
       );
     });

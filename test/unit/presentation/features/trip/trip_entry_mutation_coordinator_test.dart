@@ -70,7 +70,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         tripEntryRepositoryProvider.overrideWithValue(repository),
-        onlineCalendarCacheOwnerProvider.overrideWithValue(() => owner),
+        sharedCalendarCacheOwnerProvider.overrideWithValue(() => owner),
         sharedCalendarItineraryCacheProvider.overrideWithValue(cache),
         refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(
           ({force = true}) async {},

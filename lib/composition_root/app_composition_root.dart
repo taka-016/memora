@@ -36,7 +36,7 @@ class AppCompositionRoot {
   }
 
   List<Override> get overrides => [
-    ...onlineMembershipOverrides,
+    ...firebaseMembershipOverrides,
     appClockProvider.overrideWithValue(services.clock),
     androidWidgetCacheStorageProvider.overrideWithValue(
       const HomeWidgetAndroidWidgetCacheStorage(),

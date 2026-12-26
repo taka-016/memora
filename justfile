@@ -18,11 +18,11 @@ run *args:
 build *args:
   bash scripts/app/run_flutter_app.sh build "$@"
 
-# 出力先: build/app/outputs/flutter-apk/memora-<version>-online.apk
-# 難読化対応表: 同フォルダのmappings/memora-<version>-online-<APKのSHA-256>.mapping.txt
-# Dartシンボル: 同フォルダのsymbols/memora-<version>-online-<APKのSHA-256>.android-arm64.symbols
+# 出力先: build/app/outputs/flutter-apk/memora-<version>.apk
+# 難読化対応表: 同フォルダのmappings/memora-<version>-<APKのSHA-256>.mapping.txt
+# Dartシンボル: 同フォルダのsymbols/memora-<version>-<APKのSHA-256>.android-arm64.symbols
 # 難読化対応表とDartシンボルは過去の分も残す（sha256sumが必要）
-# 保存成功後、過去の配布用APKを削除する
+# 保存成功後、対応表で確認できる過去の配布用APKを削除する
 # ARM64向けのrelease APKを作成する（ビルド番号は毎回Firestoreで採番）
 release *args:
   bash scripts/app/release_android_apk.sh "$@"

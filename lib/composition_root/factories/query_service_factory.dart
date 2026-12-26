@@ -200,6 +200,6 @@ final firestoreCalendarEventQueriesProvider =
       (ref) => FirestoreCalendarEventWatchQueryService(
         firestore: ref.watch(firebaseFirestoreProvider),
         sharedCache: ref.watch(sharedCalendarCacheProvider),
-        currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
+        currentOwnerId: ref.watch(sharedCalendarCacheOwnerProvider),
       ),
     );

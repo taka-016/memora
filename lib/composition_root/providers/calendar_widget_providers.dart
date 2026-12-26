@@ -45,7 +45,7 @@ final getAndroidWidgetCalendarCacheUsecaseProvider =
       const server = GetOptions(source: Source.server);
       final shared = SharedCalendarWidgetData(
         cache: ref.watch(sharedCalendarCacheProvider),
-        currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
+        currentOwnerId: ref.watch(sharedCalendarCacheOwnerProvider),
         fetchEvents: FirestoreCalendarEventQueryService(
           firestore: firestore,
           options: server,
@@ -60,7 +60,7 @@ final getAndroidWidgetCalendarCacheUsecaseProvider =
       );
       final sharedItineraries = SharedCalendarWidgetData(
         cache: ref.watch(sharedCalendarItineraryCacheProvider),
-        currentOwnerId: ref.watch(onlineCalendarCacheOwnerProvider),
+        currentOwnerId: ref.watch(sharedCalendarCacheOwnerProvider),
         fetchEvents: (groupId, {required period}) =>
             itineraryUsecase.execute(groupId, period: period),
         fetchLabels: (_) async => [],

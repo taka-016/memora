@@ -95,7 +95,7 @@ class RepositoryFactory {
             ? ref.watch(sharedCalendarCacheProvider)
             : null,
         currentOwnerId: Platform.isAndroid
-            ? ref.watch(onlineCalendarCacheOwnerProvider)
+            ? ref.watch(sharedCalendarCacheOwnerProvider)
             : null,
       ) as T;
     }

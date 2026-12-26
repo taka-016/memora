@@ -184,7 +184,7 @@ void main() {
     final march = DateTime(2026, 3);
     final january = CalendarEventPeriod.forCalendarMonth(DateTime(2027, 1));
     final april = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 4));
-    final online = GetAndroidWidgetCalendarCacheUsecase(
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
       currentUser: MockCurrentUserService(),
       loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
@@ -233,7 +233,7 @@ void main() {
             );
           },
     );
-    final result = (await online.execute(
+    final result = (await usecase.execute(
       [group],
       december,
       ownerId: 'online:a',
@@ -265,7 +265,7 @@ void main() {
     final anotherGroup = group.copyWith(id: 'another');
     var fetched = {previous};
     var skipSecondGroup = false;
-    final online = GetAndroidWidgetCalendarCacheUsecase(
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
       currentUser: MockCurrentUserService(),
       loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
@@ -288,7 +288,7 @@ void main() {
           },
     );
     Future<Object?> synchronized() async {
-      final cache = await online.execute(
+      final cache = await usecase.execute(
         [group, anotherGroup],
         month,
         ownerId: 'online:account',
@@ -317,7 +317,7 @@ void main() {
       DateTime.utc(2026, 9, 10),
       DateTime.utc(2026, 9, 11),
     );
-    final online = GetAndroidWidgetCalendarCacheUsecase(
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
       currentUser: MockCurrentUserService(),
       loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
@@ -341,7 +341,7 @@ void main() {
             );
           },
     );
-    final result = (await online.execute(
+    final result = (await usecase.execute(
       [group],
       november,
       ownerId: 'online:a',
@@ -520,7 +520,7 @@ void main() {
     ]);
   });
 
-  test('オンラインではグループ所有者ではなく現在の利用者を端末カレンダーの表示元にする', () async {
+  test('グループ所有者ではなく現在の利用者を端末カレンダーの表示元にする', () async {
     final current = MockCurrentUserService();
     when(current.getCurrentUser()).thenAnswer(
       (_) async => const User(
@@ -529,13 +529,13 @@ void main() {
         isVerified: true,
       ),
     );
-    final online = GetAndroidWidgetCalendarCacheUsecase(
+    final usecase = GetAndroidWidgetCalendarCacheUsecase(
       loadSharedGroup: loadGroup(events, labels),
       loadSharedItineraries: emptyItineraries,
       expander: CalendarRecurrenceExpander(IanaCalendarTimeZone()),
       currentUser: current,
     );
-    final cache = (await online.execute(
+    final cache = (await usecase.execute(
       [group],
       DateTime(2026, 11),
       ownerId: 'owner',
