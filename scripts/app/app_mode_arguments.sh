@@ -4,11 +4,11 @@ resolve_memora_app_mode() {
   local app_mode="${1:-online}"
 
   case "$app_mode" in
-    online|offline)
+    online)
       printf '%s\n' "$app_mode"
       ;;
     *)
-      echo 'アプリモードにはonline、offlineのいずれかを指定してください。' >&2
+      echo 'アプリモードにはonlineを指定してください。' >&2
       return 1
       ;;
   esac
