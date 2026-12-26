@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:memora/presentation/shared/dialogs/custom_date_picker_dialog.dart';
 import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,7 +73,11 @@ void main() {
     expect(saved.recurrenceRule, 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH,SA;COUNT=10');
     expect(tester.takeException(), isNull);
   });
-  testWidgets('単発予定を毎日に変更しタイムゾーン入力なしで日本時間を保存できる', (tester) async {
+  testWidgets('端末の地域を初期表示し、終了だけ都市を選んで毎日の予定に保存する', (tester) async {
+    const channel = MethodChannel('memora/device_time_zone');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => 'Asia/Tokyo');
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     final harness = CalendarTestHarness()
       ..savedEvents.add(calendarTestEvent('e', '予定'));
     await harness.pump(tester);
@@ -92,8 +97,16 @@ void main() {
     await calendarTapVisible(tester, find.text('毎日').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.widgetWithText(TextFormField, '開始タイムゾーン'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, '終了タイムゾーン'), findsOneWidget);
+    expect(find.text('東京'), findsNWidgets(2));
+    await calendarTapVisible(tester, find.byTooltip('終了タイムゾーンを編集'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.text('ロサンゼルス'));
+    await tester.tap(find.text('ロサンゼルス'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('東京'), findsOneWidget);
+    expect(find.text('ロサンゼルス'), findsOneWidget);
     await calendarTapVisible(tester, find.text('保存'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -102,6 +115,7 @@ void main() {
             as CalendarEventDto;
     expect(saved.recurrenceRule, 'FREQ=DAILY');
     expect(saved.timeZone, 'Asia/Tokyo');
+    expect(saved.endTimeZone, 'America/Los_Angeles');
   });
   testWidgets('独立した通常予定は復元操作や系列の変更範囲を表示せず通常編集する', (tester) async {
     final normal = calendarTestEvent('normal', '独立した予定');
