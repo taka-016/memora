@@ -390,12 +390,8 @@ class SharedCalendarCache implements CalendarEventCache {
     DateTime? end,
   ) {
     if (event.recurrenceRule == null) return month.display.includes(event);
-    final from = event.isAllDay
-        ? DateTime.utc(month.from.year, month.from.month)
-        : month.from;
-    final to = event.isAllDay
-        ? DateTime.utc(month.to.year, month.to.month)
-        : month.to;
+    final from = event.isAllDay ? month.display.firstDate : month.queryFrom;
+    final to = event.isAllDay ? month.display.afterLastDate : month.queryTo;
     return start.isBefore(to) &&
         (end == null ||
             end.isAfter(from) ||
