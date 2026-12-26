@@ -47,7 +47,6 @@ internal data class CalendarWidgetMonth(
 
 internal data class CalendarWidgetCache(
     val cacheScope: String,
-    val sourceMode: String,
     val months: Map<LocalDate, CalendarWidgetMonth>,
     val lastUpdatedAt: String,
     val deviceCalendarOwnerId: String? = null,
@@ -57,7 +56,7 @@ internal data class CalendarWidgetCache(
 internal object CalendarWidgetData {
     private const val CACHE_KEY = "memora_widget_calendar_cache"
     private const val SELECTED_DATE_KEY = "memora_widget_calendar_selected_date"
-    private const val TARGET_GROUP_KEY = "memora_widget_calendar_scope"
+    private const val TARGET_GROUP_KEY = "memora_widget_calendar_selection_scope"
     private var path: String? = null
     private var modifiedAt = -1L
     private var length = -1L
@@ -118,7 +117,7 @@ internal object CalendarWidgetData {
                 )
             }
             val loaded = CalendarWidgetCache(
-                root.getString("cacheScope"), root.getString("sourceMode"), parsedMonths,
+                root.getString("cacheScope"), parsedMonths,
                 root.optString("lastUpdatedAt"),
                 itineraryLoadError = root.optString("itineraryLoadError"),
                 deviceCalendarOwnerId = if (root.isNull("deviceCalendarOwnerId")) null else root.getString("deviceCalendarOwnerId"),
@@ -129,7 +128,7 @@ internal object CalendarWidgetData {
             cache = loaded
         }
         cache?.takeIf {
-            it.cacheScope == scope(context) && it.sourceMode == "online"
+            it.cacheScope == scope(context)
         }
     }.getOrNull()
 

@@ -211,7 +211,6 @@ class GetAndroidWidgetCalendarCacheUsecase {
       'itineraryLoadError': itineraryLoadError,
       'cacheScope': CalendarWidgetSelection.encodeScope(ownerId, visibleIds),
       'visibleGroupIds': visibleIds,
-      'sourceMode': 'online',
       'synchronized': synchronized && itineraryLoadError.isEmpty,
       'deviceCalendarOwnerId': deviceOwner,
       ...cachedMonths[dayFormat(first)]!,

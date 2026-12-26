@@ -18,7 +18,7 @@ class HomeWidgetCalendarCacheStorage {
   Future<String?> loadScope() => HomeWidget.getWidgetData<String>(scopeKey);
 
   static const cacheKey = 'memora_widget_calendar_cache';
-  static const scopeKey = 'memora_widget_calendar_scope';
+  static const scopeKey = 'memora_widget_calendar_selection_scope';
 
   Future<T> _synchronizeScope<T>(Future<T> Function() action) =>
       LocalCalendarWidgetLock().run('scope', action);
@@ -144,8 +144,7 @@ class HomeWidgetCalendarCacheStorage {
     final months = <String, Object?>{
       if (previousMonths is Map<String, dynamic> &&
           previous?['cacheScope'] == cache['cacheScope'] &&
-          previous?['groupId'] == cache['groupId'] &&
-          previous?['sourceMode'] == cache['sourceMode'])
+          previous?['groupId'] == cache['groupId'])
         for (final entry in previousMonths.entries)
           if (entry.value case {'days': List<dynamic>()})
             if (DateTime.tryParse(entry.key) case final date?)

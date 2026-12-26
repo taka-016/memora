@@ -55,7 +55,7 @@ final captureCalendarTripChangeProvider =
     });
 
 final sharedCalendarItineraryCacheProvider = Provider<SharedCalendarCache>(
-  (ref) => SharedCalendarCache(namespace: 'calendar_itineraries_v2'),
+  (ref) => SharedCalendarCache(namespace: 'calendar_itineraries_v3'),
 );
 
 final calendarItineraryQueryServiceProvider =

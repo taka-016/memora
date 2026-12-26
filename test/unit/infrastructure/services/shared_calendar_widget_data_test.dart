@@ -96,13 +96,13 @@ void main() {
     final october = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 10));
     final november = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 11));
     final periods = [previous, october, november];
-    await appCache.saveEvents('online:a', 'g', quarter, []);
-    await appCache.saveLabels('online:a', 'g', const [], observedAt: 1);
+    await appCache.saveEvents('a', 'g', quarter, []);
+    await appCache.saveLabels('a', 'g', const [], observedAt: 1);
     final requests = <CalendarEventPeriod>[];
     var labelsRead = 0;
     final loader = SharedCalendarWidgetData(
       cache: widgetCache,
-      currentOwnerId: () => 'online:a',
+      currentOwnerId: () => 'a',
       fetchEvents: (groupId, {required period}) async {
         expect(groupId, 'g');
         requests.add(period);
@@ -121,7 +121,7 @@ void main() {
       },
     );
 
-    final data = await loader.load('online:a', 'g', periods, force: false);
+    final data = await loader.load('a', 'g', periods, force: false);
     expect(data.labels, isEmpty);
     expect(data.synchronizedPeriods, {previous});
     expect(data.sourceFiles.entries.single.value, greaterThan(0));
@@ -129,30 +129,24 @@ void main() {
     expect(data.eventsByPeriod.keys, periods);
     expect(requests, [previous]);
     expect(labelsRead, 0);
-    expect(await appCache.loadEvents('online:a', 'g', previous), isEmpty);
+    expect(await appCache.loadEvents('a', 'g', previous), isEmpty);
 
     requests.clear();
-    final cached = await loader.load('online:a', 'g', periods, force: false);
+    final cached = await loader.load('a', 'g', periods, force: false);
     expect(requests, isEmpty);
     expect(cached.synchronizedPeriods, isEmpty);
     expect(cached.observedAt, data.observedAt);
 
-    await loader.load(
-      'online:a',
-      'g',
-      periods,
-      force: false,
-      forceLabels: true,
-    );
+    await loader.load('a', 'g', periods, force: false, forceLabels: true);
     expect(requests, isEmpty);
     expect(labelsRead, 1);
 
-    await loader.load('online:a', 'g', periods, force: true);
+    await loader.load('a', 'g', periods, force: true);
     expect(requests, [
       CalendarEventPeriod(from: previous.from, to: november.to),
     ]);
     expect(labelsRead, 2);
-    expect((await appCache.loadLabels('online:a', 'g'))?.single.id, 'label');
+    expect((await appCache.loadLabels('a', 'g'))?.single.id, 'label');
   });
 
   test('不足月で系列を見つけたときは親予定の取消を取得済みの月にも反映する', () async {
@@ -176,11 +170,11 @@ void main() {
         CalendarEventOverride(originalStartDateTime: DateTime.utc(2026, 12, 4)),
       ],
     );
-    await appCache.saveEvents('online:a', 'g', december, []);
+    await appCache.saveEvents('a', 'g', december, []);
     final requests = <CalendarEventPeriod>[];
     final loader = SharedCalendarWidgetData(
       cache: SharedCalendarCache(directory: () async => directory),
-      currentOwnerId: () => 'online:a',
+      currentOwnerId: () => 'a',
       fetchEvents: (_, {required period}) async {
         requests.add(period);
         return [decemberSeries];
@@ -188,10 +182,7 @@ void main() {
       fetchLabels: (_) async => [],
     );
 
-    final data = await loader.load('online:a', 'g', [
-      october,
-      december,
-    ], force: false);
+    final data = await loader.load('a', 'g', [october, december], force: false);
     expect(requests, [october]);
     expect(data.eventsByPeriod, {
       october: [decemberSeries],
@@ -218,11 +209,11 @@ void main() {
       version: 1,
     );
     final updated = series.copyWith(recurrenceRule: 'FREQ=DAILY', version: 2);
-    await cache.saveEvents('online:a', 'g', november, []);
+    await cache.saveEvents('a', 'g', november, []);
     final requests = <CalendarEventPeriod>[];
     final loader = SharedCalendarWidgetData(
       cache: cache,
-      currentOwnerId: () => 'online:a',
+      currentOwnerId: () => 'a',
       fetchEvents: (_, {required period}) async {
         requests.add(period);
         return [requests.length == 1 ? series : updated];
@@ -230,7 +221,7 @@ void main() {
       fetchLabels: (_) async => [],
     );
 
-    final data = await loader.load('online:a', 'g', [
+    final data = await loader.load('a', 'g', [
       october,
       november,
       december,
@@ -254,14 +245,12 @@ void main() {
       isAllDay: false,
     );
     final edited = original.copyWith(title: '編集後', version: 2);
-    await appCache.saveEvents('online:a', 'g', month, [
-      original,
-    ], observedAt: 1);
+    await appCache.saveEvents('a', 'g', month, [original], observedAt: 1);
     final loader = SharedCalendarWidgetData(
       cache: SharedCalendarCache(directory: () async => directory),
-      currentOwnerId: () => 'online:a',
+      currentOwnerId: () => 'a',
       fetchEvents: (_, {required period}) async {
-        await appCache.applyEventChanges('online:a', [
+        await appCache.applyEventChanges('a', [
           (
             groupId: 'g',
             eventId: edited.id,
@@ -274,7 +263,7 @@ void main() {
       },
       fetchLabels: (_) async => [],
     );
-    final data = await loader.load('online:a', 'g', [month], force: true);
+    final data = await loader.load('a', 'g', [month], force: true);
     expect(data.eventsByPeriod[month], [edited]);
   });
 }

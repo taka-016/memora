@@ -118,7 +118,7 @@ void main() {
     final cache = SharedCalendarCache(directory: () async => directory);
     final period = CalendarEventPeriod.forQuarter(DateTime(2026, 11));
     const groupId = 'g';
-    const ownerId = 'online:a';
+    const ownerId = 'a';
     final saved = CalendarEventDto(
       id: 'widget',
       groupId: groupId,
@@ -191,7 +191,7 @@ void main() {
     final october = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 10));
     final november = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 11));
     final december = CalendarEventPeriod.forCalendarMonth(DateTime(2026, 12));
-    const owner = 'online:a';
+    const owner = 'a';
     final parent = CalendarEventDto(
       id: 'series',
       groupId: 'g',
@@ -280,7 +280,7 @@ void main() {
     addTearDown(() => directory.delete(recursive: true));
     final cache = SharedCalendarCache(directory: () async => directory);
     final period = CalendarEventPeriod.forQuarter(DateTime(2026, 10));
-    const owner = 'online:a';
+    const owner = 'a';
     final parents = StreamController<QuerySnapshot<Map<String, dynamic>>>();
     addTearDown(parents.close);
     final recurringQuery = MockQuery();
@@ -372,7 +372,7 @@ void main() {
     );
     addTearDown(() => directory.delete(recursive: true));
     final cache = SharedCalendarCache(directory: () async => directory);
-    const owner = 'online:a';
+    const owner = 'a';
     const cached = CalendarLabelDto(
       id: 'old',
       groupId: 'g',

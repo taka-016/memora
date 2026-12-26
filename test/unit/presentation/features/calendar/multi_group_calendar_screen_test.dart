@@ -118,7 +118,7 @@ void main() {
           appClockProvider.overrideWithValue(
             FixedAppClock(DateTime(2026, 11, 14)),
           ),
-          calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+          calendarSettingsOwnerProvider.overrideWithValue('self'),
           calendarGroupSettingsNotifierProvider.overrideWith(
             _PartialSettings.new,
           ),
@@ -151,7 +151,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+          calendarSettingsOwnerProvider.overrideWithValue('self'),
           calendarGroupSettingsNotifierProvider.overrideWith(() => settings),
           calendarNotifierProvider('g').overrideWith(_Calendar.new),
           externalCalendarSupportedProvider.overrideWithValue(false),
@@ -184,7 +184,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+          calendarSettingsOwnerProvider.overrideWithValue('self'),
           calendarGroupSettingsNotifierProvider.overrideWith(() => settings),
           externalCalendarSupportedProvider.overrideWithValue(false),
           getGroupWithMembersByIdUsecaseProvider.overrideWithValue(
@@ -227,7 +227,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+          calendarSettingsOwnerProvider.overrideWithValue('self'),
           calendarGroupSettingsNotifierProvider.overrideWith(_Settings.new),
           externalCalendarSupportedProvider.overrideWithValue(false),
           calendarNotifierProvider('g').overrideWith(_Calendar.new),

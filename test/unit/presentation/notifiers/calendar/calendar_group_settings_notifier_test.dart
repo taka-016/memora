@@ -64,7 +64,7 @@ void main() {
           widgetUpdates++;
         }),
         prepareCalendarWidgetRefreshProvider.overrideWithValue(setWidgetScope),
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarSettingsMemberIdProvider.overrideWithValue('self'),
         calendarGroupSettingsStorageProvider.overrideWithValue(storage),
       ],
@@ -88,7 +88,7 @@ void main() {
     container.dispose();
     container = ProviderContainer(
       overrides: [
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarSettingsMemberIdProvider.overrideWithValue('self'),
         calendarGroupSettingsStorageProvider.overrideWithValue(storage),
         calendarWidgetGroupsChangedProvider.overrideWithValue(() async {
@@ -124,7 +124,7 @@ void main() {
   });
 
   test('起動時にウィジェットの表示対象が同じなら取得を開始しない', () async {
-    widgetScope = '["online","online:self",["a"]]';
+    widgetScope = '["self",["a"]]';
     groups(['a', 'b']);
     await pumpEventQueue();
 
@@ -139,14 +139,14 @@ void main() {
         .setVisibleGroups({'b'});
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["b"]]');
+    expect(widgetScope, '["self",["b"]]');
     expect(widgetUpdates, 1);
   });
 
   Future<_StartupCommonData> startWithUnconfirmedGroups() async {
     container.dispose();
     storage.value = CalendarGroupSettings(visibleGroupIds: {'a', 'b'});
-    widgetScope = '["online","online:self",["a"]]';
+    widgetScope = '["self",["a"]]';
     final common = _StartupCommonData();
     container = ProviderContainer(
       overrides: [
@@ -154,10 +154,10 @@ void main() {
           widgetUpdates++;
         }),
         prepareCalendarWidgetRefreshProvider.overrideWithValue(setWidgetScope),
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarSettingsMemberIdProvider.overrideWithValue('self'),
         calendarGroupSettingsStorageProvider.overrideWithValue(storage),
-        startupCommonDataOwnerProvider.overrideWithValue('online:self'),
+        startupCommonDataOwnerProvider.overrideWithValue('self'),
         startupCommonDataNotifierProvider.overrideWith(() => common),
       ],
     );
@@ -177,7 +177,7 @@ void main() {
           .visibleGroupIds,
       {'a', 'b'},
     );
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     common.confirmGroups();
     groups(['a']);
     await pumpEventQueue();
@@ -186,35 +186,35 @@ void main() {
 
   test('所属の確認前でも利用者が表示グループを変更したら更新する', () async {
     await startWithUnconfirmedGroups();
-    widgetScope = '["online","online:self",["a","b"]]';
+    widgetScope = '["self",["a","b"]]';
 
     await container
         .read(calendarGroupSettingsNotifierProvider.notifier)
         .setVisibleGroups({'a'});
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     expect(widgetUpdates, 1);
   });
 
   test('起動中に非表示の所属グループだけが変わっても取得しない', () async {
-    widgetScope = '["online","online:self",["a"]]';
+    widgetScope = '["self",["a"]]';
     groups(['a', 'b']);
     await pumpEventQueue();
 
     groups(['a', 'c']);
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     expect(widgetUpdates, 0);
   });
 
   test('起動時に保存済みの表示対象から所属グループが外れたら更新する', () async {
-    widgetScope = '["online","online:self",["a","removed"]]';
+    widgetScope = '["self",["a","removed"]]';
     groups(['a', 'b']);
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     expect(widgetUpdates, 1);
   });
 
@@ -463,7 +463,7 @@ void main() {
         widgetUpdates++;
       }),
       prepareCalendarWidgetRefreshProvider.overrideWithValue(setWidgetScope),
-      calendarSettingsOwnerProvider.overrideWithValue('online:other'),
+      calendarSettingsOwnerProvider.overrideWithValue('other'),
       calendarSettingsMemberIdProvider.overrideWithValue('other'),
       calendarGroupSettingsStorageProvider.overrideWithValue(storage),
     ]);

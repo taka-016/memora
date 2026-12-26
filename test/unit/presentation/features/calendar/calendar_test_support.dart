@@ -200,7 +200,7 @@ class CalendarTestHarness {
             FakeWatchCalendarItineraryEventsUsecase((_, _) => Stream.value([])),
           ),
           calendarEventQueryServiceProvider.overrideWithValue(eventQuery),
-          calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
+          calendarSettingsOwnerProvider.overrideWithValue('owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
             () => TestCalendarGroupSettingsNotifier(
               defaultGroupId: noDefaultGroup ? null : 'g1',

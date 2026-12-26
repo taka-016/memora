@@ -236,7 +236,7 @@ void main() {
     final result = (await usecase.execute(
       [group],
       december,
-      ownerId: 'online:a',
+      ownerId: 'a',
       publishedMonths: [march],
     ))!;
     final months = result['months'] as Map;
@@ -291,7 +291,7 @@ void main() {
       final cache = await usecase.execute(
         [group, anotherGroup],
         month,
-        ownerId: 'online:account',
+        ownerId: 'account',
       );
       return cache!['synchronized'];
     }
@@ -344,7 +344,7 @@ void main() {
     final result = (await usecase.execute(
       [group],
       november,
-      ownerId: 'online:a',
+      ownerId: 'a',
       publishedMonths: [september],
       forceLabels: true,
     ))!;
@@ -406,7 +406,6 @@ void main() {
       DateTime(2026, 11),
       ownerId: 'owner',
     ))!;
-    expect(cache['sourceMode'], 'online');
     expect(cache['visibleGroupIds'], ['group']);
     final days = cache['days'] as List;
     expect(days[8]['holidayName'], '文化の日');

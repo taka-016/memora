@@ -16,7 +16,7 @@ void main() {
   group('AndroidWidgetPeriodicUpdate', () {
     test('カレンダーの利用者があれば定期更新を回復する', () {
       final source = File(_fallbackSchedulerPath).readAsStringSync();
-      expect(source, contains('memora_widget_calendar_scope'));
+      expect(source, contains('memora_widget_calendar_selection_scope'));
       expect(source, contains('calendarScope.isEmpty()'));
     });
 

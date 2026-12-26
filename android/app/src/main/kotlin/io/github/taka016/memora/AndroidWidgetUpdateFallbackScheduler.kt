@@ -45,7 +45,7 @@ object AndroidWidgetUpdateFallbackScheduler {
 
     fun recoverIfOverdue(context: Context) {
         val preferences = homeWidgetPreferences(context)
-        val calendarScope = preferences.getString("memora_widget_calendar_scope", null).orEmpty()
+        val calendarScope = preferences.getString("memora_widget_calendar_selection_scope", null).orEmpty()
         if (calendarScope.isEmpty()) {
             return
         }

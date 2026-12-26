@@ -8,7 +8,7 @@ class SharedPreferencesCalendarGroupSettingsStorage
     implements CalendarGroupSettingsStorage {
   const SharedPreferencesCalendarGroupSettingsStorage();
   String _key(String ownerId) =>
-      'calendar_groups_${Uri.encodeComponent(ownerId)}';
+      'calendar_group_settings_${Uri.encodeComponent(ownerId)}';
 
   @override
   Future<CalendarGroupSettings> load(String ownerId) async {

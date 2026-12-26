@@ -44,7 +44,7 @@ void main() {
           watchCalendarItineraryEventsUsecaseProvider.overrideWithValue(
             FakeWatchCalendarItineraryEventsUsecase((_, _) => Stream.value([])),
           ),
-          calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
+          calendarSettingsOwnerProvider.overrideWithValue('owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
             () => TestCalendarGroupSettingsNotifier(),
           ),

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:memora/application/dtos/group/group_dto.dart';
-import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/queries/group/group_query_service.dart';
 import 'package:memora/application/services/calendar_group_settings_storage.dart';
 import 'package:memora/application/usecases/member/get_current_member_usecase.dart';
@@ -19,7 +18,7 @@ class CalendarWidgetSelection {
   static String encodeScope(
     String? ownerId,
     Iterable<String> visibleGroupIds,
-  ) => jsonEncode(['online', ownerId, visibleGroupIds.toList()..sort()]);
+  ) => jsonEncode([ownerId, visibleGroupIds.toList()..sort()]);
 }
 
 class GetCalendarWidgetSelectionUsecase {
@@ -35,7 +34,7 @@ class GetCalendarWidgetSelectionUsecase {
   Future<CalendarWidgetSelection?> execute() async {
     final member = await currentMember.execute();
     if (member == null) return null;
-    final ownerId = _ownerId(member);
+    final ownerId = member.accountId;
     if (ownerId == null) return null;
     final memberships = await groups.getGroupsWithMembersByMemberId(member.id);
     final settings = await storage.load(ownerId);
@@ -51,7 +50,7 @@ class GetCalendarWidgetSelectionUsecase {
   Future<String?> loadCurrentScope() async {
     final member = await currentMember.execute();
     if (member == null) return null;
-    final ownerId = _ownerId(member);
+    final ownerId = member.accountId;
     if (ownerId == null) return null;
     final groupIds = await groups.getGroupIdsByMemberId(member.id);
     final settings = await storage.load(ownerId);
@@ -59,10 +58,5 @@ class GetCalendarWidgetSelectionUsecase {
       ownerId,
       settings.visibleGroupIds.intersection(groupIds),
     );
-  }
-
-  String? _ownerId(MemberDto member) {
-    final id = member.accountId;
-    return id == null ? null : 'online:$id';
   }
 }

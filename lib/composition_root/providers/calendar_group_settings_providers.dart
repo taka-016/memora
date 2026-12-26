@@ -20,8 +20,7 @@ final calendarSettingsMemberIdProvider = Provider<String?>(
   (ref) => ref.watch(currentMemberNotifierProvider).member?.id,
 );
 final calendarSettingsOwnerProvider = Provider<String?>((ref) {
-  final id = ref.watch(authNotifierProvider).user?.id;
-  return id == null ? null : 'online:$id';
+  return ref.watch(authNotifierProvider).user?.id;
 });
 
 final calendarWidgetGroupsChangedProvider = Provider<Future<void> Function()>(

@@ -44,7 +44,7 @@ void main() {
     activeStorage = storage;
     widgetKinds = () async => {AndroidWidgetKind.calendar};
     current = CalendarWidgetSelection(
-      ownerId: 'online:a',
+      ownerId: 'a',
       visibleGroups: const [
         GroupDto(id: 'a', ownerId: 'a', name: '家族', members: []),
       ],
