@@ -11,7 +11,6 @@ const _fallbackReceiverPath =
     'android/app/src/main/kotlin/io/github/taka016/memora/AndroidWidgetUpdateFallbackReceiver.kt';
 const _widgetInfoPath = 'android/app/src/main/res/xml/calendar_widget_info.xml';
 const _androidManifestPath = 'android/app/src/main/AndroidManifest.xml';
-const _buildGradlePath = 'android/app/build.gradle.kts';
 
 void main() {
   group('AndroidWidgetPeriodicUpdate', () {
@@ -33,37 +32,16 @@ void main() {
       expect(source, contains('memora_android_widget_periodic_update'));
     });
 
-    test('ビルド設定で通常登録のネットワーク制約を選択する', () {
+    test('ウィジェットの定期・即時更新にはネットワーク接続が必要', () {
       final source = File(_backgroundUpdatePath).readAsStringSync();
+      expect(source, contains('networkType: NetworkType.connected'));
 
-      expect(source, contains('Constraints('));
-      expect(source, contains('AppModeBuildConfiguration.fromEnvironment()'));
+      final fallback = File(_fallbackSchedulerPath).readAsStringSync();
       expect(
-        source,
-        contains('constraints: androidWidgetNetworkConstraints(mode)'),
+        fallback,
+        contains('.setRequiredNetworkType(NetworkType.CONNECTED)'),
       );
-    });
-
-    test('フォールバックの定期・即時登録にも同じモードの制約を適用する', () {
-      final source = File(_fallbackSchedulerPath).readAsStringSync();
-      final buildGradle = File(_buildGradlePath).readAsStringSync();
-
-      expect(buildGradle, contains('project.findProperty("dart-defines")'));
-      expect(buildGradle, contains('MEMORA_APP_MODE='));
-      expect(
-        buildGradle,
-        contains('buildConfigField("String", "RESOLVED_APP_MODE"'),
-      );
-      expect(source, isNot(contains('flutter.resolved_app_mode')));
-      expect(source, contains('BuildConfig.RESOLVED_APP_MODE'));
-      expect(
-        source.indexOf('BuildConfig.RESOLVED_APP_MODE'),
-        lessThan(source.indexOf('Constraints.Builder()')),
-      );
-      expect(source, contains('"offline" -> NetworkType.NOT_REQUIRED'));
-      expect(source, contains('"online" -> NetworkType.CONNECTED'));
-      expect(source, contains('else -> return'));
-      expect('.setConstraints(constraints)'.allMatches(source).length, 2);
+      expect('.setConstraints(constraints)'.allMatches(fallback).length, 2);
     });
 
     test('起動時にウィジェットの操作コールバックを登録する', () {
@@ -71,14 +49,11 @@ void main() {
       expect(source, contains('registerAndroidWidgetInteractivityCallback();'));
     });
 
-    test('予定通知の登録とバックグラウンド処理はビルド設定を使う', () {
+    test('予定通知の定期更新にはネットワーク接続が必要', () {
       final source = File(
         'lib/composition_root/calendar_notification_background.dart',
       ).readAsStringSync();
-      expect(
-        'AppModeBuildConfiguration.fromEnvironment()'.allMatches(source).length,
-        2,
-      );
+      expect(source, contains('networkType: NetworkType.connected'));
     });
 
     test('バックグラウンド更新失敗時も次の通常周期を維持する', () {
@@ -91,6 +66,16 @@ void main() {
       expect(
         source,
         contains('return await _refreshAndroidWidgetFromBackground();'),
+      );
+      final prepareLog = source.indexOf(
+        'logger = AppServicesFactory.create().log;',
+      );
+      expect(prepareLog, greaterThanOrEqualTo(0));
+      expect(
+        prepareLog,
+        lessThan(
+          source.indexOf('return await _refreshAndroidWidgetFromBackground();'),
+        ),
       );
       expect(source, isNot(contains('return false;')));
       expect(source, isNot(contains('preserveExistingCacheOnEmpty: true')));

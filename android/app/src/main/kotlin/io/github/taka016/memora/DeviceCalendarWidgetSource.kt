@@ -9,7 +9,7 @@ import org.json.JSONArray
 
 internal object DeviceCalendarWidgetSource {
     fun read(context: Context, cache: CalendarWidgetCache, month: CalendarWidgetMonth): CalendarWidgetMonth {
-        if (BuildConfig.RESOLVED_APP_MODE != "online" || cache.sourceMode != "online" ||
+        if (cache.sourceMode != "online" ||
             cache.deviceCalendarOwnerId.isNullOrBlank() ||
             context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED
         ) return month

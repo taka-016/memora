@@ -7,7 +7,7 @@ import '../../infrastructure/services/firebase_auth_service_test.mocks.dart';
 
 void main() {
   group('AuthServiceFactory', () {
-    test('オンラインモードではFirebaseAuthServiceを返す', () {
+    test('FirebaseAuthServiceを返す', () {
       final container = ProviderContainer(
         overrides: [firebaseAuthProvider.overrideWithValue(MockFirebaseAuth())],
       );

@@ -1,5 +1,3 @@
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -25,10 +23,6 @@ class MemberManagement extends HookConsumerWidget {
     final managementProvider = memberManagementNotifierProvider(currentMember);
     final state = ref.watch(memberManagementNotifierProvider(currentMember));
     final managementNotifier = ref.read(managementProvider.notifier);
-    final invitationsAvailable = ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.invitations)
-        .isAvailable;
     final isMemberOperationInProgressRef = useRef(false);
 
     void showSnackBar(String message) {
@@ -154,9 +148,6 @@ class MemberManagement extends HookConsumerWidget {
                   TextButton(
                     onPressed: () async {
                       try {
-                        ref
-                            .read(appCapabilitiesProvider)
-                            .requireAvailable(AppFeature.sharing);
                         await SharePlus.instance.share(
                           ShareParams(
                             text:
@@ -253,8 +244,7 @@ class MemberManagement extends HookConsumerWidget {
             failureMessage: '更新に失敗しました',
           ),
           onInvite:
-              invitationsAvailable &&
-                  targetMember.id != currentMember.id &&
+              targetMember.id != currentMember.id &&
                   targetMember.accountId == null
               ? (memberDto) async {
                   await handleMemberInvite(memberDto, dialogContext);

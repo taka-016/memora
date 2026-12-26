@@ -3,34 +3,16 @@ import 'package:memora/infrastructure/services/token_group_ids.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:memora/infrastructure/database/offline_database.dart';
 
 class DeviceCalendarMembershipSource {
   const DeviceCalendarMembershipSource({
     this.watchIds = watchTokenGroupIds,
     this.firestore,
-    this.database,
   });
   final Stream<Set<String>> Function(String) watchIds;
   final FirebaseFirestore? firestore;
-  final OfflineDatabase? database;
 
   Stream<void> changes(String memberId) {
-    final local = database;
-    if (local != null) {
-      return local
-          .tableUpdates()
-          .where(
-            (updates) => updates.any(
-              (update) => const {
-                'groups',
-                'group_members',
-                'members',
-              }.contains(update.table),
-            ),
-          )
-          .map((_) {});
-    }
     late StreamController<void> controller;
     StreamSubscription<Set<String>>? memberships;
     final subscriptions =

@@ -1,3 +1,4 @@
+import 'package:memora/application/models/app_availability.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:memora/application/models/app_theme_mode.dart';
 import 'package:memora/composition_root/providers/theme_providers.dart';
@@ -6,6 +7,7 @@ import 'package:memora/composition_root/providers/app_availability_providers.dar
 import 'package:memora/application/usecases/app_availability/check_app_availability_usecase.dart';
 import 'package:mockito/mockito.dart';
 
+import '../../application/usecases/app_availability/check_app_availability_usecase_test.mocks.dart';
 import 'app_availability_gate_test.mocks.dart';
 
 import 'dart:async';
@@ -94,6 +96,13 @@ void main() {
   });
   testWidgets('テーマ読み込みで初回描画が保留されている間は通常再登録の遅延を開始しない', (tester) async {
     final calls = <String>[];
+    final availability = MockAppAvailabilitySource();
+    when(availability.load()).thenAnswer(
+      (_) async => const AppAvailabilitySettings(
+        minimumBuildNumber: 0,
+        isMaintenance: false,
+      ),
+    );
     final theme = Completer<AppThemeMode>();
     final storage = MockAppThemeModeStorage();
     when(storage.load()).thenAnswer((_) => theme.future);
@@ -111,7 +120,10 @@ void main() {
           startupBackgroundRegistrationProvider.overrideWithValue(registration),
           appThemeModeStorageProvider.overrideWithValue(storage),
           checkAppAvailabilityUsecaseProvider.overrideWithValue(
-            const CheckAppAvailabilityUsecase.unrestricted(),
+            CheckAppAvailabilityUsecase(
+              source: availability,
+              loadBuildNumber: () async => 1,
+            ),
           ),
         ],
         child: const StartupBackgroundTasks(

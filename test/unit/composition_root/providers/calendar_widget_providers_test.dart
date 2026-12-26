@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/usecases/android_widget/get_calendar_widget_selection_usecase.dart';
 import 'package:memora/application/usecases/android_widget/get_android_widget_calendar_cache_usecase.dart';
 import 'package:memora/application/usecases/android_widget/refresh_android_widget_caches_usecase.dart';
@@ -45,7 +44,6 @@ void main() {
     activeStorage = storage;
     widgetKinds = () async => {AndroidWidgetKind.calendar};
     current = CalendarWidgetSelection(
-      mode: AppMode.online,
       ownerId: 'online:a',
       visibleGroups: const [
         GroupDto(id: 'a', ownerId: 'a', name: '家族', members: []),
@@ -209,38 +207,6 @@ void main() {
     verify(selection.loadCurrentScope()).called(1);
   });
 
-  test('バックアップ復元後は取得済み月を引き継がない', () async {
-    await container.read(refreshCalendarWidgetProvider)(
-      null,
-      afterRestore: true,
-    );
-    verify(storage.save(any, retainMonthsWithin: 0)).called(1);
-  });
-  test('復元後の取得中に通常更新が入っても復元前の月を破棄する', () async {
-    final started = Completer<void>();
-    final done = Completer<Map<String, Object?>?>();
-    when(cache.execute(any, any, ownerId: anyNamed('ownerId'))).thenAnswer((_) {
-      started.complete();
-      return done.future;
-    });
-    final refresh = container.read(refreshCalendarWidgetProvider);
-    final restored = refresh(null, afterRestore: true);
-    await started.future;
-    final nextRequest = Completer<void>();
-    when(cache.execute(any, any, ownerId: anyNamed('ownerId'))).thenAnswer(
-      (_) async => {'cacheScope': current.cacheScope, 'month': '2026-11-01'},
-    );
-    widgetKinds = () async {
-      nextRequest.complete();
-      return {AndroidWidgetKind.calendar};
-    };
-    final latest = refresh(null);
-    await nextRequest.future;
-    await Future<void>.value();
-    done.complete({'cacheScope': current.cacheScope, 'month': '2026-11-01'});
-    await Future.wait([restored, latest]);
-    verify(storage.save(any, retainMonthsWithin: 0)).called(1);
-  });
   test('取得中に所属が変われば旧スコープのキャッシュを公開しない', () async {
     final started = Completer<void>();
     final done = Completer<Map<String, Object?>?>();
@@ -253,7 +219,6 @@ void main() {
     await started.future;
     clearInteractions(storage);
     current = CalendarWidgetSelection(
-      mode: AppMode.online,
       ownerId: old.ownerId,
       visibleGroups: const [],
     );

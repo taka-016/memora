@@ -47,7 +47,7 @@ final class CalendarNotificationsNotifierProvider
 }
 
 String _$calendarNotificationsNotifierHash() =>
-    r'c8fbe29e96bea1631ad2c70718a7fabb3a322ee9';
+    r'5e6e430a47a83ca25ce28f81ce8d9b2bbe029e84';
 
 abstract class _$CalendarNotificationsNotifier
     extends $Notifier<CalendarNotificationsState> {

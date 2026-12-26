@@ -55,19 +55,17 @@ class MainActivity : FlutterActivity() {
             PlacesMethodChannelHandler.CHANNEL,
         ).setMethodCallHandler(PlacesMethodChannelHandler(applicationContext))
 
-        if (BuildConfig.RESOLVED_APP_MODE == "online") {
-            val handler = DeviceCalendarMethodChannelHandler(this)
-            deviceCalendar = handler
-            val messenger = flutterEngine.dartExecutor.binaryMessenger
-            MethodChannel(
-                messenger,
-                DeviceCalendarMethodChannelHandler.CHANNEL,
-                StandardMethodCodec.INSTANCE,
-                messenger.makeBackgroundTaskQueue(),
-            ).setMethodCallHandler(handler)
-            EventChannel(messenger, DeviceCalendarMethodChannelHandler.CHANGES_CHANNEL)
-                .setStreamHandler(handler)
-        }
+        val handler = DeviceCalendarMethodChannelHandler(this)
+        deviceCalendar = handler
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(
+            messenger,
+            DeviceCalendarMethodChannelHandler.CHANNEL,
+            StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue(),
+        ).setMethodCallHandler(handler)
+        EventChannel(messenger, DeviceCalendarMethodChannelHandler.CHANGES_CHANNEL)
+            .setStreamHandler(handler)
     }
 
     override fun onNewIntent(intent: Intent) {

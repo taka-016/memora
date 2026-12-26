@@ -1,6 +1,3 @@
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -32,10 +29,6 @@ class TopPage extends HookConsumerWidget {
       suppressKeyboardResize.value = false;
     }
     final resizeForKeyboard = !suppressKeyboardResize.value;
-    final authenticationAvailable = ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.authentication)
-        .isAvailable;
     final scaffoldKey = useMemoized(GlobalKey<ScaffoldState>.new);
     final isDrawerOpen = useState(false);
     final drawerCloseCompleter = useRef<Completer<void>?>(null);
@@ -103,8 +96,7 @@ class TopPage extends HookConsumerWidget {
 
     useEffect(
       () {
-        if (!authenticationAvailable ||
-            currentMemberState.status != CurrentMemberStatus.error ||
+        if (currentMemberState.status != CurrentMemberStatus.error ||
             currentMemberState.canRetry) {
           return null;
         }
@@ -198,11 +190,9 @@ class TopPage extends HookConsumerWidget {
         (state) => state.memberId,
       ),
     );
-    final isAuthenticated =
-        !authenticationAvailable ||
-        ref.watch(
-          authNotifierProvider.select((state) => state.isAuthenticated),
-        );
+    final isAuthenticated = ref.watch(
+      authNotifierProvider.select((state) => state.isAuthenticated),
+    );
 
     useEffect(
       () {
@@ -271,7 +261,7 @@ class TopPage extends HookConsumerWidget {
             : _buildBottomNavigationBar(context, ref, closeDrawer),
         body:
             currentMemberState.status == CurrentMemberStatus.error &&
-                (!authenticationAvailable || currentMemberState.canRetry)
+                currentMemberState.canRetry
             ? Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -442,23 +432,13 @@ class TopPage extends HookConsumerWidget {
           _buildDrawerHeader(context, ref),
           ..._buildDrawerItems(context, ref, closeDrawer),
           const Divider(),
-          if (ref
-              .watch(appCapabilitiesProvider)
-              .availability(AppFeature.authentication)
-              .isAvailable)
-            _buildLogoutItem(ref),
+          _buildLogoutItem(ref),
         ],
       ),
     );
   }
 
   Widget _buildDrawerHeader(BuildContext context, WidgetRef ref) {
-    if (!ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.authentication)
-        .isAvailable) {
-      return _buildUserDrawerHeader(context, 'オフラインモード');
-    }
     final authState = ref.watch(authNotifierProvider);
 
     if (!authState.isAuthenticated) {
@@ -527,11 +507,7 @@ class TopPage extends HookConsumerWidget {
         icon: Icons.shopping_cart_outlined,
         label: '買い物リスト',
       ),
-      if (ref
-          .watch(appCapabilitiesProvider)
-          .availability(AppFeature.maps)
-          .isAvailable)
-        (item: AppNavigationItem.map, icon: Icons.map, label: '地図'),
+      (item: AppNavigationItem.map, icon: Icons.map, label: '地図'),
       (
         item: AppNavigationItem.memberManagement,
         icon: Icons.people,

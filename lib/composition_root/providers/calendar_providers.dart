@@ -7,8 +7,6 @@ import 'package:memora/application/usecases/calendar/calendar_label_management_u
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/application/usecases/calendar/watch_calendar_group_usecase.dart';
 import 'package:memora/infrastructure/queries/calendar/firestore_calendar_group_watch_query_service.dart';
-import 'package:memora/application/models/app_mode.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/application/usecases/calendar/watch_calendar_events_usecase.dart';
 import 'package:memora/application/usecases/calendar/watch_calendar_labels_usecase.dart';
 import 'package:memora/infrastructure/queries/calendar/firestore_calendar_label_watch_query_service.dart';
@@ -100,7 +98,6 @@ final changeCalendarRecurrenceUsecaseProvider =
 
 final watchCalendarEventsUsecaseProvider =
     Provider<WatchCalendarEventsUsecase?>((ref) {
-      if (ref.watch(appModeProvider) == AppMode.offline) return null;
       return WatchCalendarEventsUsecase.withWatcher(
         ref
             .watch(firestoreCalendarEventQueriesProvider)
@@ -110,7 +107,6 @@ final watchCalendarEventsUsecaseProvider =
 
 final watchCalendarLabelsUsecaseProvider =
     Provider<WatchCalendarLabelsUsecase?>((ref) {
-      if (ref.watch(appModeProvider) == AppMode.offline) return null;
       return WatchCalendarLabelsUsecase(
         FirestoreCalendarLabelWatchQueryService(
           firestore: ref.watch(firebaseFirestoreProvider),
@@ -123,7 +119,6 @@ final watchCalendarLabelsUsecaseProvider =
 final watchCalendarGroupUsecaseProvider = Provider<WatchCalendarGroupUsecase?>((
   ref,
 ) {
-  if (ref.watch(appModeProvider) == AppMode.offline) return null;
   return WatchCalendarGroupUsecase(
     FirestoreCalendarGroupWatchQueryService(
       ref.watch(firebaseFirestoreProvider),

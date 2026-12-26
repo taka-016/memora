@@ -1,44 +1,32 @@
 import 'package:memora/application/usecases/calendar/get_calendar_events_usecase.dart';
-import 'package:memora/application/exceptions/calendar_itinerary_load_exception.dart';
 import 'package:memora/application/dtos/calendar/calendar_label_dto.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/services/calendar/japanese_calendar.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
 import 'package:memora/application/models/calendar_widget_group_data.dart';
 import 'package:memora/application/services/current_user_service.dart';
-import 'package:memora/application/queries/calendar/calendar_event_query_service.dart';
-import 'package:memora/application/queries/calendar/calendar_label_query_service.dart';
 import 'package:memora/application/services/calendar/calendar_display_labels.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:memora/application/usecases/android_widget/get_calendar_widget_selection_usecase.dart';
-import 'package:memora/application/exceptions/calendar_trip_load_exception.dart';
 
 class GetAndroidWidgetCalendarCacheUsecase {
   const GetAndroidWidgetCalendarCacheUsecase({
-    required this.events,
-    required this.labels,
     required this.expander,
-    required this.mode,
-    this.currentUser,
-    this.loadSharedGroup,
-    this.loadItineraries,
-    this.loadSharedItineraries,
+    required this.currentUser,
+    required this.loadSharedGroup,
+    required this.loadSharedItineraries,
   });
 
-  final CalendarEventQueryService events;
-  final CalendarLabelQueryService labels;
   final CalendarRecurrenceExpander expander;
-  final AppMode mode;
-  final CurrentUserService? currentUser;
+  final CurrentUserService currentUser;
   final Future<CalendarWidgetGroupData> Function(
     String ownerId,
     String groupId,
     List<CalendarEventPeriod> periods, {
     required bool force,
     required bool forceLabels,
-  })?
+  })
   loadSharedGroup;
   final Future<CalendarWidgetGroupData> Function(
     String ownerId,
@@ -46,18 +34,12 @@ class GetAndroidWidgetCalendarCacheUsecase {
     List<CalendarEventPeriod> periods, {
     required bool force,
     required bool forceLabels,
-  })?
+  })
   loadSharedItineraries;
-  final Future<List<CalendarEventDto>> Function(
-    String groupId,
-    CalendarEventPeriod period,
-  )?
-  loadItineraries;
-
   Future<Map<String, Object?>?> execute(
     List<GroupDto> groups,
     DateTime month, {
-    String? ownerId,
+    required String ownerId,
     bool force = false,
     bool forceLabels = false,
     Iterable<DateTime> publishedMonths = const [],
@@ -81,9 +63,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
       ],
       for (final date in publishedMonths) DateTime(date.year, date.month),
     }.toList()..sort();
-    final load = loadSharedGroup;
-    final useShared = load != null && ownerId != null;
-    final onlinePeriods = [
+    final sharedPeriods = [
       for (final value in {
         for (final month in months) ...[
           DateTime(month.year, month.month - 1),
@@ -94,73 +74,38 @@ class GetAndroidWidgetCalendarCacheUsecase {
         if (value.year >= 1 && value.year <= 9999)
           CalendarEventPeriod.forCalendarMonth(value),
     ];
-    final offlinePeriods = <DateTime, CalendarEventPeriod>{};
-    if (!useShared) {
-      var start = 0;
-      for (var end = 0; end < months.length; end++) {
-        final last = months[end];
-        if (end + 1 < months.length &&
-            months[end + 1] == DateTime(last.year, last.month + 1)) {
-          continue;
-        }
-        final period = CalendarEventPeriod(
-          from: gridStart(months[start]),
-          to: gridEnd(last),
-        );
-        for (var index = start; index <= end; index++) {
-          offlinePeriods[months[index]] = period;
-        }
-        start = end + 1;
-      }
-    }
     final occurrencesByPeriod = <CalendarEventPeriod, List<CalendarEventDto>>{};
     var itineraryLoadError = '';
     final displayLabels = <CalendarLabelDto>[];
     final sourceFiles = <String, int>{};
     final observedAt = <CalendarEventPeriod, int>{};
     final selectedPeriod = CalendarEventPeriod.forCalendarMonth(first);
-    var synchronized = !useShared || groups.isNotEmpty || force;
+    var synchronized = groups.isNotEmpty || force;
     final visibleIds = <String>[];
     final sortedGroups = groups.toList()..sort((a, b) => a.id.compareTo(b.id));
     for (final group in sortedGroups) {
       final groupId = group.id;
       visibleIds.add(groupId);
-      final data = useShared
-          ? await load(
-              ownerId,
-              groupId,
-              onlinePeriods,
-              force: force,
-              forceLabels: forceLabels,
-            )
-          : CalendarWidgetGroupData(
-              eventsByPeriod: {
-                for (final period in offlinePeriods.values.toSet())
-                  period: await events.getCalendarEventsByGroupId(
-                    groupId,
-                    period: period,
-                  ),
-              },
-              labels: await labels.getCalendarLabelsByGroupId(groupId),
-            );
+      final data = await loadSharedGroup(
+        ownerId,
+        groupId,
+        sharedPeriods,
+        force: force,
+        forceLabels: forceLabels,
+      );
       sourceFiles.addAll(data.sourceFiles);
-      CalendarWidgetGroupData? itineraries;
-      if (useShared && loadSharedItineraries != null) {
-        itineraries = await loadSharedItineraries!(
-          ownerId,
-          groupId,
-          onlinePeriods,
-          force: force,
-          forceLabels: false,
-        );
-        sourceFiles.addAll(itineraries.sourceFiles);
-        if (itineraries.loadError.isNotEmpty) {
-          itineraryLoadError = itineraries.loadError;
-        }
+      final itineraries = await loadSharedItineraries(
+        ownerId,
+        groupId,
+        sharedPeriods,
+        force: force,
+        forceLabels: false,
+      );
+      sourceFiles.addAll(itineraries.sourceFiles);
+      if (itineraries.loadError.isNotEmpty) {
+        itineraryLoadError = itineraries.loadError;
       }
-      if (useShared) {
-        synchronized &= data.synchronizedPeriods.contains(selectedPeriod);
-      }
+      synchronized &= data.synchronizedPeriods.contains(selectedPeriod);
       for (final entry in data.observedAt.entries) {
         final current = observedAt[entry.key];
         if (current == null || entry.value < current) {
@@ -178,11 +123,9 @@ class GetAndroidWidgetCalendarCacheUsecase {
       );
       for (final MapEntry(key: bounds, value: source)
           in data.eventsByPeriod.entries) {
-        if (itineraries != null) {
-          (occurrencesByPeriod[bounds] ??= []).addAll(
-            itineraries.eventsByPeriod[bounds] ?? const [],
-          );
-        }
+        (occurrencesByPeriod[bounds] ??= []).addAll(
+          itineraries.eventsByPeriod[bounds] ?? const [],
+        );
         (occurrencesByPeriod[bounds] ??= []).addAll(
           GetCalendarEventsUsecase.forDisplay(
             source,
@@ -190,21 +133,6 @@ class GetAndroidWidgetCalendarCacheUsecase {
             expander: expander,
           ),
         );
-        if (loadItineraries != null) {
-          try {
-            (occurrencesByPeriod[bounds] ??= []).addAll(
-              await loadItineraries!(groupId, bounds),
-            );
-          } on CalendarItineraryLoadException catch (error) {
-            (occurrencesByPeriod[bounds] ??= []).addAll(error.tripEvents);
-            itineraryLoadError = '旅程を取得できませんでした。再度更新してください';
-          } on CalendarTripLoadException catch (error) {
-            (occurrencesByPeriod[bounds] ??= []).addAll(error.itineraryEvents);
-            itineraryLoadError = '旅行を取得できませんでした。再度更新してください';
-          } catch (_) {
-            itineraryLoadError = '旅程を取得できませんでした。再度更新してください';
-          }
-        }
       }
     }
     for (final occurrences in occurrencesByPeriod.values) {
@@ -213,10 +141,8 @@ class GetAndroidWidgetCalendarCacheUsecase {
         return a.startDateTime.compareTo(b.startDateTime);
       });
     }
-    Iterable<CalendarEventDto> eventsOn(DateTime day, DateTime month) {
-      final key = useShared
-          ? CalendarEventPeriod.forCalendarMonth(day)
-          : offlinePeriods[month];
+    Iterable<CalendarEventDto> eventsOn(DateTime day) {
+      final key = CalendarEventPeriod.forCalendarMonth(day);
       return (occurrencesByPeriod[key] ?? const []).where(
         (event) => _onDay(event, day),
       );
@@ -262,7 +188,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
           'date': dayFormat(day),
           'holidayName': JapaneseCalendar.holidayName(day),
           'rokuyo': JapaneseCalendar.rokuyo(day),
-          'events': eventsOn(day, value).map(item).toList(),
+          'events': eventsOn(day).map(item).toList(),
         });
       }
       final observed =
@@ -270,7 +196,7 @@ class GetAndroidWidgetCalendarCacheUsecase {
       return {
         'month': dayFormat(value),
         'days': days,
-        if (useShared) 'sourceFiles': sourceFiles,
+        'sourceFiles': sourceFiles,
         if (observed > 0)
           'lastUpdatedAt': DateTime.fromMicrosecondsSinceEpoch(observed)
               .toIso8601String(),
@@ -280,19 +206,13 @@ class GetAndroidWidgetCalendarCacheUsecase {
     final cachedMonths = {
       for (final value in months) dayFormat(value): monthData(value),
     };
-    final deviceOwner = mode == AppMode.online
-        ? (await currentUser?.getCurrentUser())?.id
-        : null;
+    final deviceOwner = (await currentUser.getCurrentUser())?.id;
     return {
       'itineraryLoadError': itineraryLoadError,
-      'cacheScope': CalendarWidgetSelection.encodeScope(
-        mode,
-        ownerId ?? deviceOwner,
-        visibleIds,
-      ),
+      'cacheScope': CalendarWidgetSelection.encodeScope(ownerId, visibleIds),
       'visibleGroupIds': visibleIds,
-      'sourceMode': mode.name,
-      if (useShared) 'synchronized': synchronized && itineraryLoadError.isEmpty,
+      'sourceMode': 'online',
+      'synchronized': synchronized && itineraryLoadError.isEmpty,
       'deviceCalendarOwnerId': deviceOwner,
       ...cachedMonths[dayFormat(first)]!,
       'months': cachedMonths,

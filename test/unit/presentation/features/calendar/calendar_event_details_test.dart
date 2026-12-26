@@ -1,8 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/presentation/features/calendar/calendar_event_input_page.dart';
 import 'package:mockito/mockito.dart';
 
@@ -65,7 +63,6 @@ void main() {
     Uri? opened;
     await harness.pump(
       tester,
-      capabilities: AppCapabilities.forMode(AppMode.offline),
       openUrl: (uri) async {
         opened = uri;
         return true;
@@ -84,7 +81,6 @@ void main() {
       await tester.ensureVisible(field(entry.key));
       await tester.enterText(field(entry.key), entry.value);
     }
-    expect(find.byTooltip('場所を検索'), findsNothing);
     await tester.pump();
     await tester.ensureVisible(find.text('保存'));
     await tester.tap(find.text('保存'));
@@ -127,11 +123,7 @@ void main() {
     );
     final harness = CalendarTestHarness()
       ..savedEvents.add(calendarTestEvent('event', '予定'));
-    await harness.pump(
-      tester,
-      locationSearch: search,
-      capabilities: AppCapabilities.forMode(AppMode.online),
-    );
+    await harness.pump(tester, locationSearch: search);
     await openEvent(tester);
     await editCalendarTestEvent(tester);
     await tester.ensureVisible(field('場所名'));

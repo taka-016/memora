@@ -1,11 +1,10 @@
 import java.util.Properties
 import java.io.FileInputStream
-import java.util.Base64
 
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
-    id("com.google.gms.google-services") apply false
+    id("com.google.gms.google-services")
     // END: FlutterFire Configuration
     id("org.jetbrains.kotlin.plugin.compose")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -17,29 +16,6 @@ val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
-}
-
-val requestedAppMode = project.findProperty("dart-defines")
-    ?.toString()
-    ?.split(",")
-    ?.mapNotNull { encoded ->
-        runCatching {
-            String(Base64.getDecoder().decode(encoded), Charsets.UTF_8)
-        }.getOrNull()
-    }
-    ?.lastOrNull { it.startsWith("MEMORA_APP_MODE=") }
-    ?.substringAfter("=")
-    ?: "online"
-val resolvedAppMode = when (requestedAppMode) {
-    "online" -> "online"
-    "offline" -> "offline"
-    else -> throw GradleException(
-        "MEMORA_APP_MODEにはonline、offlineのいずれかを指定してください。",
-    )
-}
-
-if (resolvedAppMode == "online") {
-    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
@@ -67,28 +43,11 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
-        versionCode = if (resolvedAppMode == "online") {
-            System.getenv("MEMORA_ONLINE_BUILD_NUMBER")?.toInt() ?: flutter.versionCode
-        } else {
-            flutter.versionCode
-        }
+        versionCode = System.getenv("MEMORA_BUILD_NUMBER")?.toInt() ?: flutter.versionCode
         versionName = flutter.versionName
 
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
-    }
-
-    flavorDimensions += "appMode"
-    productFlavors {
-        create("online") {
-            dimension = "appMode"
-            buildConfigField("String", "RESOLVED_APP_MODE", "\"online\"")
-        }
-        create("offline") {
-            dimension = "appMode"
-            applicationIdSuffix = ".offline"
-            buildConfigField("String", "RESOLVED_APP_MODE", "\"offline\"")
-        }
     }
 
     buildFeatures {
@@ -129,14 +88,6 @@ androidComponents {
         )
     }
 
-    beforeVariants(selector().all()) { variantBuilder ->
-        val variantAppMode = variantBuilder.productFlavors
-            .firstOrNull { it.first == "appMode" }
-            ?.second
-        if (variantAppMode != null) {
-            variantBuilder.enable = variantAppMode == resolvedAppMode
-        }
-    }
 }
 
 flutter {

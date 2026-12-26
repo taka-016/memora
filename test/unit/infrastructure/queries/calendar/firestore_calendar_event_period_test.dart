@@ -4,10 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/calendar/calendar_event_dto.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/composition_root/providers/calendar_providers.dart';
 import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:mockito/mockito.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
@@ -336,7 +334,6 @@ void main() {
     final cancelledOn = DateTime.utc(2027, 4, 5);
     final container = ProviderContainer.test(
       overrides: [
-        appModeProvider.overrideWithValue(AppMode.online),
         firebaseFirestoreProvider.overrideWithValue(firestore),
         onlineCalendarCacheOwnerProvider.overrideWithValue(() => null),
       ],

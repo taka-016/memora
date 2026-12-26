@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/models/calendar_event_period.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/infrastructure/services/shared_calendar_cache.dart';
 import 'package:memora/composition_root/providers/shared_calendar_cache_providers.dart';
 
@@ -72,7 +70,6 @@ void main() {
     container = ProviderContainer(
       overrides: [
         tripEntryRepositoryProvider.overrideWithValue(repository),
-        appModeProvider.overrideWithValue(AppMode.online),
         onlineCalendarCacheOwnerProvider.overrideWithValue(() => owner),
         sharedCalendarItineraryCacheProvider.overrideWithValue(cache),
         refreshSelectedCalendarWidgetCacheProvider.overrideWithValue(

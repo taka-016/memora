@@ -1,19 +1,19 @@
 # ER図
 
-オンライン版のFirestoreルールと保証範囲は[ADR-012](adr/adr-012-firestore-access-without-document-reads.md)を参照。
+Firestoreルールと保証範囲は[ADR-012](adr/adr-012-firestore-access-without-document-reads.md)を参照。
 
 ```mermaid
 erDiagram
     app_settings {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK "Firestore文書ID、availability固定"
         integer minimumBuildNumber "最低対応ビルド番号、0は制限なし"
         boolean isMaintenance "メンテナンス中ならtrue"
     }
     trip_entries {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId FK "NOT NULL"
         string name
@@ -23,8 +23,8 @@ erDiagram
         string memo
     }
     locations {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string tripId FK
         string groupId FK
@@ -33,8 +33,8 @@ erDiagram
         number longitude "NOT NULL"
     }
     tasks {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string groupId "オンライン専用・親旅行と同じ保存先"
         string id PK
         string tripId FK "NOT NULL"
@@ -47,8 +47,8 @@ erDiagram
         string assignedMemberId FK
     }
     itinerary_items {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string groupId "Firestoreの期間検索用・親旅行と同じ値"
         string id PK
         string tripId FK "NOT NULL"
@@ -61,8 +61,8 @@ erDiagram
         string locationId FK
     }
     groups {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string textColor "#RRGGBB、未指定時は自動判定"
         string color "NOT NULL、#RRGGBB"
         string id PK
@@ -71,8 +71,8 @@ erDiagram
         string memo
     }
     deleted_groups {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string textColor "#RRGGBB、未指定時は自動判定"
         string color "#RRGGBB"
         string id PK "元のグループID"
@@ -84,8 +84,8 @@ erDiagram
         string displayName "Firestoreのみ"
         date birthday "Firestoreのみ"
         string gender "Firestoreのみ"
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string textColor "#RRGGBB、未指定時は自動判定"
         string color "NOT NULL、#RRGGBB、所属単位"
         string id PK "FirestoreはgroupId:memberId"
@@ -95,8 +95,8 @@ erDiagram
         number orderIndex "NOT NULL"
     }
     group_events {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId FK "NOT NULL"
         number year "NOT NULL"
@@ -110,8 +110,8 @@ erDiagram
         timestamp updatedAt "更新日時"
     }
     members {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string accountId
         string ownerId FK
@@ -129,8 +129,8 @@ erDiagram
         string phoneNumber
     }
     deleted_members {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK "元のメンバーID"
         string accountId
         string ownerId
@@ -148,8 +148,8 @@ erDiagram
         string phoneNumber
     }
     member_events {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId FK "NOT NULL"
         string memberId FK "NOT NULL"
@@ -157,16 +157,16 @@ erDiagram
         string memo "NOT NULL"
     }
     member_invitations {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK "Firestoreは招待コードと同値"
         string inviteeId FK "NOT NULL"
         string inviterId FK "NOT NULL"
         string invitationCode "NOT NULL"
     }
     dvc_point_contracts {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId FK "NOT NULL"
         string contractName "NOT NULL"
@@ -176,8 +176,8 @@ erDiagram
         number annualPoint "NOT NULL"
     }
     dvc_limited_points {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId "NOT NULL・集計用"
         string contractId FK "NOT NULL"
@@ -187,8 +187,8 @@ erDiagram
         string memo
     }
     dvc_point_usages {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId "NOT NULL・集計用"
         string contractId FK "NOT NULL"
@@ -197,8 +197,8 @@ erDiagram
         string memo
     }
     calendar_events {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId FK "NOT NULL"
         string labelType "NOT NULL、group/member/custom"
@@ -219,8 +219,8 @@ erDiagram
         string endTimeZone "終了"
     }
     calendar_event_overrides {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string eventId FK "NOT NULL"
         string groupId FK "NOT NULL"
@@ -229,8 +229,8 @@ erDiagram
         boolean isCancelled "NOT NULL、常にtrue"
     }
     shopping_list_items {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId FK "NOT NULL"
         string name "NOT NULL"
@@ -240,8 +240,8 @@ erDiagram
         integer version "NOT NULL、1以上"
     }
     calendar_labels {
-        timestamp createdAt "作成日時、SQLiteはcreated_at"
-        timestamp updatedAt "更新日時、SQLiteはupdated_at"
+        timestamp createdAt "作成日時"
+        timestamp updatedAt "更新日時"
         string id PK
         string groupId FK "NOT NULL"
         string name "NOT NULL"
@@ -283,18 +283,16 @@ erDiagram
 
 ## 図の補足
 
-- 図は共通の業務モデルを示す。SQLiteの物理定義・制約・インデックスは[`offline_schema.drift`](../lib/infrastructure/database/offline_schema.drift)を参照。
-- `app_settings/availability`はオンライン専用の利用停止設定。文書が未作成なら`minimumBuildNumber: 0`・`isMaintenance: false`として扱う。SQLiteやオフラインバックアップには含めない。
-- オンライン版の本人のメンバー情報は `members.accountId` で取得する。所属グループと管理者設定は `group_members` に保持する。
+- `app_settings/availability`は利用停止設定。文書が未作成なら`minimumBuildNumber: 0`・`isMaintenance: false`として扱う。
+- 本人のメンバー情報は `members.accountId` で取得する。所属グループと管理者設定は `group_members` に保持する。
 - `member_account_registrations` はアプリでの本人の登録と招待受理が同時に確定することを防ぐ。招待受理時だけ `invitationCode` を保存する。受理後は招待文書を削除するため、登録文書に残るコードは有効な招待を表さない。
 - `member_events`はグループとメンバーの両方に属し、`groupId`・`memberId`・`year`の組ごとに1件のメモを持つ。同じメンバー・同じ年でもグループごとに別の記録を保持する。
-- `deleted_groups`・`deleted_members`はFirestoreの専用コレクションとSQLiteの専用テーブルに対応する。親の退避時は、元のドキュメントID・行IDをそのまま主キーにし、親の全フィールドを保存する。Firestoreでは取得データをそのまま保存し、`createdAt`・`updatedAt`やオンラインの`version`を含むフィールドを欠落させない。通常テーブルの親は残さず、退避保存と元データ削除を原子的に行う。
+- `deleted_groups`・`deleted_members`はFirestoreの専用コレクションに対応する。親の退避時は、元のドキュメントIDをそのまま主キーにし、親の全フィールドを保存する。Firestoreでは取得データをそのまま保存し、`createdAt`・`updatedAt`や`version`を含むフィールドを欠落させない。元のコレクションの親は残さず、退避保存と元データ削除を原子的に行う。
 - 図の通常グループ・メンバーへの関連線は元のIDによる論理的な関係を示す。退避後は同じIDの親が削除済み保存先にあり、関連データ・所属・タスク担当のIDは変更しない。通常の取得で退避先を参照して親を表示せず、削除済み一覧や復活機能は提供しない。
-- SQLiteでは通常の`groups`・`members`を参照する外部キーを設けず、`owner_id`・`group_id`・`member_id`・`assigned_member_id`を値として保持する。親削除による連鎖削除・担当解除・所有者参照による削除拒否をなくす。旅行内のタスク・旅程、タスクの親子、予定・個別回・ラベル、DVC契約と利用データの外部キーは維持する。退避テーブルから通常テーブルへの外部キーも設けない。
 - 繰り返し予定は`calendar_events.recurrenceRule`（RRULE形式）から展開する。「この回だけ変更」は元の回を取り消し、変更内容を独立した通常予定として保存する。通常予定は元の系列・回への紐付けを持たず、元系列の変更・削除から独立する。復元・リセット操作は提供しない。
 - `calendar_event_overrides`は取消情報だけを持つ。系列IDと正規化した元の開始日時で回を識別し、元の終了日時も保持して複数日にまたがる取消を期間取得する。Firestoreの文書IDは系列IDと元の開始日時（マイクロ秒）の組で一意にする。終日の日時はUTCの年月日として保存する。
 - Firestoreの親予定は取消の`overrideIds`と、その予定の任意ラベルを示す`referencedLabelIds`を持つ。系列の変更・分割・削除、取消の更新、独立した通常予定の作成とラベル使用件数の更新を同じトランザクションで保存し、既存の集約単位の競合検出を維持する。
 
-- DVCポイント利用・期間限定ポイントはそれぞれ1つの契約に属し、`contractId`をFirestore・SQLite・バックアップで保持する。`groupId`は親契約と同じ値を保存し、グループの一覧・年表集計に使う。利用履歴または期間限定ポイントがある契約は削除できない。SQLiteでは子から契約への参照を`ON DELETE RESTRICT`とし、DVCの`group_id`は通常グループ削除による連鎖削除を持たせず、退避後もIDと関連データを保持する。
+- DVCポイント利用・期間限定ポイントはそれぞれ1つの契約に属し、`contractId`をFirestoreで保持する。`groupId`は親契約と同じ値を保存し、グループの一覧・年表集計に使う。利用履歴または期間限定ポイントがある契約は削除できない。
 
 - `calendar_labels`は任意ラベルのみを保存する。固定ラベルは`groups.color`と所属順の`group_members.color`から組み立てる。文字色はそれぞれの`textColor`を使用し、未指定時は背景色から読みやすい白・黒を選ぶ。グループ固定は予定の`groupId`、メンバー固定は`memberId`で参照する。種別に対応しない参照はNULLとする。所属解除・メンバー削除後も固定参照は保持し、再加入時は現在の所属色を使う。`referencedLabelIds`と任意ラベルの使用件数は、系列と独立した通常予定それぞれの任意ラベル参照を集計する。

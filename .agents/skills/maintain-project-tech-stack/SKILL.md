@@ -61,11 +61,10 @@ flutter pub outdated
 - `compose.yaml`、`scripts/dev/`、`justfile`、`.github/`
   - コンテナイメージ、CLIの導入・実行、CIで使用するバージョン
 
-更新前に `just check` と、オンライン・オフライン両方のdebug APKビルドを実行する。既存の失敗やログがある場合は更新起因と混同せず、結果を記録してから進める。
+更新前に `just check` と、debug APKビルドを実行する。既存の失敗やログがある場合は更新起因と混同せず、結果を記録してから進める。
 
 ```bash
-flutter build apk --debug --flavor online --dart-define=MEMORA_APP_MODE=online
-flutter build apk --debug --flavor offline --dart-define=MEMORA_APP_MODE=offline
+flutter build apk --debug
 ```
 
 ## 2. 更新候補と互換性を調査する
@@ -136,9 +135,7 @@ Flutter更新後のAndroidテンプレート差分が必要なら、同じFlutte
 flutter pub get
 flutter pub outdated
 just check
-just check offline
-flutter build apk --debug --flavor online --dart-define=MEMORA_APP_MODE=online
-flutter build apk --debug --flavor offline --dart-define=MEMORA_APP_MODE=offline
+flutter build apk --debug
 just test-calendar-widget
 ```
 
@@ -155,7 +152,7 @@ just test-calendar-widget
 - Dockerが利用可能なら `docker/Dockerfile` と、変更した関連Dockerfileの対象ステージをビルドする。イメージ内でFlutter・Dart・Java・javacの版と、必要なAndroid SDK・NDKの配置を、各イメージの役割に応じて確認する。検証専用ビルダーとタグの使用、検証後のイメージとキャッシュの削除は `AGENTS.md` の「環境」に従う。
 - Dockerをビルドできない環境では、Dockerfileの指定値とAndroid側の整合を静的に確認し、未実施の検証を明記する。
 - Flutter・Android以外の対象を更新した場合も、その対象を使う既存の導入・起動・テスト経路で互換性を確認する。
-- releaseビルドはユーザーが許可し、署名情報を利用できる場合に実行する。オンラインの `just release` はFirestoreで採番するため、技術基盤の更新の検証だけを目的に自動実行しない。未実施の場合は理由とdebug APKの検証結果を報告する。
+- releaseビルドはユーザーが許可し、署名情報を利用できる場合に実行する。`just release` はFirestoreで採番するため、技術基盤の更新の検証だけを目的に自動実行しない。未実施の場合は理由とdebug APKの検証結果を報告する。
 
 Flutterを一時SDKで検証した場合も、最終的なコマンド結果が `docker/Dockerfile` に指定した版と一致することを確認する。検証失敗を残したまま完了しない。
 

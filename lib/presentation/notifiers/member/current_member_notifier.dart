@@ -1,5 +1,3 @@
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
 
 import 'dart:async';
@@ -58,38 +56,28 @@ class CurrentMemberNotifier extends Notifier<CurrentMemberState> {
   @override
   CurrentMemberState build() {
     ref.onDispose(() => _generation++);
-    final authenticationAvailable = ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.authentication)
-        .isAvailable;
-    if (authenticationAvailable) {
-      ref.listen<AuthState>(authNotifierProvider, (previous, next) {
-        if (previous?.status == next.status &&
-            previous?.user?.id == next.user?.id) {
-          return;
+    ref.listen<AuthState>(authNotifierProvider, (previous, next) {
+      if (previous?.status == next.status &&
+          previous?.user?.id == next.user?.id) {
+        return;
+      }
+      _generation++;
+      if (next.status == AuthStatus.authenticated) {
+        if (next.member != null) {
+          state = CurrentMemberState.loaded(next.member);
+        } else {
+          unawaited(load());
         }
+        return;
+      }
+      state = const CurrentMemberState.loading();
+    });
 
-        _generation++;
-        if (next.status == AuthStatus.authenticated) {
-          if (next.member != null) {
-            state = CurrentMemberState.loaded(next.member);
-          } else {
-            unawaited(load());
-          }
-          return;
-        }
-
-        state = const CurrentMemberState.loading();
-      });
+    final auth = ref.read(authNotifierProvider);
+    if (auth.isAuthenticated && auth.member != null) {
+      return CurrentMemberState.loaded(auth.member);
     }
-
-    final auth = authenticationAvailable
-        ? ref.read(authNotifierProvider)
-        : null;
-    if (auth?.isAuthenticated == true && auth?.member != null) {
-      return CurrentMemberState.loaded(auth!.member);
-    }
-    if (!authenticationAvailable || auth?.isAuthenticated == true) {
+    if (auth.isAuthenticated) {
       Future.microtask(() {
         if (ref.mounted) unawaited(load());
       });
@@ -104,14 +92,8 @@ class CurrentMemberNotifier extends Notifier<CurrentMemberState> {
     if (kDebugMode) logger.i('起動データ: 本人情報取得 開始');
     try {
       state = const CurrentMemberState.loading();
-      final authenticationAvailable = ref
-          .read(appCapabilitiesProvider)
-          .availability(AppFeature.authentication)
-          .isAvailable;
       final request = _getCurrentMemberUseCase.execute();
-      final member = authenticationAvailable
-          ? await request.timeout(const Duration(seconds: 15))
-          : await request;
+      final member = await request.timeout(const Duration(seconds: 15));
       if (kDebugMode) {
         logger.i('起動データ: 本人情報取得 完了（${stopwatch.elapsedMilliseconds}ms）');
       }
@@ -131,14 +113,7 @@ class CurrentMemberNotifier extends Notifier<CurrentMemberState> {
         stackTrace: stack,
       );
       if (!ref.mounted || generation != _generation) return;
-      state = CurrentMemberState.error(
-        ref
-                .read(appCapabilitiesProvider)
-                .availability(AppFeature.authentication)
-                .isAvailable
-            ? 'メンバー情報の取得に失敗しました。再度ログインしてください。'
-            : '本人情報の取得に失敗しました。再試行してください。',
-      );
+      state = const CurrentMemberState.error('メンバー情報の取得に失敗しました。再度ログインしてください。');
     }
   }
 }

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const _releaseScriptPath = 'scripts/app/release_android_apk.sh';
-const _appModeArgumentsScriptPath = 'scripts/app/app_mode_arguments.sh';
+const _buildArgumentsScriptPath = 'scripts/app/build_arguments.sh';
 
 void main() {
   late Directory testProject;
@@ -28,8 +28,8 @@ void main() {
     Directory('${testProject.path}/bin').createSync(recursive: true);
     File(_releaseScriptPath)
         .copySync('${testProject.path}/scripts/app/release_android_apk.sh');
-    File(_appModeArgumentsScriptPath)
-        .copySync('${testProject.path}/scripts/app/app_mode_arguments.sh');
+    File(_buildArgumentsScriptPath)
+        .copySync('${testProject.path}/scripts/app/build_arguments.sh');
     File('${testProject.path}/pubspec.yaml')
         .writeAsStringSync('version: 1.2.3+4\n');
     File('${testProject.path}/next_apk.txt').writeAsStringSync('APK');
@@ -57,8 +57,6 @@ esac
     flutterStub.writeAsStringSync('''#!/usr/bin/env bash
 set -e
 mkdir -p build/app/outputs/flutter-apk
-flavor=''
-previous=''
 for argument in "\$@"; do
   case "\$argument" in
     --split-debug-info=*)
@@ -67,18 +65,10 @@ for argument in "\$@"; do
       cp next_apk.txt "\$symbols_dir/app.android-arm64.symbols"
       ;;
   esac
-  if [ "\$previous" = '--flavor' ]; then
-    flavor="\$argument"
-    previous=''
-    continue
-  fi
-  if [ "\$argument" = '--flavor' ]; then
-    previous='--flavor'
-  fi
 done
-cp next_apk.txt "build/app/outputs/flutter-apk/app-\${flavor}-release.apk"
-mkdir -p "build/app/outputs/mapping/\${flavor}Release"
-cp next_mapping.txt "build/app/outputs/mapping/\${flavor}Release/mapping.txt"
+cp next_apk.txt "build/app/outputs/flutter-apk/app-release.apk"
+mkdir -p "build/app/outputs/mapping/release"
+cp next_mapping.txt "build/app/outputs/mapping/release/mapping.txt"
 printf '%s\\n' "\$@" > flutter_arguments.txt
 ''');
     Process.runSync('chmod', ['+x', flutterStub.path]);
@@ -88,139 +78,129 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
     testProject.deleteSync(recursive: true);
   });
 
-  for (final mode in ['online', 'offline']) {
-    test('$modeのリリース対象はARM64だけにする', () {
-      final result = runReleaseScript([mode]);
+  test('リリース対象はARM64だけにする', () {
+    final result = runReleaseScript([]);
+
+    expect(result.exitCode, 0, reason: result.stderr as String);
+    expect(
+      File('${testProject.path}/flutter_arguments.txt').readAsLinesSync(),
+      contains('--target-platform=android-arm64'),
+    );
+  });
+
+  test('APKに対応する難読化対応表とDartシンボルを再ビルド後も残す', () {
+    final savedMappings = <File>[];
+    final savedSymbols = <File>[];
+    for (final revision in ['初回', '再ビルド']) {
+      File('${testProject.path}/next_apk.txt').writeAsStringSync(revision);
+      File('${testProject.path}/next_mapping.txt')
+          .writeAsStringSync('$revisionの対応表');
+
+      final result = runReleaseScript([]);
 
       expect(result.exitCode, 0, reason: result.stderr as String);
-      expect(
-        File('${testProject.path}/flutter_arguments.txt').readAsLinesSync(),
-        contains('--target-platform=android-arm64'),
-      );
-    });
-
-    test('$modeのAPKに対応する難読化対応表とDartシンボルを再ビルド後も残す', () {
-      final savedMappings = <File>[];
-      final savedSymbols = <File>[];
-      for (final revision in ['初回', '再ビルド']) {
-        File('${testProject.path}/next_apk.txt').writeAsStringSync(revision);
-        File('${testProject.path}/next_mapping.txt')
-            .writeAsStringSync('$revisionの対応表');
-
-        final result = runReleaseScript([mode]);
-
-        expect(result.exitCode, 0, reason: result.stderr as String);
-        final apk = File(
-          '${testProject.path}/build/app/outputs/flutter-apk/'
-          'memora-1.2.3-$mode.apk',
-        );
-        expect(apk.readAsStringSync(), revision);
-        final digest =
-            (Process.runSync('sha256sum', [apk.path]).stdout as String)
-                .split(' ')
-                .first;
-        final mapping = File(
-          '${apk.parent.path}/mappings/memora-1.2.3-$mode-$digest.mapping.txt',
-        );
-        expect(mapping.existsSync(), isTrue);
-        expect(mapping.readAsStringSync(), '$revisionの対応表');
-        expect(result.stdout, contains(mapping.path));
-        savedMappings.add(mapping);
-        final symbols = File(
-          '${apk.parent.path}/symbols/'
-          'memora-1.2.3-$mode-$digest.android-arm64.symbols',
-        );
-        expect(symbols.readAsStringSync(), revision);
-        savedSymbols.add(symbols);
-      }
-      expect(savedMappings.first.readAsStringSync(), '初回の対応表');
-      expect(savedMappings.last.readAsStringSync(), '再ビルドの対応表');
-      expect(savedSymbols.first.readAsStringSync(), '初回');
-      expect(savedSymbols.last.readAsStringSync(), '再ビルド');
-    });
-
-    test('$modeの難読化対応表がないか空なら既存APKを置き換えず失敗する', () {
-      final target = File(
+      final apk = File(
         '${testProject.path}/build/app/outputs/flutter-apk/'
-        'memora-1.2.3-$mode.apk',
+        'memora-1.2.3-online.apk',
       );
-      target.parent.createSync(recursive: true);
-      target.writeAsStringSync('配布済みAPK');
-      for (final empty in [false, true]) {
-        File('${testProject.path}/bin/flutter')
-            .writeAsStringSync('''#!/usr/bin/env bash
-mkdir -p build/app/outputs/flutter-apk build/app/outputs/mapping/${mode}Release
-printf '%s' '新しいAPK' > build/app/outputs/flutter-apk/app-$mode-release.apk
-${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/${mode}Release/mapping.txt
+      expect(apk.readAsStringSync(), revision);
+      final digest = (Process.runSync('sha256sum', [apk.path]).stdout as String)
+          .split(' ')
+          .first;
+      final mapping = File(
+        '${apk.parent.path}/mappings/memora-1.2.3-online-$digest.mapping.txt',
+      );
+      expect(mapping.existsSync(), isTrue);
+      expect(mapping.readAsStringSync(), '$revisionの対応表');
+      expect(result.stdout, contains(mapping.path));
+      savedMappings.add(mapping);
+      final symbols = File(
+        '${apk.parent.path}/symbols/'
+        'memora-1.2.3-online-$digest.android-arm64.symbols',
+      );
+      expect(symbols.readAsStringSync(), revision);
+      savedSymbols.add(symbols);
+    }
+    expect(savedMappings.first.readAsStringSync(), '初回の対応表');
+    expect(savedMappings.last.readAsStringSync(), '再ビルドの対応表');
+    expect(savedSymbols.first.readAsStringSync(), '初回');
+    expect(savedSymbols.last.readAsStringSync(), '再ビルド');
+  });
+
+  test('難読化対応表がないか空なら既存APKを置き換えず失敗する', () {
+    final target = File(
+      '${testProject.path}/build/app/outputs/flutter-apk/'
+      'memora-1.2.3-online.apk',
+    );
+    target.parent.createSync(recursive: true);
+    target.writeAsStringSync('配布済みAPK');
+    for (final empty in [false, true]) {
+      File('${testProject.path}/bin/flutter')
+          .writeAsStringSync('''#!/usr/bin/env bash
+mkdir -p build/app/outputs/flutter-apk build/app/outputs/mapping/release
+printf '%s' '新しいAPK' > build/app/outputs/flutter-apk/app-release.apk
+${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/release/mapping.txt
 ''');
 
-        final result = runReleaseScript([mode]);
+      final result = runReleaseScript([]);
 
-        expect(result.exitCode, isNot(0));
-        expect(result.stderr, contains('難読化対応表'));
-        expect(target.readAsStringSync(), '配布済みAPK');
-      }
-    });
-
-    for (final arguments in [
-      ['--target-platform', 'android-x64'],
-      ['--target-platform=android-arm,android-arm64'],
-    ]) {
-      test('$modeで対象CPUの追加指定は採番・ビルド前に拒否する（${arguments.join(' ')}）', () {
-        final result = runReleaseScript([mode, ...arguments]);
-
-        expect(result.exitCode, isNot(0));
-        expect(result.stderr, contains('ARM64'));
-        expect(
-          File('${testProject.path}/release_operations.txt').existsSync(),
-          isFalse,
-        );
-        expect(
-          File('${testProject.path}/flutter_arguments.txt').existsSync(),
-          isFalse,
-        );
-      });
+      expect(result.exitCode, isNot(0));
+      expect(result.stderr, contains('難読化対応表'));
+      expect(target.readAsStringSync(), '配布済みAPK');
     }
+  });
 
-    test('$modeの保存成功後は同じモードの過去のAPKだけを削除する', () {
-      final apkDirectory = Directory(
-        '${testProject.path}/build/app/outputs/flutter-apk',
-      )..createSync(recursive: true);
-      final otherMode = mode == 'online' ? 'offline' : 'online';
-      final oldApks = ['memora-0.9.0-$mode.apk', 'memora-1.2.3-$mode.apk'];
-      final retainedApks = [
-        'memora-0.9.0-$otherMode.apk',
-        'app-$mode-debug.apk',
-        'app-$otherMode-release.apk',
-        'unrelated.apk',
-      ];
-      for (final name in [...oldApks, ...retainedApks]) {
-        File('${apkDirectory.path}/$name').writeAsStringSync(name);
-      }
-      final source = File('${apkDirectory.path}/app-$mode-release.apk')
-        ..writeAsStringSync('新しいAPK');
+  for (final arguments in [
+    ['--target-platform', 'android-x64'],
+    ['--target-platform=android-arm,android-arm64'],
+  ]) {
+    test('対象CPUの追加指定は採番・ビルド前に拒否する（${arguments.join(' ')}）', () {
+      final result = runReleaseScript([...arguments]);
 
-      final result = runReleaseScript([mode, '--build-name', '2.0.0']);
-
-      expect(result.exitCode, 0, reason: result.stderr as String);
+      expect(result.exitCode, isNot(0));
+      expect(result.stderr, contains('ARM64'));
       expect(
-        File('${apkDirectory.path}/memora-2.0.0-$mode.apk').readAsStringSync(),
-        source.readAsStringSync(),
+        File('${testProject.path}/release_operations.txt').existsSync(),
+        isFalse,
       );
-      for (final name in oldApks) {
-        expect(File('${apkDirectory.path}/$name').existsSync(), isFalse);
-      }
-      for (final name in retainedApks) {
-        expect(File('${apkDirectory.path}/$name').readAsStringSync(), name);
-      }
+      expect(
+        File('${testProject.path}/flutter_arguments.txt').existsSync(),
+        isFalse,
+      );
     });
   }
 
+  test('保存成功後は過去の配布用APKだけを削除する', () {
+    final apkDirectory = Directory(
+      '${testProject.path}/build/app/outputs/flutter-apk',
+    )..createSync(recursive: true);
+    final oldApks = ['memora-0.9.0-online.apk', 'memora-1.2.3-online.apk'];
+    final retainedApks = ['app-debug.apk', 'unrelated.apk'];
+    for (final name in [...oldApks, ...retainedApks]) {
+      File('${apkDirectory.path}/$name').writeAsStringSync(name);
+    }
+    final source = File('${apkDirectory.path}/app-release.apk')
+      ..writeAsStringSync('新しいAPK');
+
+    final result = runReleaseScript(['--build-name', '2.0.0']);
+
+    expect(result.exitCode, 0, reason: result.stderr as String);
+    expect(
+      File('${apkDirectory.path}/memora-2.0.0-online.apk').readAsStringSync(),
+      source.readAsStringSync(),
+    );
+    for (final name in oldApks) {
+      expect(File('${apkDirectory.path}/$name').existsSync(), isFalse);
+    }
+    for (final name in retainedApks) {
+      expect(File('${apkDirectory.path}/$name').readAsStringSync(), name);
+    }
+  });
   for (final failure in ['ビルド', '成果物の確認', '保存']) {
     test('$failureに失敗した場合は過去のAPKを残す', () {
       final oldApk = File(
         '${testProject.path}/build/app/outputs/flutter-apk/'
-        'memora-0.9.0-offline.apk',
+        'memora-0.9.0-online.apk',
       );
       oldApk.parent.createSync(recursive: true);
       oldApk.writeAsStringSync('過去のAPK');
@@ -240,85 +220,13 @@ exec /bin/cp "$@"
           Process.runSync('chmod', ['+x', cpStub.path]);
       }
 
-      final result = runReleaseScript(['offline']);
+      final result = runReleaseScript([]);
 
       expect(result.exitCode, isNot(0));
       expect(oldApk.readAsStringSync(), '過去のAPK');
     });
   }
 
-  test('指定モードをログと成果物名で確認できる', () {
-    final result = runReleaseScript(['offline']);
-
-    expect(result.exitCode, 0, reason: result.stderr as String);
-    expect(result.stdout, contains('MEMORA_APP_MODE=offline'));
-    expect(
-      File(
-        '${testProject.path}/build/app/outputs/flutter-apk/'
-        'memora-1.2.3-offline.apk',
-      ).existsSync(),
-      isTrue,
-    );
-    expect(
-      File('${testProject.path}/flutter_arguments.txt').readAsStringSync(),
-      allOf(
-        contains('--flavor\noffline'),
-        contains('--dart-define=MEMORA_APP_MODE=offline'),
-      ),
-    );
-  });
-
-  test('オンライン版を既存モードの成果物として生成する', () {
-    final result = runReleaseScript(['online']);
-
-    expect(result.exitCode, 0, reason: result.stderr as String);
-    expect(result.stdout, contains('MEMORA_APP_MODE=online'));
-    expect(
-      File(
-        '${testProject.path}/build/app/outputs/flutter-apk/'
-        'memora-1.2.3-online.apk',
-      ).existsSync(),
-      isTrue,
-    );
-    expect(
-      File('${testProject.path}/flutter_arguments.txt').readAsStringSync(),
-      allOf(
-        contains('--flavor\nonline'),
-        contains('--dart-define=MEMORA_APP_MODE=online'),
-      ),
-    );
-  });
-
-  test('未指定時はオンライン版を生成する', () {
-    final result = runReleaseScript([]);
-
-    expect(result.exitCode, 0, reason: result.stderr as String);
-    expect(result.stdout, contains('MEMORA_APP_MODE=online'));
-    expect(
-      File(
-        '${testProject.path}/build/app/outputs/flutter-apk/'
-        'memora-1.2.3-online.apk',
-      ).existsSync(),
-      isTrue,
-    );
-    expect(
-      File('${testProject.path}/flutter_arguments.txt').readAsStringSync(),
-      contains('--dart-define=MEMORA_APP_MODE=online'),
-    );
-  });
-
-  for (final mode in ['auto', 'invalid']) {
-    test('$modeはビルド前に設定誤りとして終了する', () {
-      final result = runReleaseScript([mode]);
-
-      expect(result.exitCode, isNot(0));
-      expect(result.stderr, contains('online、offline'));
-      expect(
-        File('${testProject.path}/flutter_arguments.txt').existsSync(),
-        isFalse,
-      );
-    });
-  }
   test('リリースごとに採番してビルド失敗後も番号を再利用しない', () {
     final flutter = File('${testProject.path}/bin/flutter');
     final original = flutter.readAsStringSync();

@@ -1,6 +1,4 @@
-# run / build / release / checkのモードはonline（既定）またはoffline。
-# テスト対象・追加オプションはモードの後ろに指定する。
-# 例: just check online test/unit/、just check offline test/integration/
+# テスト対象・追加オプションはコマンドの後ろに指定する（例: just check test/unit/）。
 # 全体テストはjust checkを使い、flutter testを直接実行しない。
 set shell := ['bash', '-euo', 'pipefail', '-c']
 set positional-arguments
@@ -12,21 +10,21 @@ alias sc := setup-cloud
 default:
   @just --list
 
-# アプリを実行する（online / offline、オンラインはFirestoreの現在の番号を使用）
-run mode='online' *args:
+# アプリを実行する（Firestoreの現在のビルド番号を使用）
+run *args:
   bash scripts/app/run_flutter_app.sh run "$@"
 
-# debug APKをビルドする（online / offline、オンラインはFirestoreの現在の番号を使用）
-build mode='online' *args:
+# debug APKをビルドする（Firestoreの現在のビルド番号を使用）
+build *args:
   bash scripts/app/run_flutter_app.sh build "$@"
 
-# 出力先: build/app/outputs/flutter-apk/memora-<version>-<mode>.apk
-# 難読化対応表: 同フォルダのmappings/memora-<version>-<mode>-<APKのSHA-256>.mapping.txt
-# Dartシンボル: 同フォルダのsymbols/memora-<version>-<mode>-<APKのSHA-256>.android-arm64.symbols
+# 出力先: build/app/outputs/flutter-apk/memora-<version>-online.apk
+# 難読化対応表: 同フォルダのmappings/memora-<version>-online-<APKのSHA-256>.mapping.txt
+# Dartシンボル: 同フォルダのsymbols/memora-<version>-online-<APKのSHA-256>.android-arm64.symbols
 # 難読化対応表とDartシンボルは過去の分も残す（sha256sumが必要）
-# 保存成功後、同じモードの過去のAPKを削除する
-# ARM64向けのrelease APKを作成する（online / offline、オンラインは毎回Firestoreで採番）
-release mode='online' *args:
+# 保存成功後、過去の配布用APKを削除する
+# ARM64向けのrelease APKを作成する（ビルド番号は毎回Firestoreで採番）
+release *args:
   bash scripts/app/release_android_apk.sh "$@"
 
 # 指定したビルド番号未満を利用停止にする（配布後に実行、0で解除）
@@ -37,8 +35,8 @@ require-update number:
 maintenance state:
   dart scripts/firebase/manage_app_release.dart maintenance "$@"
 
-# フォーマット・コード生成・解析・テストを実行する（online / offline）
-check mode='online' *args:
+# フォーマット・コード生成・解析・テストを実行する
+check *args:
   bash scripts/app/check.sh "$@"
 
 # 依存関係を取得する
@@ -106,7 +104,7 @@ test-emulator:
 
 # Android側のカレンダーウィジェットの予定統合を検証する
 test-calendar-widget:
-  ./android/gradlew -p android :app:testOnlineDebugUnitTest --console=plain
+  ./android/gradlew -p android :app:testDebugUnitTest --console=plain
 
 # リリースAPKのネイティブライブラリがARM64だけであることを検証する（unzipが必要）
 test-release-apk +apks:

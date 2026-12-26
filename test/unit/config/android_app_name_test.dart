@@ -3,21 +3,18 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('Androidのアプリと各ウィジェットの表示名はモードと配色ごとに分かれる', () {
+  test('Androidのアプリと各ウィジェットの表示名はビルド種別と配色ごとに分かれる', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();
     final commonStrings = File('android/app/src/main/res/values/strings.xml')
         .readAsStringSync();
-    final onlineStrings = File('android/app/src/online/res/values/strings.xml')
+    final debugStrings = File('android/app/src/debug/res/values/strings.xml')
         .readAsStringSync();
-    final offlineStrings = File(
-      'android/app/src/offline/res/values/strings.xml',
-    ).readAsStringSync();
     expect(manifest, contains('android:label="@string/app_name"'));
-    expect(onlineStrings, contains('<string name="app_name">memora</string>'));
+    expect(commonStrings, contains('<string name="app_name">memora</string>'));
     expect(
-      offlineStrings,
-      contains('<string name="app_name">memora lite</string>'),
+      debugStrings,
+      contains('<string name="app_name">memora-debug</string>'),
     );
     const variants = {
       'CalendarWidgetReceiver': ('calendar_widget_name', 'カレンダー（ライト）'),
@@ -35,10 +32,6 @@ void main() {
       expect(
         commonStrings,
         contains('<string name="$resourceName">memora $label</string>'),
-      );
-      expect(
-        offlineStrings,
-        contains('<string name="$resourceName">memora lite $label</string>'),
       );
     }
   });

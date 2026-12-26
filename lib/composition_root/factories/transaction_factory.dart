@@ -1,9 +1,5 @@
 import 'package:memora/application/decorators/guarded_write_transaction.dart';
 import 'package:memora/composition_root/providers/app_availability_providers.dart';
-import 'package:memora/composition_root/providers/offline_database_provider.dart';
-import 'package:memora/infrastructure/transactions/sqlite_write_transaction.dart';
-import 'package:memora/application/models/app_mode.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/transactions/write_transaction.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
@@ -18,14 +14,9 @@ class TransactionFactory {
     if (T != WriteTransaction) {
       throw ArgumentError('Unknown transaction type: $T');
     }
-    final WriteTransaction transaction = switch (ref.watch(appModeProvider)) {
-      AppMode.online => FirestoreWriteTransaction(
-        firestore: ref.watch(firebaseFirestoreProvider),
-      ),
-      AppMode.offline => SqliteWriteTransaction(
-        ref.watch(offlineDatabaseProvider),
-      ),
-    };
+    final transaction = FirestoreWriteTransaction(
+      firestore: ref.watch(firebaseFirestoreProvider),
+    );
     return GuardedWriteTransaction(
       transaction,
       ref.watch(ensureAppAvailableForMutationProvider),

@@ -37,19 +37,6 @@ void main() {
     );
   });
 
-  test('オフライン版はFirebaseを自動初期化しない', () {
-    final manifest = File('android/app/src/offline/AndroidManifest.xml')
-        .readAsStringSync();
-    expect(
-      manifest,
-      matches(
-        RegExp(
-          r'<provider\s+android:name="com.google.firebase.provider.FirebaseInitProvider"[^>]*tools:node="remove"',
-        ),
-      ),
-    );
-  });
-
   test('起動前のCrashlytics自動収集を無効化する', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();

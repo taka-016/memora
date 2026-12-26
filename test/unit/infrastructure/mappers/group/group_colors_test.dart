@@ -2,8 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/dtos/group/group_member_dto.dart';
 import 'package:memora/application/mappers/group/group_mapper.dart';
-import 'package:memora/infrastructure/mappers/group/sqlite_group_mapper.dart';
-import 'package:memora/infrastructure/mappers/group/sqlite_group_member_mapper.dart';
 import 'package:memora/infrastructure/mappers/group/firestore_group_mapper.dart';
 import 'package:memora/infrastructure/mappers/group/firestore_group_member_mapper.dart';
 
@@ -26,26 +24,12 @@ void main() {
       ],
     );
     final entity = GroupMapper.toEntity(dto.copyWith(name: '親戚'));
-    expect(SqliteGroupMapper.toRow(entity)['color'], '#123456');
-    expect(
-      SqliteGroupMemberMapper.toRow(
-        entity.members.single.copyWith(orderIndex: 2),
-      )['color'],
-      '#ABCDEF',
-    );
     expect(FirestoreGroupMapper.toCreateFirestore(entity)['color'], '#123456');
     expect(
       FirestoreGroupMemberMapper.toCreateFirestore(
         entity.members.single,
       )['color'],
       '#ABCDEF',
-    );
-    expect(SqliteGroupMapper.toRow(entity)['text_color'], '#FFFFFF');
-    expect(
-      SqliteGroupMemberMapper.toRow(
-        entity.members.single.copyWith(orderIndex: 2),
-      )['text_color'],
-      '#000000',
     );
     expect(
       FirestoreGroupMapper.toUpdateFirestore(entity)['textColor'],
