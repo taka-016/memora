@@ -1,3 +1,6 @@
+import 'package:memora/application/mappers/calendar/calendar_event_mapper.dart';
+import 'package:memora/infrastructure/mappers/calendar/firestore_calendar_event_mapper.dart';
+import 'package:memora/infrastructure/mappers/calendar/sqlite_calendar_event_mapper.dart';
 import 'package:memora/application/services/calendar/calendar_event_input_period.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,5 +117,36 @@ void main() {
       startTimeZone: 'America/Los_Angeles',
     );
     expect(result.item!.startDateTime!.toUtc(), DateTime.utc(2026, 7, 1, 7));
+  });
+
+  test('予定の開始と終了の地域をそれぞれ保存し再取得する', () {
+    final input = CalendarEventInputPeriod(
+      start: DateTime.utc(2026, 7, 1, 17),
+      end: DateTime.utc(2026, 7, 1, 10),
+    );
+    final period = input.toStorage(
+      allDay: false,
+      timeZone: 'Asia/Tokyo',
+      endTimeZone: 'America/Los_Angeles',
+      expander: expander,
+    );
+    expect(period.start, DateTime.utc(2026, 7, 1, 8));
+    expect(period.end, DateTime.utc(2026, 7, 1, 17));
+    final value = CalendarEventMapper.toEntity(
+      event.copyWith(
+        startDateTime: period.start,
+        endDateTime: period.end,
+        endTimeZone: 'America/Los_Angeles',
+      ),
+    );
+    for (final saved in [
+      FirestoreCalendarEventMapper.fromData(
+        value.id,
+        FirestoreCalendarEventMapper.toFirestore(value),
+      ),
+      SqliteCalendarEventMapper.fromRow(SqliteCalendarEventMapper.toRow(value)),
+    ]) {
+      expect(calendarPeriodText(saved), '2026/7/1 17:00 〜 2026/7/1 10:00');
+    }
   });
 }

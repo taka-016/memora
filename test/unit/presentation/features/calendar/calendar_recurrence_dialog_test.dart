@@ -92,7 +92,8 @@ void main() {
     await calendarTapVisible(tester, find.text('毎日').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.widgetWithText(TextFormField, 'タイムゾーン'), findsNothing);
+    expect(find.widgetWithText(TextFormField, '開始タイムゾーン'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '終了タイムゾーン'), findsOneWidget);
     await calendarTapVisible(tester, find.text('保存'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
