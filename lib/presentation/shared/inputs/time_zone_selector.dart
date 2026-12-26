@@ -42,11 +42,7 @@ class TimeZoneSelector extends StatelessWidget {
   };
 
   Future<void> _select(BuildContext context) async {
-    final zones = {
-      if (deviceZone != null) deviceZone!,
-      if (zone != null) zone!,
-      ..._cities.keys,
-    };
+    final zones = {?deviceZone, ?zone, ..._cities.keys};
     final selected = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(

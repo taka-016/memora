@@ -11,6 +11,15 @@ class IanaCalendarTimeZone implements CalendarTimeZone {
     }
   }
   static bool _initialized = false;
+  bool supports(String zone) {
+    try {
+      _location(zone);
+      return true;
+    } on ValidationException {
+      return false;
+    }
+  }
+
   tz.Location _location(String zone) {
     try {
       return tz.getLocation(zone);
