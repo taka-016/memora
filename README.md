@@ -171,14 +171,26 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
 
 #### リリースAPKをGoogle Driveにアップロードする
 
-1. 初回だけ、開発コンテナ内で `just auth drive` を実行してGoogle Driveのリモートを作成する。認証には専用のOAuthクライアントが必要。Google CloudでGoogle Drive APIを有効にして「デスクトップ アプリ」のOAuthクライアントを作成し、発行されたクライアントIDとシークレットを `client_id` と `client_secret` に入力する。[OAuthクライアントの作成手順](https://rclone.org/drive/#making-your-own-client-id)
-2. ブラウザーでGoogleアカウントにログインしてアクセスを許可する。コンテナから表示されたURLを開けない場合は、SSHポート転送などで認証する。認証設定はコンテナを再作成しても引き継がれる。[ブラウザーのない環境での認証手順](https://rclone.org/remote_setup/)
-3. 設定したリモート名と配布先フォルダを環境変数に指定し、リリースビルドを実行する。
+初回はGoogle Driveへの接続に使う専用のOAuthクライアントを登録し、開発コンテナで認証する。
+
+1. Google Cloud Consoleでプロジェクトを選ぶか作成する。「APIとサービス」→「ライブラリ」で「Google Drive API」を検索して有効にする。
+2. 「Google Auth Platform」で同意画面を設定する。個人のGoogleアカウントで使う場合は、アプリ名（例 `Memora APK配布`）、サポートメール、連絡先を設定し、「対象」で「外部」を選ぶ。「データアクセス」で `https://www.googleapis.com/auth/drive` を追加して保存する。公開ステータスが「テスト」の場合は、配布先のDriveを使うGoogleアカウントをテストユーザーに追加する。テスト中の認証は7日で失効する。継続利用する場合は「対象」からアプリを公開する。
+3. 「Google Auth Platform」→「クライアント」→「クライアントを作成」で「デスクトップ アプリ」を選ぶ。名前を付けて作成し、表示されるクライアントIDとクライアントシークレットを控える。
+4. ブラウザーからコンテナの認証用ポートに接続するため、SSHで接続する場合はブラウザーを使う端末から次のコマンドを実行する。
 
    ```bash
-   export MEMORA_RELEASE_DRIVE_DESTINATION='drive:Memora Releases'
-   just release
+   ssh -L 53682:127.0.0.1:53682 -i ssh_keys/memora_ed25519 -p 2222 root@localhost
    ```
+
+5. コンテナ内で `just auth drive` を実行し、新規リモート（`n`）を作成する。名前は `drive`、ストレージの種類は `drive`（Google Drive）を指定する。`client_id` と `client_secret` に手順3で控えた値を入力し、`scope` は `drive`（既存の配布先フォルダへの書き込みを含む）を選ぶ。サービスアカウントのファイル名は空欄のまま進める。
+6. ブラウザー認証を行うか聞かれたら `y` を選ぶ。表示されたURLをブラウザーで開き、配布先に書き込めるGoogleアカウントでログインしてアクセスを許可する。マイドライブに配布する場合は共有ドライブの設定で `n` を選び、リモートを保存する。認証設定はコンテナを再作成しても引き継がれる。
+
+配布時は、リモート名と配布先フォルダを指定してリリースビルドを実行する。
+
+```bash
+export MEMORA_RELEASE_DRIVE_DESTINATION='drive:Memora Releases'
+just release
+```
 
 ビルド成功後に配布用APKをアップロードする。同じ名前のAPKが保存先にある場合は上書きされる。転送に失敗した場合は、表示されたコマンドで保存済みのAPKを再送できる。
 
