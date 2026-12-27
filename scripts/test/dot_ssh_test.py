@@ -14,7 +14,7 @@ export = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(export)
 
 
-class DotExportTest(unittest.TestCase):
+class SshViewTest(unittest.TestCase):
     def test_公開用履歴にはユーザーの指示と最終回答だけを含める(self):
         def message(role, kind, value, phase=None):
             return {'type': 'response_item', 'payload': {
@@ -62,7 +62,7 @@ class DotExportTest(unittest.TestCase):
             tracked.write_text('内容')
             subprocess.run(['git', '-C', directory, 'add', tracked.name], check=True)
             subprocess.run(
-                ['git', '-C', directory, '-c', 'user.name=Dot', '-c', 'user.email=dot@example.test',
+                ['git', '-C', directory, '-c', 'user.name=Test', '-c', 'user.email=viewer@example.test',
                  'commit', '--quiet', '-m', '追跡ファイルを登録'], check=True)
             index = workspace / '.git/index'
             previous = index.read_bytes()
@@ -71,7 +71,7 @@ class DotExportTest(unittest.TestCase):
                 export.git('status', '--short', '--branch', '--untracked-files=no')
             self.assertEqual(index.read_bytes(), previous)
 
-    def test_標準のCompose設定でDotのポートをホスト内に公開する(self):
+    def test_標準のCompose設定で閲覧用SSHのポートをホスト内に公開する(self):
         root = Path(__file__).resolve().parents[2]
         config = json.loads(subprocess.check_output(
             ['docker', 'compose', '--env-file', '/dev/null', '-f', 'compose.yaml',
@@ -81,7 +81,7 @@ class DotExportTest(unittest.TestCase):
         self.assertIn(('127.0.0.1', '2223', 2223), ports)
         self.assertIn((None, '2222', 22), ports)
 
-    def test_開発用とDot用の認証設定を同じsshdで分ける(self):
+    def test_開発用と閲覧用の認証設定を同じsshdで分ける(self):
         root = Path(__file__).resolve().parents[2]
         startup = (root / 'docker/start.sh').read_text()
         config = startup.split("<<'SSH_CONFIG'\n", 1)[1].split('\nSSH_CONFIG', 1)[0]
@@ -94,16 +94,16 @@ class DotExportTest(unittest.TestCase):
                                                   f'HostKey {key}'))
             options = lambda port: subprocess.check_output(
                 ['/usr/sbin/sshd', '-T', '-f', str(sshd_config), '-C',
-                 f'user=dot,host=localhost,addr=127.0.0.1,lport={port}'], text=True)
+                 f'user=ssh-view,host=localhost,addr=127.0.0.1,lport={port}'], text=True)
             development = options(22)
-            dot = options(2223)
-        self.assertIn('denyusers dot\n', development)
+            viewer = options(2223)
+        self.assertIn('denyusers ssh-view\n', development)
         self.assertIn('forcecommand none\n', development)
-        self.assertIn('allowusers dot\n', dot)
-        self.assertIn('authenticationmethods publickey\n', dot)
-        self.assertIn('disableforwarding yes\n', dot)
-        self.assertIn('permittty no\n', dot)
-        self.assertIn('forcecommand /usr/bin/python3 -I ', dot)
+        self.assertIn('allowusers ssh-view\n', viewer)
+        self.assertIn('authenticationmethods publickey\n', viewer)
+        self.assertIn('disableforwarding yes\n', viewer)
+        self.assertIn('permittty no\n', viewer)
+        self.assertIn('forcecommand /usr/bin/python3 -I ', viewer)
 
     def test_更新日でセッションを絞り込む(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -142,7 +142,7 @@ class DotExportTest(unittest.TestCase):
 
     def test_ファイル一覧と検索は公開対象だけを参照する(self):
         with (
-            patch.object(export, 'git', return_value='README.md\0ssh_keys/dot_ed25519\0'),
+            patch.object(export, 'git', return_value='README.md\0ssh_keys/ssh_view_ed25519\0'),
             patch.object(export, 'read_workspace_file', return_value=b'Codex SSH') as read_file,
         ):
             self.assertEqual(json.loads(export.response('files')), ['README.md'])
@@ -152,7 +152,7 @@ class DotExportTest(unittest.TestCase):
 
     def test_会話の検索は一致したセッションIDを返す(self):
         session_id = '12345678-1234-1234-1234-123456789abc'
-        messages = [{'role': 'assistant', 'text': 'DotのSSH設定'}]
+        messages = [{'role': 'assistant', 'text': '閲覧用SSHの設定'}]
         with (
             patch.object(export, 'list_sessions', return_value=[{'id': session_id}]),
             patch.object(export, 'session_paths', return_value=[(session_id, Path('session.jsonl'))]),
