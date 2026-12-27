@@ -72,11 +72,18 @@ dev-up:
   fi
   bash scripts/dev/generate_ssh_public_key.sh
   compose=(docker compose)
-  if [[ -f ssh_keys/dot_ed25519.pub ]]; then
-    compose+=(-f compose.yaml -f compose.dot.yaml)
+  if [[ -z "${COMPOSE_FILE:-}" && -f ssh_keys/dot_ed25519.pub ]]; then
+    compose+=(-f compose.yaml)
+    for override in compose.override.yaml compose.override.yml; do
+      if [[ -f "$override" ]]; then
+        compose+=(-f "$override")
+        break
+      fi
+    done
+    compose+=(-f compose.dot.yaml)
   fi
   "${compose[@]}" up -d --build --wait --wait-timeout 120 dev
-  docker compose exec -T dev bash -c '
+  "${compose[@]}" exec -T dev bash -c '
     if [[ ! -f /var/lib/memora/setup-complete ]]; then
       bash scripts/dev/setup.sh
     fi
