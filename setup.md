@@ -35,28 +35,6 @@ ssh -i ssh_keys/memora_ed25519 -p 2222 root@localhost
 cd /workspaces/memora
 ```
 
-## 認証用のSSH設定
-
-TermuxなどからSSHで接続する場合は、ブラウザーを使う端末の `~/.ssh/config` で開発コンテナ用の `Host` に以下を追加する。ホスト名、接続先ポート、鍵は普段のSSH設定を使う。
-
-```sshconfig
-  LocalForward 127.0.0.1:53682 127.0.0.1:53682
-  LocalForward 127.0.0.1:8085 127.0.0.1:8085
-  LocalForward 127.0.0.1:9005 127.0.0.1:9005
-  LocalForward 127.0.0.1:1455 127.0.0.1:1455
-```
-
-SSHで接続し直し、コンテナ内で `just auth` からサービスを選ぶ。表示された認証URLをSSHクライアントと同じ端末のブラウザーで開き、認証が終わるまでSSH接続を維持する。
-
-| ポート | 認証コマンド | 用途 |
-| --- | --- | --- |
-| 53682 | `just auth drive` | リリースAPKのアップロード |
-| 8085 | `just auth gcloud` | リリース時の採番、Cloud Runのデプロイ |
-| 9005 | `just auth firebase` | Cloud Functions、Firestoreルール・インデックスのデプロイ |
-| 1455 | `just auth codex` | Codex CLI |
-
-Google Cloud CLIとFirebase CLIは、認証用ポートが使用中だと別のポートを選ぶ。認証URLの `redirect_uri` に別のポートが表示された場合は、そのポートを追加で転送する。
-
 ### Codex CLI
 
 開発コンテナでは `codex` を利用できます。`~/.codex` は名前付きボリュームに保存され、コンテナを再作成しても引き継がれます。データを残す場合は `just dev-stop` で停止してください。
@@ -82,6 +60,28 @@ Google Cloud CLIとFirebase CLIは、認証用ポートが使用中だと別の�
 | `search files <キーワード>` | 一致したファイルのパスと行番号 |
 
 検索は大文字と小文字を区別せず、一致を最大50件返します。会話本文は入力・回答どおりに返します。ファイルでは既知の形式の認証情報を伏せます。出力は要求の都度生成します。
+
+## 認証用のSSH設定
+
+TermuxなどからSSHで接続する場合は、ブラウザーを使う端末の `~/.ssh/config` で開発コンテナ用の `Host` に以下を追加する。ホスト名、接続先ポート、鍵は普段のSSH設定を使う。
+
+```sshconfig
+  LocalForward 127.0.0.1:53682 127.0.0.1:53682
+  LocalForward 127.0.0.1:8085 127.0.0.1:8085
+  LocalForward 127.0.0.1:9005 127.0.0.1:9005
+  LocalForward 127.0.0.1:1455 127.0.0.1:1455
+```
+
+SSHで接続し直し、コンテナ内で `just auth` からサービスを選ぶ。表示された認証URLをSSHクライアントと同じ端末のブラウザーで開き、認証が終わるまでSSH接続を維持する。
+
+| ポート | 認証コマンド | 用途 |
+| --- | --- | --- |
+| 53682 | `just auth drive` | リリースAPKのアップロード |
+| 8085 | `just auth gcloud` | リリース時の採番、Cloud Runのデプロイ |
+| 9005 | `just auth firebase` | Cloud Functions、Firestoreルール・インデックスのデプロイ |
+| 1455 | `just auth codex` | Codex CLI |
+
+Google Cloud CLIとFirebase CLIは、認証用ポートが使用中だと別のポートを選ぶ。認証URLの `redirect_uri` に別のポートが表示された場合は、そのポートを追加で転送する。
 
 ## アプリの初期設定
 
