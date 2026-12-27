@@ -171,15 +171,15 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
 
 #### リリースAPKをGoogle Driveにアップロードする
 
-初回はGoogle Driveへの接続に使う専用のOAuthクライアントを登録し、開発コンテナで認証する。
+初回はGoogle Driveへの接続に使う専用のOAuthクライアントを登録し、開発コンテナで認証する。Google Cloud Consoleの各画面では同じプロジェクトを選ぶ。
 
-1. Google Cloud Consoleでプロジェクトを選ぶか作成する。「APIとサービス」→「ライブラリ」で「Google Drive API」を検索して有効にする。
-2. Google Cloud Consoleのメニューから「Google Auth Platform」→「ブランディング」を開く。
-   1. 未設定の場合は「開始」を押す。「アプリ情報」でアプリ名（例 `Memora APK配布`）とユーザーサポートメールを入力し、「次へ」を押す。
+1. プロジェクトを選ぶか作成し、Google Drive APIを有効にする。[Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com)
+2. 同意画面を設定する。
+   1. ブランディング画面で、未設定の場合は「開始」を押す。「アプリ情報」でアプリ名（例 `Memora APK配布`）とユーザーサポートメールを入力し、「次へ」を押す。[ブランディング](https://console.developers.google.com/auth/branding)
    2. 個人のGoogleアカウントで使う場合は「対象」で「外部」を選び、「次へ」を押す。「連絡先情報」に通知を受け取るメールアドレスを入力し、「次へ」を押す。ユーザーデータポリシーを確認して同意し、「続行」→「作成」を押す。すでに同意画面を設定済みなら、ここまでの入力は省ける。
-   3. 左メニューの「対象」を開く。公開ステータスが「テスト」の場合は、「テストユーザー」→「ユーザーを追加」で、配布先のGoogle Driveに書き込むアカウントのメールアドレスを追加して保存する。テスト中の認証は7日で失効する。継続利用する場合は「対象」からアプリを公開する。
-   4. 左メニューの「データアクセス」→「スコープを追加または削除」を開き、`https://www.googleapis.com/auth/drive` を追加する。「更新」を押し、「データアクセス」画面で保存する。
-3. 「Google Auth Platform」→「クライアント」→「クライアントを作成」で「デスクトップ アプリ」を選ぶ。名前を付けて作成し、表示されるクライアントIDとクライアントシークレットを控える。
+   3. 公開ステータスが「テスト」の場合は、「テストユーザー」→「ユーザーを追加」で、配布先のGoogle Driveに書き込むアカウントのメールアドレスを追加して保存する。テスト中の認証は7日で失効する。継続利用する場合はアプリを公開する。[対象](https://console.developers.google.com/auth/audience)
+   4. データアクセス画面で「スコープを追加または削除」を押し、`https://www.googleapis.com/auth/drive` を追加する。「更新」を押し、「データアクセス」画面で保存する。[データアクセス](https://console.developers.google.com/auth/scopes)
+3. OAuthクライアントの作成画面で「デスクトップ アプリ」を選ぶ。名前を付けて作成し、表示されるクライアントIDとクライアントシークレットを控える。[OAuthクライアントを作成](https://console.cloud.google.com/auth/clients/create)
 4. ブラウザーからコンテナの認証用ポートに接続するため、SSHで接続する場合はブラウザーを使う端末から次のコマンドを実行する。
 
    ```bash
