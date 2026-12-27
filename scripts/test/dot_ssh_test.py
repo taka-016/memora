@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from datetime import datetime
 from unittest.mock import patch
 from pathlib import Path
 
@@ -105,6 +106,25 @@ class DotExportTest(unittest.TestCase):
                     subprocess.run(['just', 'dev-up'], cwd=workspace,
                                    env=dict(env, COMPOSE_FILE=custom), check=True)
                     self.assertTrue((workspace / 'docker-calls').read_text().startswith(expected))
+
+    def test_更新日でセッションを絞り込む(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = []
+            for day in (1, 2, 3, 4):
+                session_id = f'12345678-1234-1234-1234-123456789ab{day}'
+                path = root / f'{session_id}.jsonl'
+                path.write_text(json.dumps({'type': 'session_meta', 'payload': {
+                    'cwd': str(export.WORKSPACE), 'timestamp': '2026-11-01T12:00:00Z',
+                }}))
+                updated_at = datetime(2026, 12, day, 12).timestamp()
+                os.utime(path, (updated_at, updated_at))
+                paths.append((session_id, path))
+            with patch.object(export, 'session_paths', return_value=paths):
+                period = json.loads(export.response('sessions 2026-12-02 2026-12-03'))
+                since = json.loads(export.response('sessions 2026-12-03'))
+        self.assertEqual({session['id'] for session in period}, {paths[1][0], paths[2][0]})
+        self.assertEqual({session['id'] for session in since}, {paths[2][0], paths[3][0]})
 
     def test_認証情報と環境変数を伏せる(self):
         value = 'OPENAI_API_KEY=sample-value\n-----BEGIN OPENSSH PRIVATE KEY-----\nkey-data\n-----END OPENSSH PRIVATE KEY-----'
