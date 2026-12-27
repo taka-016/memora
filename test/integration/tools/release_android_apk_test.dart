@@ -8,9 +8,15 @@ const _buildArgumentsScriptPath = 'scripts/app/build_arguments.sh';
 void main() {
   late Directory testProject;
 
-  ProcessResult runReleaseScript(List<String> arguments) {
+  ProcessResult runReleaseScript(
+    List<String> arguments, {
+    String driveDestination = '',
+    bool failUpload = false,
+  }) {
     final environment = Map<String, String>.from(Platform.environment);
     environment['PATH'] = '${testProject.path}/bin:${environment['PATH']}';
+    environment['MEMORA_RELEASE_DRIVE_DESTINATION'] = driveDestination;
+    environment['MEMORA_TEST_UPLOAD_EXIT'] = failUpload ? '1' : '0';
 
     return Process.runSync(
       'bash',
@@ -72,10 +78,55 @@ cp next_mapping.txt "build/app/outputs/mapping/release/mapping.txt"
 printf '%s\\n' "\$@" > flutter_arguments.txt
 ''');
     Process.runSync('chmod', ['+x', flutterStub.path]);
+    final rcloneStub = File('${testProject.path}/bin/rclone');
+    rcloneStub.writeAsStringSync(r'''#!/usr/bin/env bash
+set -eu
+printf '%s\n' "$@" > upload_arguments.txt
+cat "$2" > uploaded_apk.txt
+exit "$MEMORA_TEST_UPLOAD_EXIT"
+''');
+    Process.runSync('chmod', ['+x', rcloneStub.path]);
   });
 
   tearDown(() {
     testProject.deleteSync(recursive: true);
+  });
+
+  test('設定したGoogle Driveフォルダに配布用APKだけを送る', () {
+    final result = runReleaseScript(
+      [],
+      driveDestination: 'drive:Memora Releases/',
+    );
+    final apk = File(
+      '${testProject.path}/build/app/outputs/flutter-apk/memora-1.2.3.apk',
+    );
+
+    expect(result.exitCode, 0, reason: result.stderr as String);
+    expect(File('${testProject.path}/upload_arguments.txt').readAsLinesSync(), [
+      'copyto',
+      apk.path,
+      'drive:Memora Releases/memora-1.2.3.apk',
+    ]);
+    expect(
+      File('${testProject.path}/uploaded_apk.txt').readAsStringSync(),
+      'APK',
+    );
+  });
+
+  test('アップロードに失敗したらAPKを残して再送コマンドを表示する', () {
+    final result = runReleaseScript(
+      [],
+      driveDestination: 'drive:',
+      failUpload: true,
+    );
+    final apk = File(
+      '${testProject.path}/build/app/outputs/flutter-apk/memora-1.2.3.apk',
+    );
+
+    expect(result.exitCode, isNot(0));
+    expect(apk.readAsStringSync(), 'APK');
+    expect(result.stderr, contains('rclone copyto'));
+    expect(result.stderr, contains('drive:memora-1.2.3.apk'));
   });
 
   test('リリース対象はARM64だけにする', () {
@@ -85,6 +136,10 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
     expect(
       File('${testProject.path}/flutter_arguments.txt').readAsLinesSync(),
       contains('--target-platform=android-arm64'),
+    );
+    expect(
+      File('${testProject.path}/upload_arguments.txt').existsSync(),
+      isFalse,
     );
   });
 

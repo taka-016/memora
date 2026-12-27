@@ -12,6 +12,7 @@ void main() {
   ProcessResult runScript(String script, List<String> arguments) {
     final environment = Map<String, String>.from(Platform.environment);
     environment['PATH'] = '${testProject.path}/bin:${environment['PATH']}';
+    environment['MEMORA_RELEASE_DRIVE_DESTINATION'] = '';
     environment['MEMORA_TEST_COMMAND_LOG'] = commandLog.path;
 
     return Process.runSync(
