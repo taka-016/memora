@@ -1,7 +1,6 @@
 import importlib.util
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -72,40 +71,15 @@ class DotExportTest(unittest.TestCase):
                 export.git('status', '--short', '--branch', '--untracked-files=no')
             self.assertEqual(index.read_bytes(), previous)
 
-    def test_Dotを有効にした場合だけポートを公開する(self):
+    def test_標準のCompose設定でDotのポートをホスト内に公開する(self):
         root = Path(__file__).resolve().parents[2]
-        base = ['docker', 'compose', '--env-file', '/dev/null', '-f', 'compose.yaml']
-        for override, expected in (([], False), (['-f', 'compose.dot.yaml'], True)):
-            with self.subTest(enabled=expected):
-                config = json.loads(subprocess.check_output(
-                    [*base, *override, 'config', '--no-env-resolution', '--format', 'json'],
-                    cwd=root))
-                ports = config['services']['dev']['ports']
-                self.assertEqual(any(port['target'] == 2223 for port in ports), expected)
-
-    def test_開発環境起動で既存のCompose設定を引き継ぐ(self):
-        root = Path(__file__).resolve().parents[2]
-        with tempfile.TemporaryDirectory() as directory:
-            workspace = Path(directory)
-            shutil.copy(root / 'justfile', workspace)
-            for name in ('docker', 'ssh_keys', 'scripts/dev', 'bin'):
-                (workspace / name).mkdir(parents=True)
-            (workspace / 'ssh_keys/dot_ed25519.pub').touch()
-            (workspace / 'compose.override.yaml').touch()
-            (workspace / 'scripts/dev/generate_ssh_public_key.sh').write_text('exit 0\n')
-            docker = workspace / 'bin/docker'
-            docker.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> docker-calls\n')
-            docker.chmod(0o755)
-            env = dict(os.environ, PATH=f'{docker.parent}:{os.environ["PATH"]}', COMPOSE_FILE='')
-            for custom, expected in (
-                ('', 'compose -f compose.yaml -f compose.override.yaml -f compose.dot.yaml up'),
-                ('custom.yaml', 'compose up'),
-            ):
-                with self.subTest(compose_file=custom):
-                    (workspace / 'docker-calls').write_text('')
-                    subprocess.run(['just', 'dev-up'], cwd=workspace,
-                                   env=dict(env, COMPOSE_FILE=custom), check=True)
-                    self.assertTrue((workspace / 'docker-calls').read_text().startswith(expected))
+        config = json.loads(subprocess.check_output(
+            ['docker', 'compose', '--env-file', '/dev/null', '-f', 'compose.yaml',
+             'config', '--no-env-resolution', '--format', 'json'], cwd=root))
+        ports = {(port.get('host_ip'), str(port['published']), port['target'])
+                 for port in config['services']['dev']['ports']}
+        self.assertIn(('127.0.0.1', '2223', 2223), ports)
+        self.assertIn((None, '2222', 22), ports)
 
     def test_更新日でセッションを絞り込む(self):
         with tempfile.TemporaryDirectory() as directory:
