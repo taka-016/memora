@@ -52,6 +52,27 @@ class DotExportTest(unittest.TestCase):
         ):
             self.assertEqual(json.loads(export.response('session latest')), conversation)
 
+    def test_ファイル一覧と検索は公開対象だけを参照する(self):
+        with (
+            patch.object(export, 'git', return_value='README.md\0ssh_keys/dot_ed25519\0'),
+            patch.object(export, 'read_workspace_file', return_value=b'Codex SSH') as read_file,
+        ):
+            self.assertEqual(json.loads(export.response('files')), ['README.md'])
+            self.assertEqual(json.loads(export.response('search files codex'))['matches'],
+                             [{'path': 'README.md', 'line': 1}])
+        read_file.assert_called_once_with('README.md')
+
+    def test_会話の検索は一致したセッションIDを返す(self):
+        session_id = '12345678-1234-1234-1234-123456789abc'
+        messages = [{'role': 'assistant', 'text': 'DotのSSH設定'}]
+        with (
+            patch.object(export, 'list_sessions', return_value=[{'id': session_id}]),
+            patch.object(export, 'session_paths', return_value=[(session_id, Path('session.jsonl'))]),
+            patch.object(export, 'read_conversation', return_value=messages),
+        ):
+            self.assertEqual(json.loads(export.response('search sessions ssh'))['matches'],
+                             [{'id': session_id}])
+
     def test_許可したコマンドだけを受け付ける(self):
         self.assertEqual(export.parse_command('status'), ('status', ''))
         for command in ('', 'status; id', 'sftp', 'session ../../etc/passwd', 'file ../secret'):
