@@ -24,7 +24,7 @@ typedef CalendarEventCacheChange = ({
 class SharedCalendarCache implements CalendarEventCache {
   SharedCalendarCache({
     Future<Directory> Function()? directory,
-    this.namespace = 'calendar_cache_v1',
+    this.namespace = 'calendar_cache_v2',
   }) : _directory = directory ?? getApplicationSupportDirectory,
        _lock = LocalCalendarWidgetLock(directory: directory);
 

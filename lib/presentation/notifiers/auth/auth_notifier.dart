@@ -1,6 +1,4 @@
 import 'package:memora/composition_root/providers/membership_providers.dart';
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
 import 'package:memora/composition_root/providers/account_providers.dart';
 
@@ -45,12 +43,6 @@ class AuthNotifier extends Notifier<AuthState> {
 
   @override
   AuthState build() {
-    final availability = ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.authentication);
-    if (!availability.isAvailable) {
-      return AuthState.unauthenticated(availability.reason!);
-    }
     _authStateSubscription?.cancel();
     _authStateChangeGeneration++;
     if (kDebugMode) logger.i('起動認証: 認証状態の通知待ち');

@@ -4,7 +4,7 @@
 
 ### 事前準備
 
-1. Memoraのオンライン版が接続しているFirebaseプロジェクトを開きます。歯車の「プロジェクトの設定」→「全般」→「プロジェクト ID」を控えます。「Firestore Database」→「データ」に照合対象のグループとDVCデータがあるプロジェクトを使います。[Firebaseコンソール](https://console.firebase.google.com/)
+1. Memoraアプリが接続しているFirebaseプロジェクトを開きます。歯車の「プロジェクトの設定」→「全般」→「プロジェクト ID」を控えます。「Firestore Database」→「データ」に照合対象のグループとDVCデータがあるプロジェクトを使います。[Firebaseコンソール](https://console.firebase.google.com/)
 2. リポジトリのルート（`justfile` があるフォルダ）を端末で開きます。開発コンテナを使う場合は、ルートREADMEの手順に沿ってホストで `just dev-up` → `just dev-shell` を実行します。以下を実行し、必要なコマンドが使えること、Dockerに接続できること、Buildxの `Platforms` に `linux/amd64` があることを確認します。[開発コンテナ](../../README.md#開発コンテナ)・[Google Cloud CLIの導入](https://docs.cloud.google.com/sdk/docs/install)・[Buildxの対応プラットフォーム](https://docs.docker.com/build/building/multi-platform/)
 
    ```bash
@@ -124,7 +124,7 @@ Google OAuthクライアントIDを入力してください。
 
 1. AIの設定でカスタムMCPサーバーを追加します。OAuthの事前登録とPKCE（S256）に対応するクライアントを使います。
 2. 以下の値で接続します。リダイレクトURIが登録内容と異なる場合は、[AIの登録](#3-接続するaiを登録する)で修正します。
-3. Googleログインで、Memoraのオンライン版で対象グループを開けるアカウントを選びます。ツール一覧に `get_dvc_available_points` と `get_calendar_events` が表示されることを確認します。
+3. Googleログインで、Memoraアプリで対象グループを開けるアカウントを選びます。ツール一覧に `get_dvc_available_points` と `get_calendar_events` が表示されることを確認します。
 
 | 項目 | 入力する値 |
 | --- | --- |
@@ -151,7 +151,7 @@ Google OAuthクライアントIDを入力してください。
 | --- | --- |
 | Googleログイン画面に `redirect_uri_mismatch` が出る | Google Auth Platformの「クライアント」で `Memora MCP` を開きます。「承認済みのリダイレクト URI」が端末に表示された `https://…/oauth/google/callback` と完全に一致するか確認します。[GoogleのリダイレクトURI要件](https://developers.google.com/identity/protocols/oauth2/web-server) |
 | Googleログイン後にAIに戻れない | AI側のクライアントIDとコールバックURLを `MEMORA_MCP_CLIENTS` の登録内容と照合します。Firebase Authenticationでは、Googleが有効で、Cloud Runのホスト名が承認済みドメインに追加されているか確認します。 |
-| 接続できるがグループを参照できない | Googleログインで選んだアカウントでMemoraのオンライン版を開き、対象グループが表示されることを確認します。年表に表示されるグループ名で尋ね直します。 |
+| 接続できるがグループを参照できない | Googleログインで選んだアカウントでMemoraアプリを開き、対象グループが表示されることを確認します。年表に表示されるグループ名で尋ね直します。 |
 
 ## MCP接続の更新と取り消し
 
@@ -188,5 +188,5 @@ Google OAuthクライアントIDを入力してください。
 ## 予定・旅行・旅程を照会する
 
 1. 接続したAIに「家族グループの2027年2月1日から2月28日までの予定・旅行・旅程を、Asia/Tokyoで確認して」のように尋ねます。開始日と終了日は両方含みます。表示地域には端末と同じIANA名を指定します。所属グループが1つなら名前を省略できます。
-2. 同じアカウント、グループ、表示地域でオンライン版のカレンダーと照合します。アプリに表示されるMemoraの予定・旅行・旅程を重複なく取得できます。種別ごとに取得結果が返るので、取得に失敗した種別を確認できます。
+2. 同じアカウント、グループ、表示地域でアプリのカレンダーと照合します。アプリに表示されるMemoraの予定・旅行・旅程を重複なく取得できます。種別ごとに取得結果が返るので、取得に失敗した種別を確認できます。
 3. DVCポイントの利用を計画するときは、「2月にかかる旅行の宿泊分を、各月のDVCポイントと照らして」のように尋ねます。たとえば1月31日から2月2日までの旅行は2月だけの照会でも全期間が返るため、AIは1月と2月の宿泊分をDVCポイント照会と組み合わせられます。

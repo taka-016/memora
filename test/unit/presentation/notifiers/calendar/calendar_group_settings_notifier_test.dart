@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:memora/presentation/notifiers/backup/offline_backup_notifier.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/models/calendar_group_settings.dart';
@@ -36,14 +34,6 @@ class _Storage implements CalendarGroupSettingsStorage {
   }
 }
 
-class _RestoringBackup extends OfflineBackupNotifier {
-  @override
-  OfflineBackupState build() => const OfflineBackupState();
-  void begin() {
-    state = const OfflineBackupState(isWorking: true, isRestoring: true);
-  }
-}
-
 class _StartupCommonData extends StartupCommonDataNotifier {
   @override
   StartupCommonDataState build() => StartupCommonDataState();
@@ -74,7 +64,7 @@ void main() {
           widgetUpdates++;
         }),
         prepareCalendarWidgetRefreshProvider.overrideWithValue(setWidgetScope),
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarSettingsMemberIdProvider.overrideWithValue('self'),
         calendarGroupSettingsStorageProvider.overrideWithValue(storage),
       ],
@@ -92,123 +82,13 @@ void main() {
             GroupDto(id: id, ownerId: 'self', name: id, members: const []),
         ],
       );
-  test('復元反映直後に所属が届いても端末設定を自動保存しない', () async {
-    container.dispose();
-    storage.value = CalendarGroupSettings(hasSavedSettings: false);
-    final backup = _RestoringBackup();
-    container = ProviderContainer(
-      overrides: [
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
-        calendarSettingsMemberIdProvider.overrideWithValue('self'),
-        calendarGroupSettingsStorageProvider.overrideWithValue(storage),
-        calendarWidgetGroupsChangedProvider.overrideWithValue(() async {}),
-        offlineBackupNotifierProvider.overrideWith(() => backup),
-      ],
-    );
-    container.listen(calendarGroupSettingsNotifierProvider, (_, _) {});
-    await pumpEventQueue();
-    container.read(offlineBackupNotifierProvider);
-    backup.begin();
-    groups(['restored']);
-    await flush();
-    expect(
-      container
-          .read(calendarGroupSettingsNotifierProvider)
-          .effectiveSettings
-          .visibleGroupIds,
-      isEmpty,
-    );
-    expect(storage.value.hasSavedSettings, isFalse);
-    container.dispose();
-  });
-
-  test('復元後の再読込は未保存でも復元された単独グループを自動選択しない', () async {
-    await flush();
-    storage.value = CalendarGroupSettings(hasSavedSettings: false);
-    await container
-        .read(calendarGroupSettingsNotifierProvider.notifier)
-        .reload(afterRestore: true);
-    groups(['restored']);
-    await flush();
-    final value = container.read(calendarGroupSettingsNotifierProvider);
-    expect(value.effectiveSettings.visibleGroupIds, isEmpty);
-    expect(value.effectiveSettings.defaultGroupId, isNull);
-    expect(storage.value.hasSavedSettings, isFalse);
-  });
-
-  test('復元履歴が残る別Containerでは未保存の単独グループを初期選択しない', () async {
-    container.dispose();
-    storage.value = CalendarGroupSettings(hasSavedSettings: false);
-    container = ProviderContainer(
-      overrides: [
-        calendarSettingsOwnerProvider.overrideWithValue('offline:restored'),
-        calendarSettingsMemberIdProvider.overrideWithValue('self'),
-        calendarGroupSettingsStorageProvider.overrideWithValue(storage),
-        calendarWidgetGroupsChangedProvider.overrideWithValue(() async {}),
-        calendarGroupInitializationAllowedProvider.overrideWithValue(
-          (_) async => false,
-        ),
-      ],
-    );
-    container.listen(calendarGroupSettingsNotifierProvider, (_, _) {});
-    groups(['only']);
-    await flush();
-    expect(
-      container
-          .read(calendarGroupSettingsNotifierProvider)
-          .effectiveSettings
-          .visibleGroupIds,
-      isEmpty,
-    );
-    expect(storage.value.hasSavedSettings, isFalse);
-  });
-
-  test('復元中に利用者のProviderが再構築されても初期選択を復活させない', () async {
-    await flush();
-    storage.value = CalendarGroupSettings(hasSavedSettings: false);
-    await container
-        .read(calendarGroupSettingsNotifierProvider.notifier)
-        .reload(afterRestore: true);
-    container.updateOverrides([
-      calendarWidgetGroupsChangedProvider.overrideWithValue(() async {
-        widgetUpdates++;
-      }),
-      prepareCalendarWidgetRefreshProvider.overrideWithValue(setWidgetScope),
-      calendarSettingsOwnerProvider.overrideWithValue('online:restored'),
-      calendarSettingsMemberIdProvider.overrideWithValue('restored'),
-      calendarGroupSettingsStorageProvider.overrideWithValue(storage),
-    ]);
-    await flush();
-    container
-        .read(groupTimelineGroupSelectionNotifierProvider.notifier)
-        .setLoadedGroups(
-          memberId: 'restored',
-          groups: [
-            const GroupDto(
-              id: 'only',
-              ownerId: 'restored',
-              name: '復元データ',
-              members: [],
-            ),
-          ],
-        );
-    await flush();
-    expect(
-      container
-          .read(calendarGroupSettingsNotifierProvider)
-          .effectiveSettings
-          .visibleGroupIds,
-      isEmpty,
-    );
-  });
-
   test('通知とは独立した所属変更を受信して表示対象を照合する', () async {
     final changes = StreamController<void>();
     addTearDown(changes.close);
     container.dispose();
     container = ProviderContainer(
       overrides: [
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarSettingsMemberIdProvider.overrideWithValue('self'),
         calendarGroupSettingsStorageProvider.overrideWithValue(storage),
         calendarWidgetGroupsChangedProvider.overrideWithValue(() async {
@@ -244,7 +124,7 @@ void main() {
   });
 
   test('起動時にウィジェットの表示対象が同じなら取得を開始しない', () async {
-    widgetScope = '["online","online:self",["a"]]';
+    widgetScope = '["self",["a"]]';
     groups(['a', 'b']);
     await pumpEventQueue();
 
@@ -259,14 +139,14 @@ void main() {
         .setVisibleGroups({'b'});
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["b"]]');
+    expect(widgetScope, '["self",["b"]]');
     expect(widgetUpdates, 1);
   });
 
   Future<_StartupCommonData> startWithUnconfirmedGroups() async {
     container.dispose();
     storage.value = CalendarGroupSettings(visibleGroupIds: {'a', 'b'});
-    widgetScope = '["online","online:self",["a"]]';
+    widgetScope = '["self",["a"]]';
     final common = _StartupCommonData();
     container = ProviderContainer(
       overrides: [
@@ -274,10 +154,10 @@ void main() {
           widgetUpdates++;
         }),
         prepareCalendarWidgetRefreshProvider.overrideWithValue(setWidgetScope),
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarSettingsMemberIdProvider.overrideWithValue('self'),
         calendarGroupSettingsStorageProvider.overrideWithValue(storage),
-        startupCommonDataOwnerProvider.overrideWithValue('online:self'),
+        startupCommonDataOwnerProvider.overrideWithValue('self'),
         startupCommonDataNotifierProvider.overrideWith(() => common),
       ],
     );
@@ -297,7 +177,7 @@ void main() {
           .visibleGroupIds,
       {'a', 'b'},
     );
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     common.confirmGroups();
     groups(['a']);
     await pumpEventQueue();
@@ -306,35 +186,35 @@ void main() {
 
   test('所属の確認前でも利用者が表示グループを変更したら更新する', () async {
     await startWithUnconfirmedGroups();
-    widgetScope = '["online","online:self",["a","b"]]';
+    widgetScope = '["self",["a","b"]]';
 
     await container
         .read(calendarGroupSettingsNotifierProvider.notifier)
         .setVisibleGroups({'a'});
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     expect(widgetUpdates, 1);
   });
 
   test('起動中に非表示の所属グループだけが変わっても取得しない', () async {
-    widgetScope = '["online","online:self",["a"]]';
+    widgetScope = '["self",["a"]]';
     groups(['a', 'b']);
     await pumpEventQueue();
 
     groups(['a', 'c']);
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     expect(widgetUpdates, 0);
   });
 
   test('起動時に保存済みの表示対象から所属グループが外れたら更新する', () async {
-    widgetScope = '["online","online:self",["a","removed"]]';
+    widgetScope = '["self",["a","removed"]]';
     groups(['a', 'b']);
     await pumpEventQueue();
 
-    expect(widgetScope, '["online","online:self",["a"]]');
+    expect(widgetScope, '["self",["a"]]');
     expect(widgetUpdates, 1);
   });
 
@@ -583,7 +463,7 @@ void main() {
         widgetUpdates++;
       }),
       prepareCalendarWidgetRefreshProvider.overrideWithValue(setWidgetScope),
-      calendarSettingsOwnerProvider.overrideWithValue('online:other'),
+      calendarSettingsOwnerProvider.overrideWithValue('other'),
       calendarSettingsMemberIdProvider.overrideWithValue('other'),
       calendarGroupSettingsStorageProvider.overrideWithValue(storage),
     ]);

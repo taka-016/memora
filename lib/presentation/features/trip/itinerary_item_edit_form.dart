@@ -4,8 +4,6 @@ import 'package:memora_core/core/time/iana_calendar_time_zone.dart';
 import 'package:memora_core/application/exceptions/application_validation_exception.dart';
 import 'package:memora/application/services/calendar/calendar_recurrence_expander.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
-import 'package:memora/application/models/app_capabilities.dart';
 import 'package:memora/presentation/shared/map_views/map_view_builder.dart';
 
 import 'dart:async';
@@ -70,10 +68,6 @@ class ItineraryItemEditForm extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mapsAvailable = ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.maps)
-        .isAvailable;
     final nameController = useTextEditingController(text: item.name);
     final deviceZone = ref.watch(deviceTimeZoneProvider).value;
     final startZone = useState<String?>(item.startTimeZone);
@@ -685,7 +679,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
                     onChanged: isSaving ? null : (zone) => endZone.value = zone,
                   ),
                   const SizedBox(height: 12),
-                  if (mapsAvailable) buildLocationSection(),
+                  buildLocationSection(),
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('itinerary_edit_memo_field'),

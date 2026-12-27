@@ -1,7 +1,5 @@
-import 'package:memora/application/models/app_capabilities.dart';
 import 'package:memora/application/usecases/trip/save_calendar_itinerary_item_usecase.dart';
 
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/usecases/trip/create_trip_entry_usecase.dart';
 import 'package:memora/application/usecases/trip/delete_trip_entry_usecase.dart';
@@ -41,7 +39,6 @@ final getItineraryItemsByTripIdUsecaseProvider =
 
 final getLatestTripLocationUsecaseProvider =
     Provider<GetLatestTripLocationUsecase>((ref) {
-      ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
       return GetLatestTripLocationUsecase(
         ref.watch(locationQueryServiceProvider),
       );
@@ -50,7 +47,6 @@ final getLatestTripLocationUsecaseProvider =
 final getLocationsInAreaUsecaseProvider = Provider<GetLocationsInAreaUsecase>((
   ref,
 ) {
-  ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
   return GetLocationsInAreaUsecase(ref.watch(locationQueryServiceProvider));
 });
 
@@ -66,7 +62,6 @@ final getTripEntriesUsecaseProvider = Provider<GetTripEntriesUsecase>((ref) {
 
 final getMapTripSummariesUsecaseProvider =
     Provider.autoDispose<GetMapTripSummariesUsecase>((ref) {
-      ref.watch(appCapabilitiesProvider).requireAvailable(AppFeature.maps);
       ref.watch(
         currentMemberNotifierProvider.select(
           (state) => (state.member?.id, state.member?.accountId),

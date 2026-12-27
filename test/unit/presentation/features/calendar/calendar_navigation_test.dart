@@ -36,7 +36,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+          calendarSettingsOwnerProvider.overrideWithValue('self'),
           calendarSettingsMemberIdProvider.overrideWithValue('default_member'),
           getGroupWithMembersByIdUsecaseProvider.overrideWithValue(
             calendarTestGroupLoader(),

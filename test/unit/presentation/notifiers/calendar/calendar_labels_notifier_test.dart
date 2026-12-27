@@ -28,7 +28,7 @@ class _Calendar extends CalendarNotifier {
 }
 
 void main() {
-  test('任意ラベルの保存後に表示中のオフライン予定とウィジェットを更新する', () async {
+  test('任意ラベルの保存後に表示中の予定とウィジェットを更新する', () async {
     final labels = MockGetCalendarLabelsUsecase();
     when(labels.execute(any)).thenAnswer((_) async => []);
     final management = MockCalendarLabelManagementUsecase();

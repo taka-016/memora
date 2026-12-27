@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('起動入口とCoreはオンラインSDKの初期化と具象クエリを直接参照しない', () {
+  test('起動入口とCoreはFirebase SDKの初期化と具象クエリを直接参照しない', () {
     final paths = [
       'lib/main.dart',
       'lib/core/app_logger.dart',
@@ -28,25 +28,12 @@ void main() {
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
 
-  test('オンライン版はプロセス起動時のFirebase初期化を妨げない', () {
+  test('アプリはプロセス起動時のFirebase初期化を妨げない', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();
     expect(
       manifest,
       isNot(contains('com.google.firebase.provider.FirebaseInitProvider')),
-    );
-  });
-
-  test('オフライン版はFirebaseを自動初期化しない', () {
-    final manifest = File('android/app/src/offline/AndroidManifest.xml')
-        .readAsStringSync();
-    expect(
-      manifest,
-      matches(
-        RegExp(
-          r'<provider\s+android:name="com.google.firebase.provider.FirebaseInitProvider"[^>]*tools:node="remove"',
-        ),
-      ),
     );
   });
 

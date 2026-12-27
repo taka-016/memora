@@ -9,9 +9,6 @@ import 'package:memora/presentation/notifiers/calendar/calendar_group_settings_n
 import 'package:memora/presentation/features/calendar/calendar_event_input_page.dart';
 import 'package:memora/presentation/features/calendar/calendar_screen.dart';
 import 'package:memora/application/dtos/account/user_dto.dart';
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/application/models/app_mode.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/presentation/notifiers/auth/auth_state.dart';
 
 import '../../../helpers/calendar_group_settings_test_support.dart';
@@ -51,9 +48,6 @@ void main() {
         ...context.createTopPageTestOverrides(
           authNotifier: auth,
           initialLocation: '/settings',
-        ),
-        appCapabilitiesProvider.overrideWithValue(
-          AppCapabilities.forMode(AppMode.online),
         ),
         calendarLaunchNotifierProvider.overrideWith(() => launch),
       ],

@@ -220,19 +220,4 @@ void main() {
     await notifier.refresh();
     expect(widgetUpdates, greaterThan(afterSelection));
   });
-
-  test('オフラインでは権限・端末のカレンダーへアクセスしない', () async {
-    final offline = ProviderContainer(
-      overrides: [externalCalendarSupportedProvider.overrideWithValue(false)],
-    );
-    addTearDown(offline.dispose);
-    offline.listen(externalCalendarNotifierProvider, (_, _) {});
-    await offline.read(externalCalendarNotifierProvider.notifier).initialize();
-    expect(
-      offline.read(externalCalendarNotifierProvider).hasPermission,
-      isFalse,
-    );
-    verifyNever(access.hasReadPermission());
-    verifyNever(query.accounts());
-  });
 }

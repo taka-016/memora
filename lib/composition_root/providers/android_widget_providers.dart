@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/services/android_widget_cache_storage.dart';
 import 'package:memora/application/services/android_widget_update_interval_storage.dart';
 import 'package:memora/application/services/combined_android_widget_launch_uri_source.dart';
@@ -9,8 +8,6 @@ import 'package:memora/application/usecases/android_widget/watch_android_widget_
 import 'package:memora/composition_root/providers/background_task_providers.dart';
 import 'package:memora/composition_root/providers/calendar_notification_providers.dart';
 import 'package:memora/composition_root/providers/calendar_widget_providers.dart';
-import 'package:memora/composition_root/providers/offline_backup_operation_lock_provider.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/infrastructure/services/home_widget_android_widget_launch_uri_source.dart';
 import 'package:memora/infrastructure/services/home_widget_installed_kinds.dart';
 
@@ -38,9 +35,6 @@ final updateAndroidWidgetIntervalUsecaseProvider =
         registerPeriodicUpdateTask: ref.watch(
           androidWidgetPeriodicUpdateRegistrarProvider,
         ),
-        operationLock: ref.watch(appModeProvider) == AppMode.offline
-            ? ref.watch(offlineBackupRestoreOperationLockProvider)
-            : null,
       );
     });
 

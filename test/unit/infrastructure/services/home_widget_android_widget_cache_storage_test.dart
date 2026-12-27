@@ -168,7 +168,6 @@ void main() {
     const oldSync = '2026-10-01T10:00:00.000';
     values[HomeWidgetAndroidWidgetCacheStorage.lastUpdatedAtKey] = oldSync;
     await const HomeWidgetCalendarCacheStorage().save({
-      'sourceMode': 'online',
       'month': '2026-11-01',
       'months': <String, Object?>{},
       'lastUpdatedAt': '2026-11-01T10:00:00.000',
@@ -185,7 +184,6 @@ void main() {
     final data = <String, Object?>{
       'lastUpdatedAt': '2026-11-11T12:00:00.000',
       'groupId': 'group',
-      'sourceMode': 'offline',
       'months': {
         '2026-11-01': {'month': '2026-11-01', 'days': <Object?>[]},
       },
@@ -222,7 +220,6 @@ void main() {
         months[key] = {'month': key, 'days': <Object?>[]};
       }
       await storage.save({
-        'sourceMode': 'offline',
         'groupId': 'group',
         'month': months.keys.first,
         'months': months,
@@ -240,18 +237,15 @@ void main() {
 
   test('利用者や表示対象が変わったら以前の月を結合しない', () async {
     const storage = HomeWidgetCalendarCacheStorage();
-    for (final scope in ['online:a:g1', 'online:a:g2', 'online:b:g2']) {
+    for (final scope in ['a:g1', 'a:g2', 'b:g2']) {
       await storage.save({
         'cacheScope': scope,
-        'sourceMode': 'online',
-        'month': scope == 'online:a:g1' ? '2026-05-01' : '2026-11-01',
-        'months': {
-          if (scope == 'online:a:g1') '2026-05-01': {} else '2026-11-01': {},
-        },
+        'month': scope == 'a:g1' ? '2026-05-01' : '2026-11-01',
+        'months': {if (scope == 'a:g1') '2026-05-01': {} else '2026-11-01': {}},
       });
       final path = values[HomeWidgetCalendarCacheStorage.cacheKey] as String;
       final saved = jsonDecode(await File(path).readAsString()) as Map;
-      if (scope != 'online:a:g1') {
+      if (scope != 'a:g1') {
         expect((saved['months'] as Map).keys, ['2026-11-01']);
       }
     }
@@ -261,7 +255,6 @@ void main() {
     const storage = HomeWidgetCalendarCacheStorage();
     values[HomeWidgetCalendarCacheStorage.selectedDateKey] = '2026-11-03';
     Map<String, Object?> month(String key) => {
-      'sourceMode': 'offline',
       'groupId': 'group',
       'month': key,
       'months': {
@@ -284,8 +277,7 @@ void main() {
     const storage = HomeWidgetCalendarCacheStorage();
     final file = File('${directory.path}/previous_calendar.json');
     final data = {
-      'cacheScope': 'offline:a',
-      'sourceMode': 'offline',
+      'cacheScope': 'a',
       'month': '2026-11-01',
       'months': {
         '2026-11-01': {'days': <Object?>[]},
@@ -294,9 +286,9 @@ void main() {
     for (final previous in [
       '{',
       '[]',
-      '{"cacheScope":"offline:a","sourceMode":"offline","months":[]}',
-      '{"cacheScope":"offline:a","sourceMode":"offline","months":{"不正な日付":[]}}',
-      '{"cacheScope":"offline:a","sourceMode":"offline","months":{"2027-01-01":[]}}',
+      '{"cacheScope":"a","months":[]}',
+      '{"cacheScope":"a","months":{"不正な日付":[]}}',
+      '{"cacheScope":"a","months":{"2027-01-01":[]}}',
     ]) {
       await file.writeAsString(previous);
       values[HomeWidgetCalendarCacheStorage.cacheKey] = file.path;

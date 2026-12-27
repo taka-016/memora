@@ -1,6 +1,3 @@
-import 'package:drift/native.dart';
-import 'package:memora/infrastructure/database/offline_database.dart';
-import 'package:memora/composition_root/providers/offline_database_provider.dart';
 import 'package:memora/composition_root/factories/auth_service_factory.dart';
 
 import '../infrastructure/services/firebase_auth_service_test.mocks.dart';
@@ -13,10 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/exceptions/application_validation_exception.dart';
 import 'package:memora/application/models/app_availability.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/composition_root/providers/app_availability_providers.dart';
 import 'package:memora/domain/entities/group/group.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
 import 'package:memora/composition_root/factories/repository_factory.dart';
 import 'package:memora/composition_root/factories/transaction_factory.dart';
@@ -38,44 +33,12 @@ void main() {
     check = MockCheckAppAvailabilityUsecase();
     container = ProviderContainer(
       overrides: [
-        appModeProvider.overrideWithValue(AppMode.online),
         firebaseFirestoreProvider.overrideWithValue(store.firestore),
         checkAppAvailabilityUsecaseProvider.overrideWithValue(check),
       ],
     );
   });
   tearDown(() => container.dispose());
-
-  test('オフラインRepositoryもFactoryの共通入口でガードを通る', () async {
-    final database = OfflineDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
-    final blocked = TestException('共通ガードで更新停止');
-    var checks = 0;
-    final offline = ProviderContainer(
-      overrides: [
-        appModeProvider.overrideWithValue(AppMode.offline),
-        offlineDatabaseProvider.overrideWithValue(database),
-        ensureAppAvailableForMutationProvider.overrideWithValue(() async {
-          checks++;
-          throw blocked;
-        }),
-      ],
-    );
-    addTearDown(offline.dispose);
-    await expectLater(
-      offline.read(groupRepositoryProvider).updateGroup(group),
-      throwsA(same(blocked)),
-    );
-    var entered = false;
-    await expectLater(
-      offline.read(writeTransactionProvider).run<void>((_) async {
-        entered = true;
-      }),
-      throwsA(same(blocked)),
-    );
-    expect(entered, isFalse);
-    expect(checks, 2);
-  });
 
   testWidgets('更新は進行中の確認を共有して待ち利用可能になったら書き込む', (tester) async {
     final pending = Completer<AppAvailability>();

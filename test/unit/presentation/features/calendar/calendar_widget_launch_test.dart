@@ -97,7 +97,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
+          calendarSettingsOwnerProvider.overrideWithValue('owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
             () => TestCalendarGroupSettingsNotifier(),
           ),
@@ -160,7 +160,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
+              calendarSettingsOwnerProvider.overrideWithValue('owner'),
               calendarGroupSettingsNotifierProvider.overrideWith(
                 () => TestCalendarGroupSettingsNotifier(),
               ),
@@ -250,7 +250,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
+              calendarSettingsOwnerProvider.overrideWithValue('owner'),
               calendarGroupSettingsNotifierProvider.overrideWith(
                 () => TestCalendarGroupSettingsNotifier(),
               ),
@@ -322,7 +322,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          calendarSettingsOwnerProvider.overrideWithValue('online:owner'),
+          calendarSettingsOwnerProvider.overrideWithValue('owner'),
           calendarGroupSettingsNotifierProvider.overrideWith(
             () => TestCalendarGroupSettingsNotifier(),
           ),

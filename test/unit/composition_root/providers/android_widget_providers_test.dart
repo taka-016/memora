@@ -15,7 +15,6 @@ void main() {
           ),
           refreshCalendarWidgetProvider.overrideWithValue((
             date, {
-            afterRestore = false,
             force = false,
             afterMutation = false,
             moveToToday = false,

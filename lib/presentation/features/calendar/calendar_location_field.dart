@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/location_providers.dart';
 
 class CalendarLocationField extends ConsumerStatefulWidget {
@@ -56,10 +54,6 @@ class _CalendarLocationFieldState extends ConsumerState<CalendarLocationField> {
 
   @override
   Widget build(BuildContext context) {
-    final canSearch = ref
-        .watch(appCapabilitiesProvider)
-        .availability(AppFeature.locationSearch)
-        .isAvailable;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -67,22 +61,20 @@ class _CalendarLocationFieldState extends ConsumerState<CalendarLocationField> {
         TextFormField(
           controller: widget.controller,
           enabled: widget.enabled,
-          textInputAction: canSearch ? TextInputAction.search : null,
+          textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             labelText: '場所名',
             border: const OutlineInputBorder(),
-            suffixIcon: canSearch
-                ? IconButton(
-                    tooltip: '場所を検索',
-                    icon: const Icon(Icons.search),
-                    onPressed:
-                        widget.enabled &&
-                            !_searching &&
-                            widget.controller.text.trim().isNotEmpty
-                        ? _search
-                        : null,
-                  )
-                : null,
+            suffixIcon: IconButton(
+              tooltip: '場所を検索',
+              icon: const Icon(Icons.search),
+              onPressed:
+                  widget.enabled &&
+                      !_searching &&
+                      widget.controller.text.trim().isNotEmpty
+                  ? _search
+                  : null,
+            ),
           ),
           onChanged: (value) {
             setState(() {
@@ -91,7 +83,7 @@ class _CalendarLocationFieldState extends ConsumerState<CalendarLocationField> {
             });
             widget.onChanged(value);
           },
-          onFieldSubmitted: canSearch ? (_) => _search() : null,
+          onFieldSubmitted: (_) => _search(),
         ),
         if (_searching) const LinearProgressIndicator(),
         if (_message != null) Text(_message!),

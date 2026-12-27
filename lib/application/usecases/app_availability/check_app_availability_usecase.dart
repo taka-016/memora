@@ -7,19 +7,13 @@ class CheckAppAvailabilityUsecase {
     required this._loadBuildNumber,
   });
 
-  const CheckAppAvailabilityUsecase.unrestricted()
-    : _source = null,
-      _loadBuildNumber = null;
-
-  final AppAvailabilitySource? _source;
-  final Future<int> Function()? _loadBuildNumber;
+  final AppAvailabilitySource _source;
+  final Future<int> Function() _loadBuildNumber;
 
   Future<AppAvailability> execute() async {
-    final source = _source;
-    if (source == null) return AppAvailability.available;
-    final settings = await source.load();
+    final settings = await _source.load();
     if (settings.isMaintenance) return AppAvailability.maintenance;
-    final buildNumber = await _loadBuildNumber!();
+    final buildNumber = await _loadBuildNumber();
     return buildNumber < settings.minimumBuildNumber
         ? AppAvailability.updateRequired
         : AppAvailability.available;

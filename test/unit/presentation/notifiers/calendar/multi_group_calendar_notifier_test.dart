@@ -103,7 +103,7 @@ final _ownerProvider = NotifierProvider<_Owner, String>(_Owner.new);
 
 class _Owner extends Notifier<String> {
   @override
-  String build() => 'online:old';
+  String build() => 'old';
   void select(String owner) => state = owner;
 }
 
@@ -113,7 +113,7 @@ void main() {
     final itinerary = _Itinerary();
     final container = ProviderContainer(
       overrides: [
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarGroupSettingsNotifierProvider.overrideWith(_Settings.new),
         calendarNotifierProvider('a').overrideWith(() => calendar),
         calendarNotifierProvider('b').overrideWith(_Calendar.new),
@@ -158,7 +158,7 @@ void main() {
       container.read(multiGroupCalendarNotifierProvider).calendar.events,
       isNotEmpty,
     );
-    container.read(_ownerProvider.notifier).select('online:new');
+    container.read(_ownerProvider.notifier).select('new');
     container.read(multiGroupCalendarNotifierProvider);
     await container.pump();
     expect(
@@ -175,7 +175,7 @@ void main() {
     final b = _Calendar();
     final container = ProviderContainer(
       overrides: [
-        calendarSettingsOwnerProvider.overrideWithValue('online:self'),
+        calendarSettingsOwnerProvider.overrideWithValue('self'),
         calendarGroupSettingsNotifierProvider.overrideWith(_Settings.new),
         calendarNotifierProvider('a').overrideWith(() => a),
         calendarNotifierProvider('b').overrideWith(() => b),

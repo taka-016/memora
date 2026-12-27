@@ -4,9 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memora/application/dtos/location/location_candidate_dto.dart';
-import 'package:memora/application/models/app_capabilities.dart';
-import 'package:memora/application/models/app_mode.dart';
-import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/location_providers.dart';
 import 'package:memora/core/models/coordinate.dart';
 import 'package:memora/presentation/features/calendar/calendar_location_field.dart';
@@ -31,19 +28,10 @@ void main() {
   });
   tearDown(() => controller.dispose());
 
-  Future<void> pumpField(
-    WidgetTester tester, {
-    bool offline = false,
-    bool enabled = true,
-  }) async {
+  Future<void> pumpField(WidgetTester tester, {bool enabled = true}) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          appCapabilitiesProvider.overrideWithValue(
-            AppCapabilities.forMode(offline ? AppMode.offline : AppMode.online),
-          ),
-          searchLocationsUsecaseProvider.overrideWithValue(search),
-        ],
+        overrides: [searchLocationsUsecaseProvider.overrideWithValue(search)],
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
@@ -125,17 +113,5 @@ void main() {
     pending.complete(candidates);
     await tester.pump();
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('オフラインでは検索せず場所名を手入力・解除できる', (tester) async {
-    await pumpField(tester, offline: true);
-    expect(find.byTooltip('場所を検索'), findsNothing);
-    await tester.enterText(find.byType(TextField), '集合場所');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    expect(controller.text, '集合場所');
-    await tester.enterText(find.byType(TextField), '');
-    expect(controller.text, '');
-    verifyZeroInteractions(search);
   });
 }

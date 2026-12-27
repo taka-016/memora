@@ -65,11 +65,8 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .section + .section { border-top: 1px solid var(--line); }
 .feature-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .feature-list article { padding: 32px; border: 1px solid var(--line); border-radius: 12px; }
-.feature-list p, .mode-grid p { margin-bottom: 0; }
+.feature-list p { margin-bottom: 0; }
 .number { display: block; color: var(--accent); font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
-.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.mode-grid article { border-top: 4px solid var(--accent); padding: 32px; background: var(--surface); }
-.mode-grid .eyebrow { margin-bottom: 16px; }
 .document-links { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-block: 24px 32px; font-weight: 700; }
 .document-links a { display: inline-flex; align-items: center; gap: 24px; min-height: 44px; }
 .closing > p:last-child { color: var(--muted); }
@@ -108,8 +105,8 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   h3 { font-size: 1.25rem; }
   .hero { margin-top: 24px; padding: 32px 24px; gap: 0; }
   .section { padding-block: 40px; }
-  .feature-list, .mode-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .feature-list article, .mode-grid article { padding: 24px; }
+  .feature-list { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .feature-list article { padding: 24px; }
   .wide-only { display: none; }
   .document { padding-top: 16px; padding-bottom: 48px; }
   .document h1 { font-size: 2rem; }
@@ -124,7 +121,7 @@ nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .site-header nav, .site-footer, .skip-link, .hero-brand, .breadcrumb { display: none; }
   main { max-width: none; padding: 0; }
   .hero, .document { padding: 0; margin: 0; background: none; border: 0; }
-  .feature-list, .mode-grid { display: block; }
-  .feature-list article, .mode-grid article { break-inside: avoid; margin-block: 24px; }
+  .feature-list { display: block; }
+  .feature-list article { break-inside: avoid; margin-block: 24px; }
   a, a:visited { color: inherit; }
 }

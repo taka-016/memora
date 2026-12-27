@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:memora/application/models/app_mode.dart';
 import 'package:memora/application/services/calendar/calendar_notification_gateway.dart';
 import 'package:memora/application/services/calendar/calendar_notification_preferences.dart';
 import 'package:memora/application/services/calendar/calendar_notification_source.dart';
@@ -12,9 +11,7 @@ import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/calendar_providers.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/member_providers.dart';
-import 'package:memora/composition_root/providers/offline_database_provider.dart';
 import 'package:memora/composition_root/factories/query_service_factory.dart';
-import 'package:memora/infrastructure/config/resolved_app_mode_provider.dart';
 import 'package:memora/infrastructure/services/calendar_notification_source.dart';
 import 'package:memora/infrastructure/services/local_calendar_notification_gateway.dart';
 import 'package:memora/infrastructure/services/shared_preferences_calendar_notification_storage.dart';
@@ -42,17 +39,10 @@ final calendarNotificationSourceProvider = Provider<CalendarNotificationSource>(
     groups: ref.watch(getGroupsWithMembersUsecaseProvider),
     events: ref.watch(getCalendarEventsUsecaseProvider),
     clock: ref.watch(appClockProvider),
-    watchEvents: ref.watch(appModeProvider) == AppMode.online
-        ? WatchCalendarEventsUsecase(
-            ref.watch(firestoreCalendarEventQueriesProvider),
-          )
-        : null,
-    database: ref.watch(appModeProvider) == AppMode.offline
-        ? ref.watch(offlineDatabaseProvider)
-        : null,
-    firestore: ref.watch(appModeProvider) == AppMode.online
-        ? ref.watch(firebaseFirestoreProvider)
-        : null,
+    watchEvents: WatchCalendarEventsUsecase(
+      ref.watch(firestoreCalendarEventQueriesProvider),
+    ),
+    firestore: ref.watch(firebaseFirestoreProvider),
   ),
 );
 final synchronizeCalendarNotificationsUsecaseProvider =

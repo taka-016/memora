@@ -5,7 +5,7 @@ import 'package:memora/infrastructure/services/places_sdk_location_search_servic
 
 void main() {
   group('LocationSearchServiceFactory', () {
-    test('オンラインモードではPlacesSdkLocationSearchServiceを返す', () {
+    test('場所検索にPlacesSdkLocationSearchServiceを使う', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 

@@ -6,7 +6,6 @@ import 'package:memora/domain/entities/calendar/calendar_event_override.dart';
 import 'package:memora/infrastructure/mappers/calendar/calendar_override_mapper.dart';
 import 'package:memora/infrastructure/mappers/calendar/firestore_calendar_event_mapper.dart';
 import 'package:memora/infrastructure/mappers/calendar/firestore_calendar_event_override_mapper.dart';
-import 'package:memora/infrastructure/mappers/calendar/sqlite_calendar_event_mapper.dart';
 import 'package:memora/infrastructure/services/calendar_event_content.dart';
 import 'package:memora/infrastructure/services/iana_calendar_time_zone.dart';
 
@@ -30,10 +29,6 @@ void main() {
       overrides: [override],
     );
     final entity = CalendarEventMapper.toEntity(dto);
-    final row = SqliteCalendarEventMapper.toRow(entity);
-    final restored = SqliteCalendarEventMapper.fromRow(row);
-    expect(restored.latitude, 35.0);
-    expect(restored.longitude, 139.0);
     final document = FirestoreCalendarEventMapper.toFirestore(entity);
     expect(document['latitude'], 35.0);
     expect(document['longitude'], 139.0);
