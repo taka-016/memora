@@ -1,0 +1,238 @@
+#!/usr/bin/python3
+import ctypes
+import errno
+import grp
+import json
+import os
+import re
+import socket
+import socketserver
+import stat
+import subprocess
+import sys
+
+from pathlib import Path, PurePosixPath
+
+WORKSPACE = Path('/workspaces/memora')
+SESSIONS = Path('/root/.codex')
+SOCKET = '/run/dot/export.sock'
+SESSION_ID = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
+
+
+def redact(value):
+    value = re.sub(r'-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)',
+                   '[非公開]', value, flags=re.DOTALL)
+    value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
+    value = re.sub(
+        r'(?i)(["\x27]?[\w.-]*(?:token|password|secret|api[_-]?key|credential)[\w.-]*["\x27]?\s*[:=]\s*)'
+        r'(?:"[^"\n]*"|\x27[^\x27\n]*\x27|[^\s,}]+)',
+        r'\1[非公開]', value)
+    return re.sub(r'(?i)(bearer\s+|https?://[^\s/@:]+:)[^\s@]+|'
+                  r'\b(?:sk-|gh[pousr]_|github_pat_|AIza)[\w-]{16,}', '[非公開]', value)
+
+
+def read_conversation(path, workspace):
+    messages = []
+    with path.open(encoding='utf-8') as source:
+        for index, line in enumerate(source):
+            try:
+                record = json.loads(line)
+            except ValueError:
+                if index == 0:
+                    return None
+                continue
+            payload = record.get('payload', {})
+            if index == 0:
+                if record.get('type') != 'session_meta' or payload.get('cwd') != workspace:
+                    return None
+                continue
+            if record.get('type') != 'response_item' or payload.get('type') != 'message':
+                continue
+            role = payload.get('role')
+            if role == 'user':
+                kind = 'input_text'
+            elif role == 'assistant' and payload.get('phase') in (None, 'final_answer'):
+                kind = 'output_text'
+            else:
+                continue
+            content = '\n'.join(part['text'] for part in payload.get('content', [])
+                                if part.get('type') == kind and isinstance(part.get('text'), str)
+                                and not part['text'].lstrip().startswith('<environment_context>'))
+            if content:
+                messages.append({'role': role, 'text': redact(content)})
+    return messages
+
+
+def parse_command(command):
+    operation, _, argument = command.partition(' ')
+    if command in ('sessions', 'status'):
+        return operation, ''
+    if operation == 'session' and re.fullmatch(SESSION_ID, argument):
+        return operation, argument
+    if operation == 'file' and argument and '\n' not in argument:
+        path = PurePosixPath(argument)
+        if not path.is_absolute() and '..' not in path.parts and str(path) == argument:
+            return operation, argument
+    raise ValueError('sessions、status、session <ID>、file <パス> を指定してください。')
+
+
+def git(*args):
+    return subprocess.check_output(
+        ['git', '-c', 'safe.directory=' + str(WORKSPACE), '-c', 'core.fsmonitor=false',
+         '-C', str(WORKSPACE), *args],
+        encoding='utf-8', errors='replace', stderr=subprocess.DEVNULL)
+
+
+def session_paths():
+    for folder in ('sessions', 'archived_sessions'):
+        for path in (SESSIONS / folder).rglob('*.jsonl'):
+            match = re.search(SESSION_ID + r'(?=\.jsonl$)', path.name)
+            if match and not path.is_symlink():
+                yield match.group(), path
+
+
+def belongs_to_workspace(path):
+    with path.open(encoding='utf-8') as source:
+        first = json.loads(source.readline(1024 * 1024))
+    return (first.get('type') == 'session_meta'
+            and first.get('payload', {}).get('cwd') == str(WORKSPACE))
+
+
+def list_sessions():
+    sessions = {}
+    for session_id, path in session_paths():
+        try:
+            if session_id not in sessions and belongs_to_workspace(path):
+                sessions[session_id] = {'id': session_id, 'updated_at': int(path.stat().st_mtime)}
+        except (OSError, ValueError, AttributeError):
+            continue
+    return sorted(sessions.values(), key=lambda session: session['updated_at'], reverse=True)
+
+
+def allowed_file(name):
+    path = PurePosixPath(name.lower())
+    return bool(name) and not any(
+        part in ('.git', '.codex-attachments', 'ssh_keys')
+        or part.startswith(('.env', 'id_rsa', 'id_ed25519'))
+        or part.endswith(('.pem', '.key', '.p12', '.jks', '.keystore'))
+        or any(word in part for word in ('credential', 'service-account', 'secret'))
+        for part in path.parts)
+
+
+def block_network():
+    seccomp = ctypes.CDLL('libseccomp.so.2')
+    seccomp.seccomp_init.argtypes = [ctypes.c_uint32]
+    seccomp.seccomp_init.restype = ctypes.c_void_p
+    seccomp.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
+    seccomp.seccomp_rule_add.argtypes = [
+        ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint,
+    ]
+    seccomp.seccomp_load.argtypes = [ctypes.c_void_p]
+    seccomp.seccomp_release.argtypes = [ctypes.c_void_p]
+    allow = 0x7fff0000
+    deny = 0x00050000 | errno.EPERM
+    context = seccomp.seccomp_init(allow)
+    if not context:
+        raise OSError('seccompの初期化に失敗しました。')
+    try:
+        for name in (b'socket', b'socketpair', b'connect', b'io_uring_setup'):
+            syscall = seccomp.seccomp_syscall_resolve_name(name)
+            if syscall < 0 or seccomp.seccomp_rule_add(context, deny, syscall, 0):
+                raise OSError('seccompのルール設定に失敗しました。')
+        if seccomp.seccomp_load(context):
+            raise OSError('seccompの適用に失敗しました。')
+    finally:
+        seccomp.seccomp_release(context)
+
+
+def read_workspace_file(argument):
+    directory = os.open(WORKSPACE, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        path = PurePosixPath(argument)
+        for part in path.parts[:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        descriptor = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(descriptor, 'rb') as source:
+            mode = os.fstat(source.fileno()).st_mode
+            if not stat.S_ISREG(mode) or not mode & stat.S_IROTH:
+                raise ValueError('閲覧できないファイルです。')
+            return source.read(1024 * 1024 + 1)
+    finally:
+        os.close(directory)
+
+
+def response(command):
+    operation, argument = parse_command(command)
+    if operation == 'sessions':
+        return json.dumps(list_sessions())
+    if operation == 'session':
+        for session_id, path in session_paths():
+            if session_id == argument:
+                messages = read_conversation(path, str(WORKSPACE))
+                if messages is not None:
+                    return json.dumps(messages, ensure_ascii=False)
+        raise ValueError('セッションが見つかりません。')
+    if operation == 'status':
+        sessions = list_sessions()
+        status = {
+            'latest_session': sessions[0] if sessions else None,
+            'git_status': redact(git('status', '--short', '--branch', '--untracked-files=no')),
+            'working_tree': redact(git('diff', '--no-ext-diff', '--no-textconv', '--stat')),
+            'staged': redact(git('diff', '--cached', '--no-ext-diff', '--no-textconv', '--stat')),
+            'commits': redact(git('log', '-10', '--oneline')),
+        }
+        return json.dumps(status, ensure_ascii=False)
+    if not allowed_file(argument) or argument not in git('ls-files', '-z').split('\0'):
+        raise ValueError('閲覧できないファイルです。')
+    content = read_workspace_file(argument)
+    if len(content) > 1024 * 1024 or b'\0' in content:
+        raise ValueError('1 MiB以下のテキストファイルを指定してください。')
+    return redact(content.decode('utf-8'))
+
+
+class ExportRequest(socketserver.StreamRequestHandler):
+    timeout = 5
+
+    def handle(self):
+        try:
+            command = self.rfile.read(4097).decode('utf-8')
+            if len(command) > 4096:
+                raise ValueError('コマンドが長すぎます。')
+            body = response(command).encode('utf-8')
+            self.wfile.write(b'1' + body)
+        except (ValueError, OSError, AttributeError, subprocess.CalledProcessError):
+            self.wfile.write(b'0')
+
+
+def serve():
+    command = os.environ.get('SSH_ORIGINAL_COMMAND', '')
+    parse_command(command)
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.settimeout(30)
+        connection.connect(SOCKET)
+        block_network()
+        connection.sendall(command.encode('utf-8'))
+        connection.shutdown(socket.SHUT_WR)
+        if connection.recv(1) != b'1':
+            raise ValueError('要求を処理できません。')
+        while chunk := connection.recv(65536):
+            sys.stdout.buffer.write(chunk)
+    if not command.startswith('file '):
+        print()
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['publish'] and os.geteuid() == 0:
+        os.umask(0o077)
+        Path(SOCKET).unlink(missing_ok=True)
+        with socketserver.UnixStreamServer(SOCKET, ExportRequest) as server:
+            os.chown(SOCKET, 0, grp.getgrnam('dot').gr_gid)
+            os.chmod(SOCKET, 0o660)
+            server.serve_forever()
+    else:
+        try:
+            serve()
+        except (ValueError, OSError):
+            sys.exit('要求を処理できません。sessions、status、session <ID>、file <パス> を指定してください。')

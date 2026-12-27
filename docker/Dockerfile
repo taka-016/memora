@@ -164,6 +164,9 @@ RUN curl -fsSL https://just.systems/install.sh -o /tmp/install-just.sh && \
   rm /tmp/install-just.sh
 
 COPY start.sh /usr/local/bin/start-dev
+COPY --chmod=755 start-dot.sh /usr/local/sbin/start-dot
+COPY dot_export.py /usr/local/libexec/memora/dot_export.py
+COPY sshd_dot.conf /usr/local/etc/memora/sshd_dot.conf
 COPY --chmod=755 codex_alt.sh /usr/local/bin/codex-alt
 WORKDIR /workspaces/memora
 ENTRYPOINT ["bash", "/usr/local/bin/start-dev"]
