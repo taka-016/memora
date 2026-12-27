@@ -15,6 +15,7 @@ services:
       - ${HOME}/.gitconfig:/root/.gitconfig:cached
       - /var/run/docker.sock:/var/run/docker.sock
       - github-config:/root/.config/gh
+      - rclone-config:/root/.config/rclone
       - claude-global:/root/.claude
       - codex-global:/root/.codex
       - android-config:/root/.android
@@ -56,6 +57,8 @@ services:
 volumes:
   github-config:
     name: github-config-memora
+  rclone-config:
+    name: rclone-config-memora
   claude-global:
     name: claude-global-memora
   codex-global:

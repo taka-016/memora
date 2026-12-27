@@ -111,9 +111,28 @@ test-calendar-widget:
 test-release-apk +apks:
   bash scripts/test/release_apk_abi.sh "$@"
 
+# 開発用CLIを認証する（引数なし: メニュー、drive / gcloud / firebase）
+auth service='':
+  #!/usr/bin/env bash
+  set -euo pipefail
+  service="$1"
+  if [[ -z "$service" ]]; then
+    echo '認証するサービスを選択してください。'
+    echo '1: Google Drive'
+    echo '2: Google Cloud CLI'
+    echo '3: Firebase CLI'
+    read -r service
+  fi
+  case "$service" in
+    1|drive) rclone config ;;
+    2|gcloud) bash scripts/cloud/setup.sh gcloud-auth ;;
+    3|firebase) bash scripts/cloud/setup.sh firebase-auth ;;
+    *) printf '不明なサービスです: %s（drive / gcloud / firebase）\n' "$service" >&2; exit 1 ;;
+  esac
+
 # configure: 設定生成、api-key: キー更新、project: プロジェクト選択
 # rules / indexes: 各デプロイ、sync-indexes: インデックス取得
-# gcloud-auth: Google Cloud認証
+# gcloud-auth / firebase-auth: 各CLIの認証
 # Firebase・Google Cloudの設定を行う（引数なし: メニュー、all: 全処理、複数指定可）
 setup-cloud *actions:
   bash scripts/cloud/setup.sh "$@"

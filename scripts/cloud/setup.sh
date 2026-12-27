@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
 show_usage() {
-  echo 'クラウド設定: all / gcloud-auth / configure / api-key / project / rules / indexes / sync-indexes'
+  echo 'クラウド設定: all / gcloud-auth / firebase-auth / configure / api-key / project / rules / indexes / sync-indexes'
 }
 
 if [[ "${1:-}" == '--help' ]]; then
@@ -39,6 +39,7 @@ for action in "$@"; do
     6|indexes) actions+=(indexes) ;;
     7|sync-indexes) actions+=(sync-indexes) ;;
     8|gcloud-auth) actions+=(gcloud-auth) ;;
+    firebase-auth) actions+=(firebase-auth) ;;
     *) echo "不明な処理です: $action" >&2; show_usage; exit 1 ;;
   esac
 done
@@ -130,6 +131,7 @@ sync_indexes() {
 for action in "${actions[@]}"; do
   case "$action" in
     gcloud-auth) authenticate_gcloud ;;
+    firebase-auth) ensure_firebase ;;
     configure) configure ;;
     api-key)
       read_api_key

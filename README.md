@@ -68,6 +68,8 @@ ssh -i ssh_keys/memora_ed25519 -p 2222 root@localhost
 cd /workspaces/memora
 ```
 
+認証するサービスはコンテナ内で `just auth` から選べます。
+
 #### Codex CLI
 
 開発コンテナでは `codex` を利用できます。`~/.codex` は名前付きボリュームに保存され、コンテナを再作成しても引き継がれます。データを残す場合は `just dev-stop` で停止してください。
@@ -169,7 +171,7 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
 
 #### リリースAPKをGoogle Driveにアップロードする
 
-1. リリースビルドを実行する環境に [rclone](https://rclone.org/install/) をインストールし、`rclone config` で Google Drive のリモートを設定する。[Google Drive の認証手順](https://rclone.org/drive/) を参照する。
+1. ホストで `just dev-up` を実行して開発コンテナを更新し、コンテナ内で `just auth drive` を実行する。Google Drive のリモートを作成し、ブラウザーでの自動認証は `n` を選ぶ。表示されたコマンドをブラウザーと rclone が使える端末で実行し、認証結果をコンテナ側のプロンプトに貼り付ける。認証設定はコンテナを再作成しても引き継がれる。[Google Drive の設定](https://rclone.org/drive/) · [ブラウザーがない環境での認証](https://rclone.org/remote_setup/)
 2. 設定したリモート名と配布先フォルダを環境変数に指定し、リリースビルドを実行する。
 
    ```bash
