@@ -60,7 +60,7 @@ def read_conversation(path, workspace):
                                 if part.get('type') == kind and isinstance(part.get('text'), str)
                                 and not part['text'].lstrip().startswith('<environment_context>'))
             if content:
-                messages.append({'role': role, 'text': redact(content)})
+                messages.append({'role': role, 'text': content})
     return messages
 
 
