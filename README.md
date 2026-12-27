@@ -171,8 +171,15 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
 
 #### リリースAPKをGoogle Driveにアップロードする
 
-1. ホストで `just dev-up` を実行して開発コンテナを更新し、コンテナ内で `just auth drive` を実行する。Google Drive のリモートを作成し、ブラウザーでの自動認証は `n` を選ぶ。表示されたコマンドをブラウザーと rclone が使える端末で実行し、認証結果をコンテナ側のプロンプトに貼り付ける。認証設定はコンテナを再作成しても引き継がれる。[Google Drive の設定](https://rclone.org/drive/) · [ブラウザーがない環境での認証](https://rclone.org/remote_setup/)
-2. 設定したリモート名と配布先フォルダを環境変数に指定し、リリースビルドを実行する。
+1. Google Drive APIを有効にし、デスクトップアプリ用のOAuthクライアントを作成する。[rclone公式手順](https://rclone.org/drive/#making-your-own-client-id)
+2. ホストで `just dev-up` を実行し、ブラウザーを使う端末からポート転送付きでSSH接続する。
+
+   ```bash
+   ssh -L 53682:127.0.0.1:53682 -i ssh_keys/memora_ed25519 -p 2222 root@localhost
+   ```
+
+3. SSH接続先で `just auth drive` を実行する。Google Driveのリモートを作成し、OAuthクライアントIDとシークレットを入力する。ブラウザーでの自動認証は `y` を選び、端末のブラウザーで表示されたURLを開く。認証設定はコンテナを再作成しても引き継がれる。[SSH転送による認証](https://rclone.org/remote_setup/#configuring-using-ssh-tunnel)
+4. 設定したリモート名と配布先フォルダを環境変数に指定し、リリースビルドを実行する。
 
    ```bash
    export MEMORA_RELEASE_DRIVE_DESTINATION='drive:Memora Releases'
