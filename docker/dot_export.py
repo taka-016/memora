@@ -67,13 +67,13 @@ def parse_command(command):
     operation, _, argument = command.partition(' ')
     if command in ('sessions', 'status'):
         return operation, ''
-    if operation == 'session' and re.fullmatch(SESSION_ID, argument):
+    if operation == 'session' and (argument == 'latest' or re.fullmatch(SESSION_ID, argument)):
         return operation, argument
     if operation == 'file' and argument and '\n' not in argument:
         path = PurePosixPath(argument)
         if not path.is_absolute() and '..' not in path.parts and str(path) == argument:
             return operation, argument
-    raise ValueError('sessions、status、session <ID>、file <パス> を指定してください。')
+    raise ValueError('sessions、status、session latest、session <ID>、file <パス> を指定してください。')
 
 
 def git(*args):
@@ -168,6 +168,11 @@ def response(command):
     if operation == 'sessions':
         return json.dumps(list_sessions())
     if operation == 'session':
+        if argument == 'latest':
+            sessions = list_sessions()
+            if not sessions:
+                raise ValueError('セッションが見つかりません。')
+            argument = sessions[0]['id']
         for session_id, path in session_paths():
             if session_id == argument:
                 messages = read_conversation(path, str(WORKSPACE))
@@ -235,4 +240,4 @@ if __name__ == '__main__':
         try:
             serve()
         except (ValueError, OSError):
-            sys.exit('要求を処理できません。sessions、status、session <ID>、file <パス> を指定してください。')
+            sys.exit('要求を処理できません。sessions、status、session latest、session <ID>、file <パス> を指定してください。')

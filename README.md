@@ -84,6 +84,7 @@ cd /workspaces/memora
 | --- | --- |
 | `status` | 最新セッション、Gitの変更概要、最近のコミット |
 | `sessions` | Memoraで開始したセッションのIDと更新時刻 |
+| `session latest` | 最新セッションのユーザーの指示とCodexの回答 |
 | `session <ID>` | ユーザーの指示とCodexの回答 |
 | `file <リポジトリ相対パス>` | Gitで追跡されている1 MiB以下のテキストファイル |
 
