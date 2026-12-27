@@ -20,6 +20,21 @@ SESSIONS = Path('/root/.codex')
 SOCKET = '/run/ssh-view/export.sock'
 SESSION_ID = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 
+HELP = """閲覧用SSH
+
+  help                         このヘルプを表示
+  status                       最新セッションとGitの変更概要を取得
+  sessions [開始日 [終了日]]   セッション一覧を取得
+  session latest               最新セッションの会話を取得
+  session <ID>                 指定したセッションの会話を取得
+  files                        追跡ファイルの一覧を取得
+  file <相対パス>              指定したファイルの本文を取得
+  search sessions <キーワード> 会話を検索
+  search files <キーワード>    追跡ファイルを検索
+
+日付はコンテナのタイムゾーンで YYYY-MM-DD を指定します。開始日と終了日を含みます。
+検索結果は最大50件です。"""
+
 
 def redact(value):
     value = re.sub(r'-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)',
@@ -275,6 +290,9 @@ class ExportRequest(socketserver.StreamRequestHandler):
 
 def serve():
     command = os.environ.get('SSH_ORIGINAL_COMMAND', '')
+    if command in ('', 'help'):
+        print(HELP)
+        return
     parse_command(command)
     with socket.socket(socket.AF_UNIX) as connection:
         connection.settimeout(120)
@@ -303,4 +321,4 @@ if __name__ == '__main__':
         try:
             serve()
         except (ValueError, OSError):
-            sys.exit('要求を処理できません。status、sessions、session、files、file、search を指定してください。')
+            sys.exit('要求を処理できません。コマンドの使い方は help を指定してください。')
