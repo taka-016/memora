@@ -2,6 +2,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
@@ -40,6 +41,16 @@ class DotExportTest(unittest.TestCase):
         cleaned = export.redact(value)
         self.assertNotIn('sample-value', cleaned)
         self.assertNotIn('key-data', cleaned)
+
+    def test_IDなしで最新セッションを取得する(self):
+        session_id = '12345678-1234-1234-1234-123456789abc'
+        conversation = [{'role': 'user', 'text': '直近の指示'}]
+        with (
+            patch.object(export, 'list_sessions', return_value=[{'id': session_id}]),
+            patch.object(export, 'session_paths', return_value=[(session_id, Path('session.jsonl'))]),
+            patch.object(export, 'read_conversation', return_value=conversation),
+        ):
+            self.assertEqual(json.loads(export.response('session latest')), conversation)
 
     def test_許可したコマンドだけを受け付ける(self):
         self.assertEqual(export.parse_command('status'), ('status', ''))
