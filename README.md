@@ -77,7 +77,7 @@ cd /workspaces/memora
 #### Dotからの閲覧
 
 1. Dockerホストで `just ssh-key ssh_keys/dot_ed25519` を実行する。既存のDot専用鍵を使う場合は、公開鍵1行を `ssh_keys/dot_ed25519.pub` に置く。
-2. Dockerホストで `just dev-up` を実行する。公開鍵があれば、開発コンテナの起動時に読み込む。公開鍵を書き換えた場合は開発コンテナを再起動する。
+2. Dockerホストで `just dev-up` を実行する。開発コンテナの起動時に `2223` が公開され、登録した公開鍵でログインできる。公開鍵を追加・変更した場合は開発コンテナを再起動する。
 3. Dockerホスト上のSSHクライアントで、専用の秘密鍵を指定し `ssh -T -i ssh_keys/dot_ed25519 -p 2223 dot@127.0.0.1 status` を実行する。
 
 | コマンド | 取得内容 |
