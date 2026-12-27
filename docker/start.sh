@@ -29,7 +29,7 @@ path.chmod(0o600)
 ENVIRONMENT
 printf '%s\n' 'SetEnv BASH_ENV=/run/memora/environment.sh' > /etc/ssh/sshd_config.d/02-memora-env.conf
 printf '%s\n' 'DenyUsers dot' > /etc/ssh/sshd_config.d/03-memora-dot.conf
-if [[ -f /workspaces/memora/ssh_keys/dot_ed25519.pub ]]; then
+if [[ ${MEMORA_DOT_SSH:-} == 1 && -f /workspaces/memora/ssh_keys/dot_ed25519.pub ]]; then
   if ! /usr/local/sbin/start-dot; then
     printf '%s\n' 'DotのSSHを開始できませんでした。' >&2
   fi

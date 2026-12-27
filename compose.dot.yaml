@@ -1,0 +1,8 @@
+services:
+  dev:
+    environment:
+      MEMORA_DOT_SSH: '1'
+    ports:
+      - '127.0.0.1:2223:2223'
+    tmpfs:
+      - /run/dot:mode=0755,nosuid,nodev,noexec

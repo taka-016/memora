@@ -32,6 +32,14 @@ def redact(value):
                   r'\b(?:sk-|gh[pousr]_|github_pat_|AIza)[\w-]{16,}', '[非公開]', value)
 
 
+def is_workspace_session(record, workspace):
+    cwd = record.get('payload', {}).get('cwd')
+    if record.get('type') != 'session_meta' or not isinstance(cwd, str):
+        return False
+    path = PurePosixPath(cwd)
+    return '..' not in path.parts and path.is_relative_to(workspace)
+
+
 def read_conversation(path, workspace):
     messages = []
     with path.open(encoding='utf-8') as source:
@@ -44,7 +52,7 @@ def read_conversation(path, workspace):
                 continue
             payload = record.get('payload', {})
             if index == 0:
-                if record.get('type') != 'session_meta' or payload.get('cwd') != workspace:
+                if not is_workspace_session(record, workspace):
                     return None
                 continue
             if record.get('type') != 'response_item' or payload.get('type') != 'message':
@@ -83,7 +91,7 @@ def parse_command(command):
 
 def git(*args):
     return subprocess.check_output(
-        ['git', '-c', 'safe.directory=' + str(WORKSPACE), '-c', 'core.fsmonitor=false',
+        ['git', '--no-optional-locks', '-c', 'safe.directory=' + str(WORKSPACE), '-c', 'core.fsmonitor=false',
          '-C', str(WORKSPACE), *args],
         encoding='utf-8', errors='replace', stderr=subprocess.DEVNULL)
 
@@ -99,8 +107,7 @@ def session_paths():
 def belongs_to_workspace(path):
     with path.open(encoding='utf-8') as source:
         first = json.loads(source.readline(1024 * 1024))
-    return (first.get('type') == 'session_meta'
-            and first.get('payload', {}).get('cwd') == str(WORKSPACE))
+    return is_workspace_session(first, WORKSPACE)
 
 
 def list_sessions():

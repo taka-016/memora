@@ -24,9 +24,6 @@ services:
       - tmux-config:/root/.config/tmux
     ports:
       - '2222:22'
-      - '127.0.0.1:2223:2223'
-    tmpfs:
-      - /run/dot:mode=0755,nosuid,nodev,noexec
     healthcheck:
       test: ['CMD-SHELL', 'test -s /run/sshd.pid && kill -0 "$$(cat /run/sshd.pid)"']
       interval: 5s
