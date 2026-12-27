@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -36,6 +38,48 @@ class DotExportTest(unittest.TestCase):
             {'role': 'user', 'text': 'TEST_ENV=会話に入力した本文'},
             {'role': 'assistant', 'text': '最終回答'},
         ])
+
+    def test_ワークスペース配下のセッションだけを一覧と履歴に含める(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'session.jsonl'
+            workspace = Path('/workspaces/memora')
+            for cwd, included in (
+                ('/workspaces/memora/lib', True),
+                ('/workspaces/memora-other', False),
+                ('/workspaces/memora/../other', False),
+            ):
+                with self.subTest(cwd=cwd), patch.object(export, 'WORKSPACE', workspace):
+                    path.write_text(json.dumps({'type': 'session_meta', 'payload': {'cwd': cwd}}))
+                    self.assertEqual(export.belongs_to_workspace(path), included)
+                    self.assertEqual(export.read_conversation(path, str(workspace)) is not None, included)
+
+    def test_Gitの状況取得はインデックスを更新しない(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            subprocess.run(['git', 'init', '--quiet', directory], check=True)
+            tracked = workspace / 'tracked.txt'
+            tracked.write_text('内容')
+            subprocess.run(['git', '-C', directory, 'add', tracked.name], check=True)
+            subprocess.run(
+                ['git', '-C', directory, '-c', 'user.name=Dot', '-c', 'user.email=dot@example.test',
+                 'commit', '--quiet', '-m', '追跡ファイルを登録'], check=True)
+            index = workspace / '.git/index'
+            previous = index.read_bytes()
+            os.utime(tracked, (100000, 100000))
+            with patch.object(export, 'WORKSPACE', workspace):
+                export.git('status', '--short', '--branch', '--untracked-files=no')
+            self.assertEqual(index.read_bytes(), previous)
+
+    def test_Dotを有効にした場合だけポートを公開する(self):
+        root = Path(__file__).resolve().parents[2]
+        base = ['docker', 'compose', '--env-file', '/dev/null', '-f', 'compose.yaml']
+        for override, expected in (([], False), (['-f', 'compose.dot.yaml'], True)):
+            with self.subTest(enabled=expected):
+                config = json.loads(subprocess.check_output(
+                    [*base, *override, 'config', '--no-env-resolution', '--format', 'json'],
+                    cwd=root))
+                ports = config['services']['dev']['ports']
+                self.assertEqual(any(port['target'] == 2223 for port in ports), expected)
 
     def test_認証情報と環境変数を伏せる(self):
         value = 'OPENAI_API_KEY=sample-value\n-----BEGIN OPENSSH PRIVATE KEY-----\nkey-data\n-----END OPENSSH PRIVATE KEY-----'
