@@ -81,6 +81,30 @@ class DotExportTest(unittest.TestCase):
         self.assertIn(('127.0.0.1', '2223', 2223), ports)
         self.assertIn((None, '2222', 22), ports)
 
+    def test_開発用とDot用の認証設定を同じsshdで分ける(self):
+        root = Path(__file__).resolve().parents[2]
+        startup = (root / 'docker/start.sh').read_text()
+        config = startup.split("<<'SSH_CONFIG'\n", 1)[1].split('\nSSH_CONFIG', 1)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            key = path / 'host-key'
+            subprocess.run(['ssh-keygen', '-qt', 'ed25519', '-N', '', '-f', str(key)], check=True)
+            sshd_config = path / 'sshd_config'
+            sshd_config.write_text(config.replace('Include /etc/ssh/sshd_config',
+                                                  f'HostKey {key}'))
+            options = lambda port: subprocess.check_output(
+                ['/usr/sbin/sshd', '-T', '-f', str(sshd_config), '-C',
+                 f'user=dot,host=localhost,addr=127.0.0.1,lport={port}'], text=True)
+            development = options(22)
+            dot = options(2223)
+        self.assertIn('denyusers dot\n', development)
+        self.assertIn('forcecommand none\n', development)
+        self.assertIn('allowusers dot\n', dot)
+        self.assertIn('authenticationmethods publickey\n', dot)
+        self.assertIn('disableforwarding yes\n', dot)
+        self.assertIn('permittty no\n', dot)
+        self.assertIn('forcecommand /usr/bin/python3 -I ', dot)
+
     def test_更新日でセッションを絞り込む(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
