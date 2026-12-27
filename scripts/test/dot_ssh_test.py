@@ -1,0 +1,52 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location(
+    'dot_export', Path(__file__).resolve().parents[2] / 'docker/dot_export.py')
+export = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(export)
+
+
+class DotExportTest(unittest.TestCase):
+    def test_公開用履歴にはユーザーの指示と最終回答だけを含める(self):
+        def message(role, kind, value, phase=None):
+            return {'type': 'response_item', 'payload': {
+                'type': 'message', 'role': role, 'phase': phase,
+                'content': [{'type': kind, 'text': value}],
+            }}
+
+        records = [
+            {'type': 'session_meta', 'payload': {'cwd': '/workspaces/memora'}},
+            message('user', 'input_text', '指示'),
+            message('assistant', 'output_text', '途中経過', 'commentary'),
+            message('assistant', 'output_text', '最終回答', 'final_answer'),
+            message('developer', 'input_text', '設定'),
+            {'type': 'response_item', 'payload': {'type': 'reasoning', 'text': '内部推論'}},
+            {'type': 'response_item', 'payload': {'type': 'function_call_output', 'output': '生出力'}},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'session.jsonl'
+            path.write_text(''.join(json.dumps(record) + '\n' for record in records) + '{')
+            conversation = export.read_conversation(path, '/workspaces/memora')
+        self.assertEqual(conversation, [
+            {'role': 'user', 'text': '指示'}, {'role': 'assistant', 'text': '最終回答'},
+        ])
+
+    def test_認証情報と環境変数を伏せる(self):
+        value = 'OPENAI_API_KEY=sample-value\n-----BEGIN OPENSSH PRIVATE KEY-----\nkey-data\n-----END OPENSSH PRIVATE KEY-----'
+        cleaned = export.redact(value)
+        self.assertNotIn('sample-value', cleaned)
+        self.assertNotIn('key-data', cleaned)
+
+    def test_許可したコマンドだけを受け付ける(self):
+        self.assertEqual(export.parse_command('status'), ('status', ''))
+        for command in ('', 'status; id', 'sftp', 'session ../../etc/passwd', 'file ../secret'):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                export.parse_command(command)
+
+
+if __name__ == '__main__':
+    unittest.main()
