@@ -2,6 +2,7 @@
 import ctypes
 import errno
 import grp
+from itertools import islice
 import json
 import os
 import re
@@ -65,15 +66,19 @@ def read_conversation(path, workspace):
 
 def parse_command(command):
     operation, _, argument = command.partition(' ')
-    if command in ('sessions', 'status'):
+    if command in ('files', 'sessions', 'status'):
         return operation, ''
     if operation == 'session' and (argument == 'latest' or re.fullmatch(SESSION_ID, argument)):
         return operation, argument
+    if operation == 'search':
+        scope, _, query = argument.partition(' ')
+        if scope in ('files', 'sessions') and query.strip() and query.isprintable():
+            return operation, argument
     if operation == 'file' and argument and '\n' not in argument:
         path = PurePosixPath(argument)
         if not path.is_absolute() and '..' not in path.parts and str(path) == argument:
             return operation, argument
-    raise ValueError('sessions、status、session latest、session <ID>、file <パス> を指定してください。')
+    raise ValueError('status、sessions、session、files、file、search を指定してください。')
 
 
 def git(*args):
@@ -163,8 +168,49 @@ def read_workspace_file(argument):
         os.close(directory)
 
 
+def tracked_files():
+    return sorted({name for name in git('ls-files', '-z').split('\0') if allowed_file(name)})
+
+
+def read_text_file(path):
+    content = read_workspace_file(path)
+    if len(content) > 1024 * 1024 or b'\0' in content:
+        raise ValueError('1 MiB以下のテキストファイルを指定してください。')
+    return redact(content.decode('utf-8'))
+
+
+def matching_files(query):
+    for path in tracked_files():
+        try:
+            content = read_text_file(path)
+        except (ValueError, OSError):
+            continue
+        for line, text in enumerate(content.splitlines(), 1):
+            if query in text.casefold():
+                yield {'path': path, 'line': line}
+
+
+def matching_sessions(query):
+    paths = dict(reversed(list(session_paths())))
+    for session in list_sessions():
+        session_id = session['id']
+        try:
+            messages = read_conversation(paths[session_id], str(WORKSPACE)) or []
+        except (KeyError, ValueError, OSError, AttributeError):
+            continue
+        if any(query in message['text'].casefold() for message in messages):
+            yield {'id': session_id}
+
+
 def response(command):
     operation, argument = parse_command(command)
+    if operation == 'files':
+        return json.dumps(tracked_files(), ensure_ascii=False)
+    if operation == 'search':
+        scope, _, query = argument.partition(' ')
+        search = matching_files if scope == 'files' else matching_sessions
+        matches = list(islice(search(query.casefold()), 51))
+        return json.dumps({'matches': matches[:50], 'more': len(matches) > 50}, ensure_ascii=False)
     if operation == 'sessions':
         return json.dumps(list_sessions())
     if operation == 'session':
@@ -189,12 +235,9 @@ def response(command):
             'commits': redact(git('log', '-10', '--oneline')),
         }
         return json.dumps(status, ensure_ascii=False)
-    if not allowed_file(argument) or argument not in git('ls-files', '-z').split('\0'):
+    if argument not in tracked_files():
         raise ValueError('閲覧できないファイルです。')
-    content = read_workspace_file(argument)
-    if len(content) > 1024 * 1024 or b'\0' in content:
-        raise ValueError('1 MiB以下のテキストファイルを指定してください。')
-    return redact(content.decode('utf-8'))
+    return read_text_file(argument)
 
 
 class ExportRequest(socketserver.StreamRequestHandler):
@@ -215,7 +258,7 @@ def serve():
     command = os.environ.get('SSH_ORIGINAL_COMMAND', '')
     parse_command(command)
     with socket.socket(socket.AF_UNIX) as connection:
-        connection.settimeout(30)
+        connection.settimeout(120)
         connection.connect(SOCKET)
         block_network()
         connection.sendall(command.encode('utf-8'))
@@ -232,7 +275,8 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['publish'] and os.geteuid() == 0:
         os.umask(0o077)
         Path(SOCKET).unlink(missing_ok=True)
-        with socketserver.UnixStreamServer(SOCKET, ExportRequest) as server:
+        with socketserver.ForkingUnixStreamServer(SOCKET, ExportRequest) as server:
+            server.max_children = 4
             os.chown(SOCKET, 0, grp.getgrnam('dot').gr_gid)
             os.chmod(SOCKET, 0o660)
             server.serve_forever()
@@ -240,4 +284,4 @@ if __name__ == '__main__':
         try:
             serve()
         except (ValueError, OSError):
-            sys.exit('要求を処理できません。sessions、status、session latest、session <ID>、file <パス> を指定してください。')
+            sys.exit('要求を処理できません。status、sessions、session、files、file、search を指定してください。')
