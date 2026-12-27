@@ -112,7 +112,7 @@ void main() {
               .trim();
       Link('${project.path}/bin/$name').createSync(path);
     }
-    for (final name in ['firebase', 'dart', 'npm', 'gcloud']) {
+    for (final name in ['firebase', 'dart', 'npm', 'gcloud', 'rclone']) {
       executable(name, r'''#!/bin/bash
 name="${0##*/}"
 printf '%s %s\n' "$name" "$*" >> "$MEMORA_TEST_COMMAND_LOG"
@@ -143,12 +143,13 @@ esac
     String key = _firebaseKey,
     String failCommand = '',
     bool viaJust = false,
+    String justRecipe = 'setup-cloud',
     bool gcloudNeedsLogin = false,
     bool isolatedPath = false,
   }) async {
     final process = await Process.start(
       viaJust ? justPath : '/bin/bash',
-      viaJust ? ['setup-cloud', ...args] : ['scripts/cloud/setup.sh', ...args],
+      viaJust ? [justRecipe, ...args] : ['scripts/cloud/setup.sh', ...args],
       workingDirectory: project.path,
       environment: {
         ...Platform.environment,
@@ -192,6 +193,33 @@ esac
       _dartConfig.replaceFirst(_oldKey, _firebaseKey),
     );
   }
+
+  test('認証メニューでGoogle Driveを選ぶとrcloneの設定を開く', () async {
+    success(
+      await runSetup([], input: '1\n', viaJust: true, justRecipe: 'auth'),
+    );
+    expect(commands.readAsLinesSync(), ['rclone config']);
+  });
+
+  test('Google Cloud CLIの認証を直接指定できる', () async {
+    success(await runSetup(['gcloud'], viaJust: true, justRecipe: 'auth'));
+    expect(commands.readAsLinesSync(), ['gcloud auth print-access-token']);
+  });
+
+  test('Firebase CLIの認証だけを実行できる', () async {
+    success(
+      await runSetup(
+        ['firebase'],
+        viaJust: true,
+        justRecipe: 'auth',
+        failCommand: 'firebase projects:list',
+      ),
+    );
+    expect(commands.readAsLinesSync(), [
+      'firebase projects:list',
+      'firebase login --no-localhost',
+    ]);
+  });
 
   test('APIキーだけの更新はCloudへ接続せずOAuthと他アプリの設定を保つ', () async {
     success(await runSetup(['api-key']));
