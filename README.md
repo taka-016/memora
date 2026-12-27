@@ -189,3 +189,15 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
 ## ライセンス
 
 [GNU Affero General Public License v3.0（AGPL-3.0）](./LICENSE)
+
+### リリースAPKをGoogle Driveにアップロードする
+
+1. リリースビルドを実行する環境に [rclone](https://rclone.org/install/) をインストールし、`rclone config` で Google Drive のリモートを設定する。[Google Drive の認証手順](https://rclone.org/drive/) を参照する。
+2. 設定したリモート名と配布先フォルダを環境変数に指定し、リリースビルドを実行する。
+
+   ```bash
+   export MEMORA_RELEASE_DRIVE_DESTINATION='drive:Memora Releases'
+   just release
+   ```
+
+ビルド成功後に配布用APKをアップロードする。同じ名前のAPKが保存先にある場合は上書きされる。転送に失敗した場合は、表示されたコマンドで保存済みのAPKを再送できる。
