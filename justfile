@@ -23,7 +23,8 @@ build *args:
 # Dartシンボル: 同フォルダのsymbols/memora-<version>-<APKのSHA-256>.android-arm64.symbols
 # 難読化対応表とDartシンボルは過去の分も残す（sha256sumが必要）
 # 保存成功後、対応表で確認できる過去の配布用APKを削除する
-# ARM64向けのrelease APKを作成する（ビルド番号は毎回Firestoreで採番）
+# ARM64向けのrelease APKを作成する（MEMORA_RELEASE_DRIVE_DESTINATION 設定時はDriveにもアップロード）
+# ビルド番号は毎回Firestoreで採番
 release *args:
   bash scripts/app/release_android_apk.sh "$@"
 

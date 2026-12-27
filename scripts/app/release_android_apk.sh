@@ -49,6 +49,18 @@ if [ -z "$build_name" ]; then
   exit 1
 fi
 
+drive_destination="${MEMORA_RELEASE_DRIVE_DESTINATION:-}"
+if [[ -n "$drive_destination" ]]; then
+  if [[ "$drive_destination" != ?*:* ]]; then
+    echo 'アップロード先は rclone の「リモート名:フォルダ」で指定してください。' >&2
+    exit 1
+  fi
+  if ! command -v rclone >/dev/null; then
+    echo 'Google Driveへのアップロードには rclone が必要です。' >&2
+    exit 1
+  fi
+fi
+
 build_number="$(dart scripts/firebase/manage_app_release.dart next)"
 export MEMORA_BUILD_NUMBER="$build_number"
 echo "ビルド番号: $build_number"
@@ -112,3 +124,17 @@ done
 echo "リリースAPKを作成しました: $target_apk"
 echo "難読化対応表を保存しました: $target_mapping"
 echo "Dartシンボルを保存しました: $target_symbols"
+
+if [[ -n "$drive_destination" ]]; then
+  drive_apk="${drive_destination%/}"
+  if [[ "$drive_apk" != *: ]]; then
+    drive_apk+=/
+  fi
+  drive_apk+="${target_apk##*/}"
+  if ! rclone copyto "$target_apk" "$drive_apk"; then
+    echo 'Google Driveへのアップロードに失敗しました。APKはローカルに保存されています。' >&2
+    printf 'アップロードを再試行するコマンド: rclone copyto %q %q\n' "$target_apk" "$drive_apk" >&2
+    exit 1
+  fi
+  echo "リリースAPKをアップロードしました: $drive_apk"
+fi
