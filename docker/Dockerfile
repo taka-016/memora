@@ -164,7 +164,8 @@ RUN curl -fsSL https://just.systems/install.sh -o /tmp/install-just.sh && \
   rm /tmp/install-just.sh
 
 COPY start.sh /usr/local/bin/start-dev
+COPY ssh_view.py /usr/local/libexec/memora/ssh_view.py
 COPY --chmod=755 codex_alt.sh /usr/local/bin/codex-alt
 WORKDIR /workspaces/memora
 ENTRYPOINT ["bash", "/usr/local/bin/start-dev"]
-CMD ["/usr/sbin/sshd", "-D", "-e"]
+CMD ["/usr/sbin/sshd", "-D", "-e", "-f", "/run/memora/sshd_config", "-p", "22", "-p", "2223"]
