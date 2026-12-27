@@ -21,7 +21,7 @@ class DotExportTest(unittest.TestCase):
 
         records = [
             {'type': 'session_meta', 'payload': {'cwd': '/workspaces/memora'}},
-            message('user', 'input_text', '指示'),
+            message('user', 'input_text', 'TEST_ENV=会話に入力した本文'),
             message('assistant', 'output_text', '途中経過', 'commentary'),
             message('assistant', 'output_text', '最終回答', 'final_answer'),
             message('developer', 'input_text', '設定'),
@@ -33,7 +33,8 @@ class DotExportTest(unittest.TestCase):
             path.write_text(''.join(json.dumps(record) + '\n' for record in records) + '{')
             conversation = export.read_conversation(path, '/workspaces/memora')
         self.assertEqual(conversation, [
-            {'role': 'user', 'text': '指示'}, {'role': 'assistant', 'text': '最終回答'},
+            {'role': 'user', 'text': 'TEST_ENV=会話に入力した本文'},
+            {'role': 'assistant', 'text': '最終回答'},
         ])
 
     def test_認証情報と環境変数を伏せる(self):
