@@ -2,6 +2,7 @@
 import ctypes
 import errno
 import grp
+from datetime import date, datetime
 from itertools import islice
 import json
 import os
@@ -76,6 +77,8 @@ def parse_command(command):
     operation, _, argument = command.partition(' ')
     if command in ('files', 'sessions', 'status'):
         return operation, ''
+    if operation == 'sessions' and re.fullmatch(r'\d{4}-\d{2}-\d{2}(?: \d{4}-\d{2}-\d{2})?', argument):
+        return operation, argument
     if operation == 'session' and (argument == 'latest' or re.fullmatch(SESSION_ID, argument)):
         return operation, argument
     if operation == 'search':
@@ -219,7 +222,16 @@ def response(command):
         matches = list(islice(search(query.casefold()), 51))
         return json.dumps({'matches': matches[:50], 'more': len(matches) > 50}, ensure_ascii=False)
     if operation == 'sessions':
-        return json.dumps(list_sessions())
+        sessions = list_sessions()
+        if argument:
+            start, _, end = argument.partition(' ')
+            first = date.fromisoformat(start)
+            last = date.fromisoformat(end) if end else date.max
+            if first > last:
+                raise ValueError('終了日は開始日以降を指定してください。')
+            sessions = [session for session in sessions
+                        if first <= datetime.fromtimestamp(session['updated_at']).date() <= last]
+        return json.dumps(sessions)
     if operation == 'session':
         if argument == 'latest':
             sessions = list_sessions()

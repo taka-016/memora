@@ -83,7 +83,7 @@ cd /workspaces/memora
 | コマンド | 取得内容 |
 | --- | --- |
 | `status` | 最新セッション、Gitの変更概要、最近のコミット |
-| `sessions` | Memoraで開始したセッションのIDと更新時刻 |
+| `sessions [開始日 [終了日]]` | Memoraで開始したセッションのIDと更新時刻。日付はコンテナのタイムゾーンで `YYYY-MM-DD` を指定し、両端を含む |
 | `session latest` | 最新セッションのユーザーの指示とCodexの回答 |
 | `session <ID>` | ユーザーの指示とCodexの回答 |
 | `files` | 公開対象の追跡ファイルのパス一覧 |
