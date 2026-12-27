@@ -68,7 +68,27 @@ ssh -i ssh_keys/memora_ed25519 -p 2222 root@localhost
 cd /workspaces/memora
 ```
 
-認証するサービスはコンテナ内で `just auth` から選べます。
+#### SSH接続からのブラウザー認証
+
+TermuxなどからSSHで接続する場合は、ブラウザーを使う端末の `~/.ssh/config` で開発コンテナ用の `Host` に以下を追加する。ホスト名、接続先ポート、鍵は普段のSSH設定を使う。
+
+```sshconfig
+  LocalForward 127.0.0.1:53682 127.0.0.1:53682
+  LocalForward 127.0.0.1:8085 127.0.0.1:8085
+  LocalForward 127.0.0.1:9005 127.0.0.1:9005
+  LocalForward 127.0.0.1:1455 127.0.0.1:1455
+```
+
+SSHで接続し直し、コンテナ内で `just auth` からサービスを選ぶ。表示された認証URLをSSHクライアントと同じ端末のブラウザーで開き、認証が終わるまでSSH接続を維持する。
+
+| ポート | 認証コマンド | 用途 |
+| --- | --- | --- |
+| 53682 | `just auth drive` | リリースAPKのアップロード |
+| 8085 | `just auth gcloud` | リリース時の採番、Cloud Runのデプロイ |
+| 9005 | `just auth firebase` | Cloud Functions、Firestoreルール・インデックスのデプロイ |
+| 1455 | `just auth codex` | Codex CLI |
+
+Google Cloud CLIとFirebase CLIは、認証用ポートが使用中だと別のポートを選ぶ。認証URLの `redirect_uri` に別のポートが表示された場合は、そのポートを追加で転送する。
 
 #### Codex CLI
 
@@ -138,13 +158,13 @@ Googleログインには、Firebaseの各Androidアプリへの署名証明書�
 
 設定・認証時の注意：
 
-- Google Cloud認証にはFirestore読み書き権限（`roles/datastore.user`など）のある管理用アカウントを使う。Firebase CLIとは別認証で、表示URLと認証コードでログインする。認証済みなら再ログインは不要。
+- Google Cloud認証にはFirestore読み書き権限（`roles/datastore.user`など）のある管理用アカウントを使う。Firebase CLIとは別認証で、表示されたURLをブラウザーで開いてログインする。認証済みなら再ログインは不要。
 - 接続先は`.firebaserc`の`projects.default`。アクセストークンは自動取得する。CIでは`FIRESTORE_ACCESS_TOKEN`に有効なOAuthアクセストークンを指定可。
 - 初回のビルド番号変更・Firestore文書登録は不要。最低対応ビルド番号は配布後に旧版を停止するときだけ設定する。
 
 #### Cloud Functionsの初回設定
 
-1. Node.js 24、npm、jq、Firebase CLI、Google Cloud CLIを用意し、両方のCLIでログインする。
+1. Node.js 24、npm、jq、Firebase CLI、Google Cloud CLIを用意し、`just auth gcloud` と `just auth firebase` でログインする。
 2. 対象のFirebaseプロジェクトで請求先の確認・紐づけ、APIの有効化、サービスアカウントとIAMの管理、FunctionsのデプロイとArtifact Registryの削除ポリシー設定ができることを確認する。
 3. `just functions-setup <プロジェクトID>` を実行する。請求先が未設定の場合は、利用する請求先IDを入力する。Blazeプランでは利用量に応じて料金が発生する。
 
@@ -171,7 +191,7 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
 
 #### リリースAPKをGoogle Driveにアップロードする
 
-初回はGoogle Driveへの接続に使う専用のOAuthクライアントを登録し、開発コンテナで認証する。Google Cloud Consoleの各画面では同じプロジェクトを選ぶ。
+初回はGoogle Driveへの接続に使う専用のOAuthクライアントを登録し、開発コンテナで認証する。SSH接続から認証する場合は、先に[ポート転送](#ssh接続からのブラウザー認証)を設定する。Google Cloud Consoleの各画面では同じプロジェクトを選ぶ。
 
 1. プロジェクトを選ぶか作成し、Google Drive APIを有効にする。[Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com)
 2. 同意画面を設定する。
@@ -180,14 +200,8 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
    3. 公開ステータスが「テスト」の場合は、「テストユーザー」→「ユーザーを追加」で、配布先のGoogle Driveに書き込むアカウントのメールアドレスを追加して保存する。テスト中の認証は7日で失効する。継続利用する場合はアプリを公開する。[対象](https://console.developers.google.com/auth/audience)
    4. データアクセス画面で「スコープを追加または削除」を押し、`https://www.googleapis.com/auth/drive` を追加する。「更新」を押し、「データアクセス」画面で保存する。[データアクセス](https://console.developers.google.com/auth/scopes)
 3. OAuthクライアントの作成画面で「デスクトップ アプリ」を選ぶ。名前を付けて作成し、表示されるクライアントIDとクライアントシークレットを控える。[OAuthクライアントを作成](https://console.cloud.google.com/auth/clients/create)
-4. ブラウザーからコンテナの認証用ポートに接続するため、SSHで接続する場合はブラウザーを使う端末から次のコマンドを実行する。
-
-   ```bash
-   ssh -L 53682:127.0.0.1:53682 -i ssh_keys/memora_ed25519 -p 2222 root@localhost
-   ```
-
-5. コンテナ内で `just auth drive` を実行し、新規リモート（`n`）を作成する。名前は `drive`、ストレージの種類は `drive`（Google Drive）を指定する。`client_id` と `client_secret` に手順3で控えた値を入力し、`scope` は `drive`（既存の配布先フォルダへの書き込みを含む）を選ぶ。サービスアカウントのファイル名は空欄のまま進める。
-6. ブラウザー認証を行うか聞かれたら `y` を選ぶ。表示されたURLをブラウザーで開き、配布先に書き込めるGoogleアカウントでログインしてアクセスを許可する。マイドライブに配布する場合は共有ドライブの設定で `n` を選び、リモートを保存する。認証設定はコンテナを再作成しても引き継がれる。
+4. コンテナ内で `just auth drive` を実行し、新規リモート（`n`）を作成する。名前は `drive`、ストレージの種類は `drive`（Google Drive）を指定する。`client_id` と `client_secret` に手順3で控えた値を入力し、`scope` は `drive`（既存の配布先フォルダへの書き込みを含む）を選ぶ。サービスアカウントのファイル名は空欄のまま進める。
+5. ブラウザー認証を行うか聞かれたら `y` を選ぶ。表示されたURLをブラウザーで開き、配布先に書き込めるGoogleアカウントでログインしてアクセスを許可する。マイドライブに配布する場合は共有ドライブの設定で `n` を選び、リモートを保存する。認証設定はコンテナを再作成しても引き継がれる。
 
 配布時は、リモート名と配布先フォルダを指定してリリースビルドを実行する。
 

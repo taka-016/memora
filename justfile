@@ -111,7 +111,7 @@ test-calendar-widget:
 test-release-apk +apks:
   bash scripts/test/release_apk_abi.sh "$@"
 
-# 開発用CLIを認証する（引数なし: メニュー、drive / gcloud / firebase）
+# 開発用CLIを認証する（引数なし: メニュー、drive / gcloud / firebase / codex）
 auth service='':
   #!/usr/bin/env bash
   set -euo pipefail
@@ -121,13 +121,15 @@ auth service='':
     echo '1: Google Drive'
     echo '2: Google Cloud CLI'
     echo '3: Firebase CLI'
+    echo '4: Codex CLI'
     read -r service
   fi
   case "$service" in
     1|drive) rclone config ;;
     2|gcloud) bash scripts/cloud/setup.sh gcloud-auth ;;
     3|firebase) bash scripts/cloud/setup.sh firebase-auth ;;
-    *) printf '不明なサービスです: %s（drive / gcloud / firebase）\n' "$service" >&2; exit 1 ;;
+    4|codex) codex login ;;
+    *) printf '不明なサービスです: %s（drive / gcloud / firebase / codex）\n' "$service" >&2; exit 1 ;;
   esac
 
 # configure: 設定生成、api-key: キー更新、project: プロジェクト選択

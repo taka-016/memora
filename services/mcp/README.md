@@ -18,7 +18,7 @@
    curl --version
    ```
 
-3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、Firestoreデータベース・ルール・TTLの設定、IAM設定ができるGoogleアカウントを用意します。Firebase CLIも同じプロジェクトにアクセスできるアカウントで `firebase login` を実行します。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
+3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、Firestoreデータベース・ルール・TTLの設定、IAM設定ができるGoogleアカウントを用意します。Firebase CLIも同じプロジェクトにアクセスできるアカウントで、リポジトリのルートから `just auth firebase` を実行します。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
 
 ### 1. 端末で `just mcp-setup` を実行する
 
@@ -173,7 +173,7 @@ Google OAuthクライアントIDを入力してください。
 
 ## Cloud Runの更新
 
-1. 対象プロジェクトにデプロイできるGoogleアカウントで `gcloud auth login` を実行し、リポジトリのルートで `just mcp-deploy` を実行します。デプロイ時に対象リージョンのDocker認証が設定されます。MCPの設定を変更するときは `just mcp-setup` を再実行します。
+1. リポジトリのルートで `just auth gcloud` を実行し、対象プロジェクトにデプロイできるGoogleアカウントでログインします。その後 `just mcp-deploy` を実行します。デプロイ時に対象リージョンのDocker認証が設定されます。MCPの設定を変更するときは `just mcp-setup` を再実行します。
 2. ツールが追加された場合や入力項目が変更された場合は、デプロイ後に各AIでツール一覧を更新します。
 3. 更新後、[端末にデプロイ結果が表示されたら確認する](#5-端末にデプロイ結果が表示されたら確認する)の手順で新しいリビジョンと接続先を確認し、各AIの回答をMemoraのDVCポイントと照合します。
 

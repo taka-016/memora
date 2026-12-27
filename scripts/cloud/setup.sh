@@ -58,7 +58,7 @@ ensure_firebase() {
   fi
   if ! firebase projects:list > /dev/null 2>&1; then
     echo 'Firebaseにログインしてください。Gemini機能とデータ収集は両方ともNoを選択してください。'
-    firebase login --no-localhost
+    firebase login
   fi
   firebase_ready=true
 }
@@ -72,7 +72,7 @@ authenticate_gcloud() {
     return
   fi
   echo 'Firestoreの読み書き権限を持つ管理用アカウントでGoogle Cloudにログインしてください。'
-  gcloud auth login --no-launch-browser
+  gcloud auth login
   if ! gcloud auth print-access-token > /dev/null 2>&1; then
     echo 'Google Cloudの認証を確認できませんでした。' >&2
     return 1
