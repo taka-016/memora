@@ -164,7 +164,7 @@ RUN curl -fsSL https://just.systems/install.sh -o /tmp/install-just.sh && \
   rm /tmp/install-just.sh
 
 COPY start.sh /usr/local/bin/start-dev
-COPY dot_export.py /usr/local/libexec/memora/dot_export.py
+COPY ssh_view.py /usr/local/libexec/memora/ssh_view.py
 COPY --chmod=755 codex_alt.sh /usr/local/bin/codex-alt
 WORKDIR /workspaces/memora
 ENTRYPOINT ["bash", "/usr/local/bin/start-dev"]

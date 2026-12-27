@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
-    'dot_export', Path(__file__).resolve().parents[2] / 'docker/dot_export.py')
+    'ssh_view', Path(__file__).resolve().parents[2] / 'docker/ssh_view.py')
 export = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(export)
 

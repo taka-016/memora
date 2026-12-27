@@ -74,11 +74,11 @@ cd /workspaces/memora
 
 [Codex CLI](https://developers.openai.com/codex/skills) はリポジトリ内で起動すると [`.agents/skills/`](./.agents/skills/) の共通スキルを検出します。プロジェクトの信頼を求められた場合は、内容を確認してから許可してください。
 
-#### Dotからの閲覧
+#### 閲覧用SSH
 
-1. Dockerホストで `just ssh-key ssh_keys/dot_ed25519` を実行する。既存のDot専用鍵を使う場合は、公開鍵1行を `ssh_keys/dot_ed25519.pub` に置く。
+1. Dockerホストで `just ssh-key ssh_keys/ssh_view_ed25519` を実行する。既存の閲覧用SSH鍵を使う場合は、公開鍵1行を `ssh_keys/ssh_view_ed25519.pub` に置く。
 2. Dockerホストで `just dev-up` を実行する。開発コンテナの起動時に `2223` が公開され、登録した公開鍵でログインできる。公開鍵を追加・変更した場合は開発コンテナを再起動する。
-3. Dockerホスト上のSSHクライアントで、専用の秘密鍵を指定し `ssh -T -i ssh_keys/dot_ed25519 -p 2223 dot@127.0.0.1 status` を実行する。
+3. Dockerホスト上のSSHクライアントで、専用の秘密鍵を指定し `ssh -T -i ssh_keys/ssh_view_ed25519 -p 2223 ssh-view@127.0.0.1 status` を実行する。
 
 | コマンド | 取得内容 |
 | --- | --- |

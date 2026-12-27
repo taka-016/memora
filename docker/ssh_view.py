@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 
 WORKSPACE = Path('/workspaces/memora')
 SESSIONS = Path('/root/.codex')
-SOCKET = '/run/dot/export.sock'
+SOCKET = '/run/ssh-view/export.sock'
 SESSION_ID = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 
 
@@ -296,7 +296,7 @@ if __name__ == '__main__':
         Path(SOCKET).unlink(missing_ok=True)
         with socketserver.ForkingUnixStreamServer(SOCKET, ExportRequest) as server:
             server.max_children = 4
-            os.chown(SOCKET, 0, grp.getgrnam('dot').gr_gid)
+            os.chown(SOCKET, 0, grp.getgrnam('ssh-view').gr_gid)
             os.chmod(SOCKET, 0o660)
             server.serve_forever()
     else:

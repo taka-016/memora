@@ -29,9 +29,9 @@ path.chmod(0o600)
 ENVIRONMENT
 printf '%s\n' 'SetEnv BASH_ENV=/run/memora/environment.sh' > /etc/ssh/sshd_config.d/02-memora-env.conf
 
-install -d -m 0755 /run/dot
-id dot >/dev/null 2>&1 || useradd --system --home-dir /run/dot --shell /bin/sh --password '*' dot
-dot_key=/workspaces/memora/ssh_keys/dot_ed25519.pub
+install -d -m 0755 /run/ssh-view
+id ssh-view >/dev/null 2>&1 || useradd --system --home-dir /run/ssh-view --shell /bin/sh --password '*' ssh-view
+view_key=/workspaces/memora/ssh_keys/ssh_view_ed25519.pub
 gateway=$(python3 - <<'PY_GATEWAY'
 import ipaddress
 from pathlib import Path
@@ -43,15 +43,15 @@ for route in Path('/proc/net/route').read_text().splitlines()[1:]:
         break
 PY_GATEWAY
 )
-install -m 0644 /dev/null /run/dot/authorized_keys
-if [[ -f "$dot_key" ]]; then
-  if ssh-keygen -lf "$dot_key" >/dev/null && entry=$(
+install -m 0644 /dev/null /run/ssh-view/authorized_keys
+if [[ -f "$view_key" ]]; then
+  if ssh-keygen -lf "$view_key" >/dev/null && entry=$(
     awk -v sources="127.0.0.1${gateway:+,$gateway}"       'NR == 1 && $1 == "ssh-ed25519" { print "from=\"" sources "\",restrict " $1 " " $2; valid = 1 }
-       END { if (NR != 1 || !valid) exit 1 }' "$dot_key"
+       END { if (NR != 1 || !valid) exit 1 }' "$view_key"
   ); then
-    printf '%s\n' "$entry" > /run/dot/authorized_keys
+    printf '%s\n' "$entry" > /run/ssh-view/authorized_keys
   else
-    printf '%s\n' 'Dot専用の公開鍵を登録できませんでした。' >&2
+    printf '%s\n' '閲覧用SSHの公開鍵を登録できませんでした。' >&2
   fi
 fi
 
@@ -59,18 +59,18 @@ cat > /run/memora/sshd_config <<'SSH_CONFIG'
 Include /etc/ssh/sshd_config
 
 Match LocalPort 22
-  DenyUsers dot
+  DenyUsers ssh-view
 
 Match LocalPort 2223
-  AllowUsers dot
+  AllowUsers ssh-view
   PermitRootLogin no
   AuthenticationMethods publickey
-  AuthorizedKeysFile /run/dot/authorized_keys
+  AuthorizedKeysFile /run/ssh-view/authorized_keys
   PermitTTY no
   DisableForwarding yes
   PermitUserRC no
-  ForceCommand /usr/bin/python3 -I /usr/local/libexec/memora/dot_export.py
+  ForceCommand /usr/bin/python3 -I /usr/local/libexec/memora/ssh_view.py
 SSH_CONFIG
 
-/usr/bin/python3 -I /usr/local/libexec/memora/dot_export.py publish &
+/usr/bin/python3 -I /usr/local/libexec/memora/ssh_view.py publish &
 exec "$@"
