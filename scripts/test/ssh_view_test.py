@@ -1,9 +1,11 @@
 import importlib.util
+import io
 import json
 import os
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime
 from unittest.mock import patch
 from pathlib import Path
@@ -160,6 +162,23 @@ class SshViewTest(unittest.TestCase):
         ):
             self.assertEqual(json.loads(export.response('search sessions ssh'))['matches'],
                              [{'id': session_id}])
+
+    def test_helpとコマンド省略で使い方を表示する(self):
+        outputs = []
+        for env in ({'SSH_ORIGINAL_COMMAND': 'help'}, {}):
+            with (
+                patch.dict(os.environ, env, clear=True),
+                patch.object(export.socket, 'socket') as connect,
+                redirect_stdout(io.StringIO()) as stdout,
+            ):
+                export.serve()
+                connect.assert_not_called()
+                outputs.append(stdout.getvalue())
+        self.assertEqual(outputs[0], outputs[1])
+        for usage in ('status', 'sessions [開始日 [終了日]]', 'session latest', 'session <ID>',
+                      'files', 'file <相対パス>', 'search sessions <キーワード>',
+                      'search files <キーワード>'):
+            self.assertIn(usage, outputs[0])
 
     def test_許可したコマンドだけを受け付ける(self):
         self.assertEqual(export.parse_command('status'), ('status', ''))
