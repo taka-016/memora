@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -80,6 +81,30 @@ class DotExportTest(unittest.TestCase):
                     cwd=root))
                 ports = config['services']['dev']['ports']
                 self.assertEqual(any(port['target'] == 2223 for port in ports), expected)
+
+    def test_開発環境起動で既存のCompose設定を引き継ぐ(self):
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            shutil.copy(root / 'justfile', workspace)
+            for name in ('docker', 'ssh_keys', 'scripts/dev', 'bin'):
+                (workspace / name).mkdir(parents=True)
+            (workspace / 'ssh_keys/dot_ed25519.pub').touch()
+            (workspace / 'compose.override.yaml').touch()
+            (workspace / 'scripts/dev/generate_ssh_public_key.sh').write_text('exit 0\n')
+            docker = workspace / 'bin/docker'
+            docker.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> docker-calls\n')
+            docker.chmod(0o755)
+            env = dict(os.environ, PATH=f'{docker.parent}:{os.environ["PATH"]}', COMPOSE_FILE='')
+            for custom, expected in (
+                ('', 'compose -f compose.yaml -f compose.override.yaml -f compose.dot.yaml up'),
+                ('custom.yaml', 'compose up'),
+            ):
+                with self.subTest(compose_file=custom):
+                    (workspace / 'docker-calls').write_text('')
+                    subprocess.run(['just', 'dev-up'], cwd=workspace,
+                                   env=dict(env, COMPOSE_FILE=custom), check=True)
+                    self.assertTrue((workspace / 'docker-calls').read_text().startswith(expected))
 
     def test_認証情報と環境変数を伏せる(self):
         value = 'OPENAI_API_KEY=sample-value\n-----BEGIN OPENSSH PRIVATE KEY-----\nkey-data\n-----END OPENSSH PRIVATE KEY-----'
