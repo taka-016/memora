@@ -22,6 +22,8 @@ void main() {
     }
     environment['XDG_CONFIG_HOME'] = '${testProject.path}/config';
     environment['MEMORA_TEST_DRIVE_INPUT'] = selection;
+    File('${testProject.path}/drive_selections.txt')
+        .writeAsStringSync('$selection\n');
     environment['MEMORA_TEST_UPLOAD_EXIT'] = failUpload ? '1' : '0';
 
     return Process.runSync(
@@ -122,6 +124,18 @@ cat "$2" > uploaded_apk.txt
 exit "$MEMORA_TEST_UPLOAD_EXIT"
 ''');
     Process.runSync('chmod', ['+x', rcloneStub.path]);
+    final fzfStub = File('${testProject.path}/bin/fzf');
+    fzfStub.writeAsStringSync(r'''#!/usr/bin/env bash
+set -eu
+printf '%s\n' "$@" >> picker_arguments.txt
+cat > current_picker_options.txt
+cat current_picker_options.txt >> picker_options.txt
+IFS= read -r selection < drive_selections.txt
+sed -i '1d' drive_selections.txt
+if [[ "$selection" == esc ]]; then exit 130; fi
+sed -n "${selection}p" current_picker_options.txt
+''');
+    Process.runSync('chmod', ['+x', fzfStub.path]);
   });
 
   tearDown(() {
@@ -134,6 +148,10 @@ exit "$MEMORA_TEST_UPLOAD_EXIT"
       '--build-name=2.0.0',
     ], selection: '3\n4\n1');
     expect(selected.exitCode, 0, reason: selected.stderr as String);
+    expect(
+      File('${testProject.path}/picker_arguments.txt').readAsLinesSync(),
+      contains('--layout=reverse'),
+    );
     final upload = File('${testProject.path}/upload_arguments.txt');
     expect(
       upload.readAsLinesSync().last,
@@ -156,7 +174,10 @@ exit "$MEMORA_TEST_UPLOAD_EXIT"
 
     expect(result.exitCode, 0, reason: result.stderr as String);
     expect(result.stderr, contains('同名のフォルダ'));
-    expect(result.stderr, isNot(contains('/重複')));
+    expect(
+      File('${testProject.path}/picker_options.txt').readAsLinesSync(),
+      isNot(contains('/重複')),
+    );
     expect(
       File('${testProject.path}/upload_arguments.txt').readAsLinesSync().last,
       'drive:Memora Releases/memora-1.2.3.apk',
@@ -164,7 +185,7 @@ exit "$MEMORA_TEST_UPLOAD_EXIT"
   });
 
   test('配布先の選択を中止したらビルドを実行しない', () {
-    final result = runReleaseScript(['--drive'], selection: '2');
+    final result = runReleaseScript(['--drive'], selection: 'esc');
 
     expect(result.exitCode, isNot(0));
     expect(result.stderr, contains('中止'));
