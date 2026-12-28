@@ -21,19 +21,13 @@ void main() {
       environment['MEMORA_RELEASE_DRIVE_DESTINATION'] = driveDestination;
     }
     environment['XDG_CONFIG_HOME'] = '${testProject.path}/config';
-    environment['MEMORA_TEST_DRIVE_INPUT'] = selection;
     File('${testProject.path}/drive_selections.txt')
         .writeAsStringSync('$selection\n');
     environment['MEMORA_TEST_UPLOAD_EXIT'] = failUpload ? '1' : '0';
 
     return Process.runSync(
-      'bash',
-      [
-        '-c',
-        r'exec just release "$@" <<< "$MEMORA_TEST_DRIVE_INPUT"',
-        'release',
-        ...arguments,
-      ],
+      'just',
+      ['release', ...arguments],
       workingDirectory: testProject.path,
       environment: environment,
       includeParentEnvironment: false,
