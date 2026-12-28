@@ -41,10 +41,12 @@ def redact(value, *, mask_environment=True):
                    '[非公開]', value, flags=re.DOTALL)
     if mask_environment:
         value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
+    json_string = r'"(?:\\[^\n]|[^"\\\n])*"'
+    string_array = rf'\[\s*{json_string}(?:\s*,\s*{json_string})*\s*\]'
     value = re.sub(
         r'(?i)(?<![\w.-])(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
         r'[\w.-]*["\x27]?\s*[:=]\s*)'
-        r'(?:(["\x27])(?:\\[^\n]|(?!\2)[^\\\n])*\2|(?![{\[])[^\s,}]+)',
+        rf'(?:(["\x27])(?:\\[^\n]|(?!\2)[^\\\n])*\2|{string_array}|(?![{{\[])[^\s,}}]+)',
         lambda match: f'{match[1]}{match[2] or ""}[非公開]{match[2] or ""}', value)
     return re.sub(r'(?i)(bearer\s+|https?://[^\s/@:]+:)[^\s@]+|'
                   r'\b(?:sk-|gh[pousr]_|github_pat_|AIza)[\w-]{16,}', '[非公開]', value)
