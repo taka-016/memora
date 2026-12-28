@@ -86,7 +86,14 @@ select_drive_destination() {
   while true; do
     echo "配布先を選んでください: $remote$path" >&2
     folder_list="$(rclone lsjson --dirs-only -- "$remote$path" |
-      jq -r 'sort_by(.Path)[] | .Path | select(contains("\n") | not) | "/" + .')" || return 1
+      jq -r '
+        group_by(.Path)[] |
+        if length > 1 then
+          "同名のフォルダは選べません。区別できる名前に変更してください。\n" | stderr | empty
+        else
+          .[0].Path | select(contains("\n") | not) | "/" + .
+        end
+      ')" || return 1
     mapfile -t folders < <(printf '%s' "$folder_list")
     options=('このフォルダを使う' '中止')
     if [[ -n "$path" ]]; then options+=('親フォルダに戻る'); fi
