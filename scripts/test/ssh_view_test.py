@@ -168,14 +168,18 @@ class SshViewTest(unittest.TestCase):
         self.assertNotIn('key-data', cleaned)
 
     def test_追跡ファイルの認証情報の配列を取得と検索で伏せる(self):
-        content = b'{"refresh_tokens":["fake-refresh-list"]}'
-        with (
-            patch.object(export, 'git', return_value='settings.json\0'),
-            patch.object(export, 'read_workspace_file', return_value=content),
+        for filename, content in (
+            ('settings.json', b'{"refresh_tokens":["fake-refresh-list"]}'),
+            ('settings.yaml', b"refresh_tokens: ['fake-refresh-list']"),
         ):
-            self.assertNotIn('fake-refresh-list', export.response('file settings.json'))
-            result = json.loads(export.response('search files fake-refresh-list'))
-            self.assertEqual(result['matches'], [])
+            with (
+                self.subTest(filename=filename),
+                patch.object(export, 'git', return_value=filename + '\0'),
+                patch.object(export, 'read_workspace_file', return_value=content),
+            ):
+                self.assertNotIn('fake-refresh-list', export.response(f'file {filename}'))
+                result = json.loads(export.response('search files fake-refresh-list'))
+                self.assertEqual(result['matches'], [])
 
     def test_IDなしで最新セッションを取得する(self):
         session_id = '12345678-1234-1234-1234-123456789abc'
