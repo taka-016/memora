@@ -10,19 +10,31 @@ void main() {
 
   ProcessResult runReleaseScript(
     List<String> arguments, {
-    String driveDestination = '',
+    String? driveDestination,
+    String selection = '',
     bool failUpload = false,
   }) {
     final environment = Map<String, String>.from(Platform.environment);
     environment['PATH'] = '${testProject.path}/bin:${environment['PATH']}';
-    environment['MEMORA_RELEASE_DRIVE_DESTINATION'] = driveDestination;
+    environment.remove('MEMORA_RELEASE_DRIVE_DESTINATION');
+    if (driveDestination != null) {
+      environment['MEMORA_RELEASE_DRIVE_DESTINATION'] = driveDestination;
+    }
+    environment['XDG_CONFIG_HOME'] = '${testProject.path}/config';
+    environment['MEMORA_TEST_DRIVE_INPUT'] = selection;
     environment['MEMORA_TEST_UPLOAD_EXIT'] = failUpload ? '1' : '0';
 
     return Process.runSync(
       'bash',
-      ['scripts/app/release_android_apk.sh', ...arguments],
+      [
+        '-c',
+        r'exec just release "$@" <<< "$MEMORA_TEST_DRIVE_INPUT"',
+        'release',
+        ...arguments,
+      ],
       workingDirectory: testProject.path,
       environment: environment,
+      includeParentEnvironment: false,
     );
   }
 
@@ -32,6 +44,7 @@ void main() {
     );
     Directory('${testProject.path}/scripts/app').createSync(recursive: true);
     Directory('${testProject.path}/bin').createSync(recursive: true);
+    File('justfile').copySync('${testProject.path}/justfile');
     File(_releaseScriptPath)
         .copySync('${testProject.path}/scripts/app/release_android_apk.sh');
     File(_buildArgumentsScriptPath)
@@ -81,6 +94,25 @@ printf '%s\\n' "\$@" > flutter_arguments.txt
     final rcloneStub = File('${testProject.path}/bin/rclone');
     rcloneStub.writeAsStringSync(r'''#!/usr/bin/env bash
 set -eu
+case "$*" in
+  'listremotes --long')
+    printf '%s\n' '他のストレージ: local' 'drive: drive'
+    exit 0
+    ;;
+  'lsjson --dirs-only -- drive:')
+    printf '%s\n' '[{"Path":"Memora Releases"}]'
+    exit 0
+    ;;
+  'lsjson --dirs-only -- drive:Memora Releases')
+    printf '%s\n' '[{"Path":"家族"}]'
+    exit 0
+    ;;
+  'lsjson --dirs-only -- drive:Memora Releases/家族')
+    printf '%s\n' '[]'
+    exit 0
+    ;;
+esac
+[[ "$1" == copyto ]]
 printf '%s\n' "$@" > upload_arguments.txt
 cat "$2" > uploaded_apk.txt
 exit "$MEMORA_TEST_UPLOAD_EXIT"
@@ -90,6 +122,37 @@ exit "$MEMORA_TEST_UPLOAD_EXIT"
 
   tearDown(() {
     testProject.deleteSync(recursive: true);
+  });
+
+  test('選んだ配布先を保存して次回のリリースで再利用する', () {
+    final selected = runReleaseScript([
+      '--drive',
+      '--build-name=2.0.0',
+    ], selection: '3\n4\n1');
+    expect(selected.exitCode, 0, reason: selected.stderr as String);
+    final upload = File('${testProject.path}/upload_arguments.txt');
+    expect(
+      upload.readAsLinesSync().last,
+      'drive:Memora Releases/家族/memora-2.0.0.apk',
+    );
+
+    final next = runReleaseScript([]);
+    expect(next.exitCode, 0, reason: next.stderr as String);
+    expect(
+      upload.readAsLinesSync().last,
+      'drive:Memora Releases/家族/memora-1.2.3.apk',
+    );
+  });
+
+  test('配布先の選択を中止したらビルドを実行しない', () {
+    final result = runReleaseScript(['--drive'], selection: '2');
+
+    expect(result.exitCode, isNot(0));
+    expect(result.stderr, contains('中止'));
+    expect(
+      File('${testProject.path}/release_operations.txt').existsSync(),
+      isFalse,
+    );
   });
 
   test('設定したGoogle Driveフォルダに配布用APKだけを送る', () {
