@@ -115,7 +115,14 @@ select_drive_destination() {
 drive_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/rclone"
 drive_destination_file="$drive_config_dir/memora-release-destination"
 drive_destination=''
-if [[ "$drive_mode" == --drive ]]; then
+if [[ -z "$drive_mode" ]]; then
+  drive_destination="${MEMORA_RELEASE_DRIVE_DESTINATION:-}"
+  if [[ -z "$drive_destination" && -f "$drive_destination_file" ]]; then
+    drive_destination="$(cat -- "$drive_destination_file")"
+  fi
+fi
+
+if [[ "$drive_mode" != --local && -z "$drive_destination" ]]; then
   if ! command -v rclone >/dev/null || ! command -v jq >/dev/null || ! command -v fzf >/dev/null; then
     echo '配布先の選択には rclone、jq、fzf が必要です。' >&2
     exit 1
@@ -131,12 +138,6 @@ if [[ "$drive_mode" == --drive ]]; then
     rm -- "$destination_tmp"
     echo '配布先を保存できませんでした。' >&2
     exit 1
-  fi
-elif [[ "$drive_mode" != --local ]]; then
-  if [[ -v MEMORA_RELEASE_DRIVE_DESTINATION ]]; then
-    drive_destination="$MEMORA_RELEASE_DRIVE_DESTINATION"
-  elif [[ -f "$drive_destination_file" ]]; then
-    drive_destination="$(cat -- "$drive_destination_file")"
   fi
 fi
 

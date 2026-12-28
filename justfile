@@ -24,7 +24,7 @@ build *args:
 # 難読化対応表とDartシンボルは過去の分も残す（sha256sumが必要）
 # 保存成功後、対応表で確認できる過去の配布用APKを削除する
 # ARM64向けのrelease APKを作成する（先頭に --drive: 配布先を選択、--local: ローカル保存のみ）
-# 設定済みの配布先があればDriveにアップロードする
+# 配布先が未設定なら選択画面を開き、設定済みならその配布先にアップロードする
 # ビルド番号は毎回Firestoreで採番
 release *args:
   bash scripts/app/release_android_apk.sh "$@"
