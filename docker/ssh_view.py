@@ -36,14 +36,16 @@ HELP = """閲覧用SSH
 検索結果は最大50件です。"""
 
 
-def redact(value):
+def redact(value, *, mask_environment=True):
     value = re.sub(r'-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)',
                    '[非公開]', value, flags=re.DOTALL)
-    value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
+    if mask_environment:
+        value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
     value = re.sub(
-        r'(?i)(["\x27]?[\w.-]*(?:token|password|secret|api[_-]?key|credential)[\w.-]*["\x27]?\s*[:=]\s*)'
-        r'(?:"[^"\n]*"|\x27[^\x27\n]*\x27|[^\s,}]+)',
-        r'\1[非公開]', value)
+        r'(?i)(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
+        r'[\w.-]*["\x27]?[ \t]*[:=][ \t]*)'
+        r'(?:(["\x27])(?:\\[^\n]|(?!\2)[^\\\n])*\2|[^\s,}]+)',
+        lambda match: f'{match[1]}{match[2] or ""}[非公開]{match[2] or ""}', value)
     return re.sub(r'(?i)(bearer\s+|https?://[^\s/@:]+:)[^\s@]+|'
                   r'\b(?:sk-|gh[pousr]_|github_pat_|AIza)[\w-]{16,}', '[非公開]', value)
 
@@ -84,7 +86,7 @@ def read_conversation(path, workspace):
                                 if part.get('type') == kind and isinstance(part.get('text'), str)
                                 and not part['text'].lstrip().startswith('<environment_context>'))
             if content:
-                messages.append({'role': role, 'text': content})
+                messages.append({'role': role, 'text': redact(content, mask_environment=False)})
     return messages
 
 
