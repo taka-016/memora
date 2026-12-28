@@ -57,10 +57,14 @@ if [ -z "$build_name" ]; then
   exit 1
 fi
 
+pick_drive_option() {
+  FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= fzf \
+    --no-sort --layout=reverse --prompt='絞り込み> ' --header="$1"
+}
+
 select_drive_destination() {
   local remote_list remote line path='' folder_list choice
   local -a remotes=() folders options
-  local PS3='番号を入力してください: '
 
   remote_list="$(rclone listremotes --long)" || return 1
   while IFS= read -r line; do
@@ -76,15 +80,11 @@ select_drive_destination() {
 
   remote="${remotes[0]}"
   if (( ${#remotes[@]} > 1 )); then
-    echo 'Google Driveのリモートを選んでください。' >&2
-    select remote in "${remotes[@]}"; do
-      [[ -n "$remote" ]] && break
-    done
-    [[ -n "${remote:-}" ]] || return 1
+    remote="$(printf '%s\n' "${remotes[@]}" |
+      pick_drive_option 'Google Driveのリモートを選んでください')" || return 1
   fi
 
   while true; do
-    echo "配布先を選んでください: $remote$path" >&2
     folder_list="$(rclone lsjson --dirs-only -- "$remote$path" |
       jq -r '
         group_by(.Path)[] |
@@ -98,19 +98,17 @@ select_drive_destination() {
     options=('このフォルダを使う' '中止')
     if [[ -n "$path" ]]; then options+=('親フォルダに戻る'); fi
 
-    choice=''
-    select choice in "${options[@]}" "${folders[@]}"; do
-      case "$choice" in
-        'このフォルダを使う') printf '%s\n' "$remote$path"; return ;;
-        '中止') return 1 ;;
-        '親フォルダに戻る')
-          if [[ "$path" == */* ]]; then path="${path%/*}"; else path=''; fi
-          break
-          ;;
-        /*) path="${path:+$path/}${choice#/}"; break ;;
-      esac
-    done
-    [[ -n "${choice:-}" ]] || return 1
+    choice="$(printf '%s\n' "${options[@]}" "${folders[@]}" |
+      pick_drive_option "配布先: $remote$path（↑↓ 移動 / Enter 選択 / Esc 中止）")" || return 1
+    case "$choice" in
+      'このフォルダを使う') printf '%s\n' "$remote$path"; return ;;
+      '中止') return 1 ;;
+      '親フォルダに戻る')
+        if [[ "$path" == */* ]]; then path="${path%/*}"; else path=''; fi
+        ;;
+      /*) path="${path:+$path/}${choice#/}" ;;
+      *) return 1 ;;
+    esac
   done
 }
 
@@ -118,8 +116,8 @@ drive_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/rclone"
 drive_destination_file="$drive_config_dir/memora-release-destination"
 drive_destination=''
 if [[ "$drive_mode" == --drive ]]; then
-  if ! command -v rclone >/dev/null || ! command -v jq >/dev/null; then
-    echo '配布先の選択には rclone と jq が必要です。' >&2
+  if ! command -v rclone >/dev/null || ! command -v jq >/dev/null || ! command -v fzf >/dev/null; then
+    echo '配布先の選択には rclone、jq、fzf が必要です。' >&2
     exit 1
   fi
   if ! drive_destination="$(select_drive_destination)"; then

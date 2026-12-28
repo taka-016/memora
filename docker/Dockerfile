@@ -32,6 +32,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   rclone \
   jq \
   fd-find \
+  fzf \
   xclip \
   openssh-server \
   openssh-client \
