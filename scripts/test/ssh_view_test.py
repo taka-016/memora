@@ -52,7 +52,8 @@ class SshViewTest(unittest.TestCase):
                     'text': 'rclone 認証を設定\n'
                             '{"token": {"access_token":"fake-access-123","refresh_token":\n'
                             '  "fake-refresh-456","token_type":"Bearer","expiry":"2026-12-30"}}\n'
-                            "refresh_tokens: ['fake-yaml-quoted', fake-yaml!plain, \"fake-yaml-double\"]",
+                            "refresh_tokens: ['fake-yaml-quoted', fake-yaml!plain, fake-yaml#hash, "
+                            "fake-yaml'quote, fake-yaml\"quote, \"fake-yaml-double\"]",
                 }],
             }},
             {'type': 'response_item', 'payload': {
