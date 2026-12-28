@@ -81,7 +81,7 @@ SSHで接続し直し、コンテナ内で `just auth` からサービスを選�
 | 9005 | `just auth firebase` | Cloud Functions、Firestoreルール・インデックスのデプロイ |
 | 1455 | `just auth codex` | Codex CLI |
 
-Google Cloud CLIとFirebase CLIは、認証用ポートが使用中だと別のポートを選ぶ。認証URLの `redirect_uri` に別のポートが表示された場合は、そのポートを追加で転送する。
+`just auth gcloud` のログにブラウザーを開いたと表示される場合も、端末に出たURLを手元のブラウザーで開く。Google Cloud CLIとFirebase CLIは、認証用ポートが使用中だと別のポートを選ぶ。認証URLの `redirect_uri` に別のポートが表示された場合は、そのポートを追加で転送する。
 
 ## アプリの初期設定
 

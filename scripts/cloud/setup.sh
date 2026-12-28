@@ -72,7 +72,8 @@ authenticate_gcloud() {
     return
   fi
   echo 'Firestoreの読み書き権限を持つ管理用アカウントでGoogle Cloudにログインしてください。'
-  gcloud auth login
+  # gcloudの端末判定を通し、表示されたURLはSSH接続元で開く。
+  DISPLAY=:0 BROWSER=/bin/true gcloud auth login
   if ! gcloud auth print-access-token > /dev/null 2>&1; then
     echo 'Google Cloudの認証を確認できませんでした。' >&2
     return 1
