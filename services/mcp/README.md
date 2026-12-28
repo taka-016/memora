@@ -18,7 +18,7 @@
    curl --version
    ```
 
-3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、Firestoreデータベース・ルール・TTLの設定、IAM設定ができるGoogleアカウントを用意します。Firebase CLIも同じプロジェクトにアクセスできるアカウントで、リポジトリのルートから `just auth firebase` を実行します。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
+3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、Firestoreデータベース・ルール・TTLの設定、IAM設定ができるGoogleアカウントを用意します。リポジトリのルートで `just auth gcloud` と `just auth firebase` を実行し、対象プロジェクトにアクセスできるアカウントでそれぞれログインします。SSH接続時は[認証用のSSH設定](../../setup.md#認証用のssh設定)を済ませてください。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
 
 ### 1. 端末で `just mcp-setup` を実行する
 
