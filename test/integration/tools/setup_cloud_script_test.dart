@@ -129,7 +129,10 @@ case "$name $*" in
     if [[ "$MEMORA_TEST_GCLOUD_NEEDS_LOGIN" == true && ! -f gcloud_authenticated ]]; then exit 1; fi
     echo test-access-token
     ;;
-  'gcloud auth login') printf '%s' ready > gcloud_authenticated ;;
+  'gcloud auth login')
+    printf '%s\n' "${DISPLAY:-}" "${BROWSER:-}" > gcloud_browser_options.txt
+    printf '%s' ready > gcloud_authenticated
+    ;;
   'dart pub global list') echo flutterfire_cli ;;
   'dart pub global run flutterfire_cli:flutterfire configure'*)
     printf '%s' "$MEMORA_TEST_DART_CONFIG" > lib/firebase_options.dart
@@ -476,12 +479,21 @@ void main() => print(DefaultFirebaseOptions.android.appId);
   });
 
   test('未認証時はブラウザー認証を開始し取得したトークンを出力しない', () async {
-    final result = await runSetup(['gcloud-auth'], gcloudNeedsLogin: true);
+    final result = await runSetup(
+      ['gcloud'],
+      viaJust: true,
+      justRecipe: 'auth',
+      gcloudNeedsLogin: true,
+    );
     success(result);
     expect(commands.readAsLinesSync(), [
       'gcloud auth print-access-token',
       'gcloud auth login',
       'gcloud auth print-access-token',
+    ]);
+    expect(file('gcloud_browser_options.txt').readAsLinesSync(), [
+      ':0',
+      '/bin/true',
     ]);
     expect(
       '${result.stdout}${result.stderr}',
