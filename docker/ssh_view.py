@@ -43,8 +43,8 @@ def redact(value, *, mask_environment=True):
         value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
     value = re.sub(
         r'(?i)(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
-        r'[\w.-]*["\x27]?[ \t]*[:=][ \t]*)'
-        r'(?:(["\x27])(?:\\[^\n]|(?!\2)[^\\\n])*\2|[^\s,}]+)',
+        r'[\w.-]*["\x27]?\s*[:=]\s*)'
+        r'(?:(["\x27])(?:\\[^\n]|(?!\2)[^\\\n])*\2|(?![{\[])[^\s,}]+)',
         lambda match: f'{match[1]}{match[2] or ""}[非公開]{match[2] or ""}', value)
     return re.sub(r'(?i)(bearer\s+|https?://[^\s/@:]+:)[^\s@]+|'
                   r'\b(?:sk-|gh[pousr]_|github_pat_|AIza)[\w-]{16,}', '[非公開]', value)
