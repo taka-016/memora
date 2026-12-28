@@ -100,7 +100,11 @@ case "$*" in
     exit 0
     ;;
   'lsjson --dirs-only -- drive:')
-    printf '%s\n' '[{"Path":"Memora Releases"}]'
+    if [[ -f drive_folders.json ]]; then
+      cat drive_folders.json
+    else
+      printf '%s\n' '[{"Path":"Memora Releases"}]'
+    fi
     exit 0
     ;;
   'lsjson --dirs-only -- drive:Memora Releases')
@@ -141,6 +145,21 @@ exit "$MEMORA_TEST_UPLOAD_EXIT"
     expect(
       upload.readAsLinesSync().last,
       'drive:Memora Releases/家族/memora-1.2.3.apk',
+    );
+  });
+
+  test('同名のフォルダを候補から外して配布先を区別できるようにする', () {
+    File('${testProject.path}/drive_folders.json').writeAsStringSync(
+      '[{"Path":"Memora Releases"},{"Path":"重複"},{"Path":"重複"}]',
+    );
+    final result = runReleaseScript(['--drive'], selection: '3\n1');
+
+    expect(result.exitCode, 0, reason: result.stderr as String);
+    expect(result.stderr, contains('同名のフォルダ'));
+    expect(result.stderr, isNot(contains('/重複')));
+    expect(
+      File('${testProject.path}/upload_arguments.txt').readAsLinesSync().last,
+      'drive:Memora Releases/memora-1.2.3.apk',
     );
   });
 
