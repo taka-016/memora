@@ -42,6 +42,41 @@ class SshViewTest(unittest.TestCase):
             {'role': 'assistant', 'text': '最終回答'},
         ])
 
+    def test_会話の取得と検索では認証情報の値だけを伏せる(self):
+        session_id = '12345678-1234-1234-1234-123456789abc'
+        records = [
+            {'type': 'session_meta', 'payload': {'cwd': '/workspaces/memora'}},
+            {'type': 'response_item', 'payload': {
+                'type': 'message', 'role': 'user', 'content': [{
+                    'type': 'input_text',
+                    'text': 'rclone 認証を設定\n'
+                            '{"access_token":"fake-access-123","refresh_token":"fake-refresh-456",'
+                            '"token_type":"Bearer","expiry":"2026-12-30"}',
+                }],
+            }},
+            {'type': 'response_item', 'payload': {
+                'type': 'message', 'role': 'assistant', 'phase': 'final_answer',
+                'content': [{'type': 'output_text', 'text': 'client_secret = fake-secret-789'}],
+            }},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'session.jsonl'
+            path.write_text(''.join(json.dumps(record) + '\n' for record in records))
+            with patch.object(export, 'session_paths', return_value=[(session_id, path)]):
+                conversation = json.loads(export.response('session latest'))
+                self.assertEqual(conversation, [
+                    {'role': 'user', 'text': 'rclone 認証を設定\n'
+                                             '{"access_token":"[非公開]","refresh_token":"[非公開]",'
+                                             '"token_type":"Bearer","expiry":"2026-12-30"}'},
+                    {'role': 'assistant', 'text': 'client_secret = [非公開]'},
+                ])
+                for keyword in ('fake-access', 'fake-refresh', 'fake-secret', '123', '456', '789'):
+                    with self.subTest(keyword=keyword):
+                        result = json.loads(export.response(f'search sessions {keyword}'))
+                        self.assertEqual(result['matches'], [])
+                result = json.loads(export.response('search sessions rclone'))
+                self.assertEqual(result['matches'], [{'id': session_id}])
+
     def test_ワークスペース配下のセッションだけを一覧と履歴に含める(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'session.jsonl'
