@@ -50,8 +50,8 @@ class SshViewTest(unittest.TestCase):
                 'type': 'message', 'role': 'user', 'content': [{
                     'type': 'input_text',
                     'text': 'rclone 認証を設定\n'
-                            '{"access_token":"fake-access-123","refresh_token":"fake-refresh-456",'
-                            '"token_type":"Bearer","expiry":"2026-12-30"}',
+                            '{"token": {"access_token":"fake-access-123","refresh_token":\n'
+                            '  "fake-refresh-456","token_type":"Bearer","expiry":"2026-12-30"}}',
                 }],
             }},
             {'type': 'response_item', 'payload': {
@@ -66,8 +66,8 @@ class SshViewTest(unittest.TestCase):
                 conversation = json.loads(export.response('session latest'))
                 self.assertEqual(conversation, [
                     {'role': 'user', 'text': 'rclone 認証を設定\n'
-                                             '{"access_token":"[非公開]","refresh_token":"[非公開]",'
-                                             '"token_type":"Bearer","expiry":"2026-12-30"}'},
+                                             '{"token": {"access_token":"[非公開]","refresh_token":\n'
+                                             '  "[非公開]","token_type":"Bearer","expiry":"2026-12-30"}}'},
                     {'role': 'assistant', 'text': 'client_secret = [非公開]'},
                 ])
                 for keyword in ('fake-access', 'fake-refresh', 'fake-secret', '123', '456', '789'):
