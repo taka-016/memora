@@ -5,6 +5,14 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$ROOT_DIR/scripts/app/build_arguments.sh"
 cd "$ROOT_DIR"
 
+drive_mode=''
+case "${1:-}" in
+  --drive|--local)
+    drive_mode="$1"
+    shift
+    ;;
+esac
+
 validate_memora_build_number_arguments "$@"
 
 for arg in "$@"; do
@@ -49,7 +57,84 @@ if [ -z "$build_name" ]; then
   exit 1
 fi
 
-drive_destination="${MEMORA_RELEASE_DRIVE_DESTINATION:-}"
+select_drive_destination() {
+  local remote_list remote line path='' folder_list choice
+  local -a remotes=() folders options
+  local PS3='番号を入力してください: '
+
+  remote_list="$(rclone listremotes --long)" || return 1
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^(.+:)[[:blank:]]+drive$ ]]; then
+      remotes+=("${BASH_REMATCH[1]}")
+    fi
+  done <<< "$remote_list"
+
+  if (( ${#remotes[@]} == 0 )); then
+    echo 'Google Driveのリモートがありません。just auth drive で設定してください。' >&2
+    return 1
+  fi
+
+  remote="${remotes[0]}"
+  if (( ${#remotes[@]} > 1 )); then
+    echo 'Google Driveのリモートを選んでください。' >&2
+    select remote in "${remotes[@]}"; do
+      [[ -n "$remote" ]] && break
+    done
+    [[ -n "${remote:-}" ]] || return 1
+  fi
+
+  while true; do
+    echo "配布先を選んでください: $remote$path" >&2
+    folder_list="$(rclone lsjson --dirs-only -- "$remote$path" |
+      jq -r 'sort_by(.Path)[] | .Path | select(contains("\n") | not) | "/" + .')" || return 1
+    mapfile -t folders < <(printf '%s' "$folder_list")
+    options=('このフォルダを使う' '中止')
+    if [[ -n "$path" ]]; then options+=('親フォルダに戻る'); fi
+
+    choice=''
+    select choice in "${options[@]}" "${folders[@]}"; do
+      case "$choice" in
+        'このフォルダを使う') printf '%s\n' "$remote$path"; return ;;
+        '中止') return 1 ;;
+        '親フォルダに戻る')
+          if [[ "$path" == */* ]]; then path="${path%/*}"; else path=''; fi
+          break
+          ;;
+        /*) path="${path:+$path/}${choice#/}"; break ;;
+      esac
+    done
+    [[ -n "${choice:-}" ]] || return 1
+  done
+}
+
+drive_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/rclone"
+drive_destination_file="$drive_config_dir/memora-release-destination"
+drive_destination=''
+if [[ "$drive_mode" == --drive ]]; then
+  if ! command -v rclone >/dev/null || ! command -v jq >/dev/null; then
+    echo '配布先の選択には rclone と jq が必要です。' >&2
+    exit 1
+  fi
+  if ! drive_destination="$(select_drive_destination)"; then
+    echo '配布先の選択を中止しました。' >&2
+    exit 1
+  fi
+  mkdir -p -- "$drive_config_dir"
+  destination_tmp="$(mktemp "$drive_config_dir/.memora-release-destination.XXXXXX")"
+  if ! printf '%s\n' "$drive_destination" > "$destination_tmp" ||
+    ! mv -f -- "$destination_tmp" "$drive_destination_file"; then
+    rm -- "$destination_tmp"
+    echo '配布先を保存できませんでした。' >&2
+    exit 1
+  fi
+elif [[ "$drive_mode" != --local ]]; then
+  if [[ -v MEMORA_RELEASE_DRIVE_DESTINATION ]]; then
+    drive_destination="$MEMORA_RELEASE_DRIVE_DESTINATION"
+  elif [[ -f "$drive_destination_file" ]]; then
+    drive_destination="$(cat -- "$drive_destination_file")"
+  fi
+fi
+
 if [[ -n "$drive_destination" ]]; then
   if [[ "$drive_destination" != ?*:* ]]; then
     echo 'アップロード先は rclone の「リモート名:フォルダ」で指定してください。' >&2
@@ -59,6 +144,7 @@ if [[ -n "$drive_destination" ]]; then
     echo 'Google Driveへのアップロードには rclone が必要です。' >&2
     exit 1
   fi
+  echo "Google Driveの配布先: $drive_destination"
 fi
 
 build_number="$(dart scripts/firebase/manage_app_release.dart next)"
