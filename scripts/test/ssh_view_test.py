@@ -51,7 +51,8 @@ class SshViewTest(unittest.TestCase):
                     'type': 'input_text',
                     'text': 'rclone 認証を設定\n'
                             '{"token": {"access_token":"fake-access-123","refresh_token":\n'
-                            '  "fake-refresh-456","token_type":"Bearer","expiry":"2026-12-30"}}',
+                            '  "fake-refresh-456","token_type":"Bearer","expiry":"2026-12-30"}}\n'
+                            "refresh_tokens: ['fake-yaml-quoted', fake-yaml-plain, \"fake-yaml-double\"]",
                 }],
             }},
             {'type': 'response_item', 'payload': {
@@ -67,10 +68,11 @@ class SshViewTest(unittest.TestCase):
                 self.assertEqual(conversation, [
                     {'role': 'user', 'text': 'rclone 認証を設定\n'
                                              '{"token": {"access_token":"[非公開]","refresh_token":\n'
-                                             '  "[非公開]","token_type":"Bearer","expiry":"2026-12-30"}}'},
+                                             '  "[非公開]","token_type":"Bearer","expiry":"2026-12-30"}}\n'
+                                             'refresh_tokens: [非公開]'},
                     {'role': 'assistant', 'text': 'client_secret = [非公開]'},
                 ])
-                for keyword in ('fake-access', 'fake-refresh', 'fake-secret', '123', '456', '789'):
+                for keyword in ('fake-access', 'fake-refresh', 'fake-secret', 'fake-yaml', '123', '456', '789'):
                     with self.subTest(keyword=keyword):
                         result = json.loads(export.response(f'search sessions {keyword}'))
                         self.assertEqual(result['matches'], [])
