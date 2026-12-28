@@ -41,7 +41,7 @@ def redact(value, *, conversation=False):
                    '[非公開]', value, flags=re.DOTALL)
     if conversation:
         array_item = r'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*'|[\w.~+/=-]+)'''
-        string_array = rf'\[\s*{array_item}(?:\s*,\s*{array_item})*\s*,?\s*\]'
+        string_array = rf'\[\s*{array_item}(?:\s*,\s*{array_item})*\s*(?:,\s*)?\]'
         value = re.sub(
             r'(?i)(?<![\w.-])(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
             r'[\w.-]*["\x27]?\s*[:=]\s*)'
