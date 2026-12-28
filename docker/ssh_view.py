@@ -40,8 +40,9 @@ def redact(value, *, conversation=False):
     value = re.sub(r'-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)',
                    '[非公開]', value, flags=re.DOTALL)
     if conversation:
-        plain_word = r'''(?:[^\s,\[\]{}"'#:]|:(?=[^\s,\[\]{}]))+'''
-        array_item = rf'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*'|{plain_word}(?:[ \t]+{plain_word})*)'''
+        plain_word = r'(?!#)(?:[^\s,\[\]{}:]|:(?=[^\s,\[\]{}]))+'
+        plain_item = rf'''(?!["']){plain_word}(?:[ \t]+{plain_word})*'''
+        array_item = rf'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*'|{plain_item})'''
         string_array = rf'\[\s*{array_item}(?:\s*,\s*{array_item})*\s*(?:,\s*)?\]'
         value = re.sub(
             r'(?i)(?<![\w.-])(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
