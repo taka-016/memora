@@ -160,7 +160,8 @@ MCPの設定は不要。権限の反映待ちで失敗した場合は、反映�
 5. 表示されたURLをブラウザーで開き、配布先に書き込めるGoogleアカウントでログインする。
    1. 「このアプリは Google で確認されていません」と表示されることがある。「外部」で作成したOAuthアプリが `drive` 権限を要求し、Googleの審査を受けていない場合に表示される。Googleのログイン画面で、手順2で設定したアプリ名とログイン中のアカウントを確認できたら、「詳細」から自分のアプリに進み、アクセスを許可する。[Googleの未確認アプリの説明](https://support.google.com/cloud/answer/7454865?hl=ja)
    2. コンテナに戻り、`Got code` が表示されたら `Configure this as a Shared Drive (Team Drive)?` に答える。マイドライブのフォルダを使う場合は `n` を入力してEnterを押す。家族に共有したマイドライブのフォルダも `n`。Google Workspaceの共有ドライブに配布する場合は `y` を選び、対象の共有ドライブを指定する。
-   3. `Keep this "drive" remote?` が表示されたら `y` を入力してEnterを押し、リモートを保存する。設定メニューに戻ったら `q` で終了する。認証設定はコンテナを再作成しても引き継がれる。
+   3. `Configuration complete.` と `Options:` が表示されたら、末尾の `Keep this "drive" remote?` に答える。`y/e/d>` で **`y` を入力してEnter** を押すと保存される。`Options:` に表示される `client_secret` と `token` は、画面を共有するときに伏せる。
+   4. 設定メニューに戻ったら、`q` を入力してEnterを押し、`just auth drive` を終了する。認証設定はコンテナを再作成しても引き継がれる。
 
 初回の配布や配布先を変更するときは、`just release --drive` を実行する。上下キーで選択し、EnterでGoogle Drive内のフォルダを開く。名前を入力すると候補を絞り込める。「このフォルダを使う」を選ぶと配布先を保存してビルドを開始する。Escで中止できる。
 
