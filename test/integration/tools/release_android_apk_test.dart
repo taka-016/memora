@@ -136,9 +136,8 @@ sed -n "${selection}p" current_picker_options.txt
     testProject.deleteSync(recursive: true);
   });
 
-  test('選んだ配布先を保存して次回のリリースで再利用する', () {
+  test('配布先が未設定なら選択を開き保存後は再利用する', () {
     final selected = runReleaseScript([
-      '--drive',
       '--build-name=2.0.0',
     ], selection: '3\n4\n1');
     expect(selected.exitCode, 0, reason: selected.stderr as String);
@@ -179,7 +178,7 @@ sed -n "${selection}p" current_picker_options.txt
   });
 
   test('配布先の選択を中止したらビルドを実行しない', () {
-    final result = runReleaseScript(['--drive'], selection: 'esc');
+    final result = runReleaseScript([], driveDestination: '', selection: 'esc');
 
     expect(result.exitCode, isNot(0));
     expect(result.stderr, contains('中止'));
@@ -227,7 +226,7 @@ sed -n "${selection}p" current_picker_options.txt
   });
 
   test('リリース対象はARM64だけにする', () {
-    final result = runReleaseScript([]);
+    final result = runReleaseScript(['--local']);
 
     expect(result.exitCode, 0, reason: result.stderr as String);
     expect(
@@ -248,7 +247,7 @@ sed -n "${selection}p" current_picker_options.txt
       File('${testProject.path}/next_mapping.txt')
           .writeAsStringSync('$revisionの対応表');
 
-      final result = runReleaseScript([]);
+      final result = runReleaseScript(['--local']);
 
       expect(result.exitCode, 0, reason: result.stderr as String);
       final apk = File(
@@ -294,7 +293,7 @@ printf '%s' '新しいAPK' > build/app/outputs/flutter-apk/app-release.apk
 ${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/release/mapping.txt
 ''');
 
-      final result = runReleaseScript([]);
+      final result = runReleaseScript(['--local']);
 
       expect(result.exitCode, isNot(0));
       expect(result.stderr, contains('難読化対応表'));
@@ -351,7 +350,7 @@ ${empty ? 'touch' : 'rm -f'} build/app/outputs/mapping/release/mapping.txt
     final source = File('${apkDirectory.path}/app-release.apk')
       ..writeAsStringSync('新しいAPK');
 
-    final result = runReleaseScript(['--build-name', '2.0.0']);
+    final result = runReleaseScript(['--local', '--build-name', '2.0.0']);
 
     expect(result.exitCode, 0, reason: result.stderr as String);
     expect(
@@ -389,7 +388,7 @@ exec /bin/cp "$@"
           Process.runSync('chmod', ['+x', cpStub.path]);
       }
 
-      final result = runReleaseScript([]);
+      final result = runReleaseScript(['--local']);
 
       expect(result.exitCode, isNot(0));
       expect(oldApk.readAsStringSync(), '過去のAPK');
@@ -400,9 +399,9 @@ exec /bin/cp "$@"
     final flutter = File('${testProject.path}/bin/flutter');
     final original = flutter.readAsStringSync();
     flutter.writeAsStringSync('#!/usr/bin/env bash\nexit 1\n');
-    expect(runReleaseScript([]).exitCode, isNot(0));
+    expect(runReleaseScript(['--local']).exitCode, isNot(0));
     flutter.writeAsStringSync(original);
-    expect(runReleaseScript([]).exitCode, 0);
+    expect(runReleaseScript(['--local']).exitCode, 0);
     expect(
       File('${testProject.path}/flutter_arguments.txt').readAsLinesSync(),
       contains('--build-number=18'),
