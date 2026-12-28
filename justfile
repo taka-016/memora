@@ -23,7 +23,9 @@ build *args:
 # Dartシンボル: 同フォルダのsymbols/memora-<version>-<APKのSHA-256>.android-arm64.symbols
 # 難読化対応表とDartシンボルは過去の分も残す（sha256sumが必要）
 # 保存成功後、対応表で確認できる過去の配布用APKを削除する
-# ARM64向けのrelease APKを作成する（ビルド番号は毎回Firestoreで採番）
+# ARM64向けのrelease APKを作成する（先頭に --drive: 配布先を選択、--local: ローカル保存のみ）
+# 配布先が未設定なら選択画面を開き、設定済みならその配布先にアップロードする
+# ビルド番号は毎回Firestoreで採番
 release *args:
   bash scripts/app/release_android_apk.sh "$@"
 
@@ -110,9 +112,30 @@ test-calendar-widget:
 test-release-apk +apks:
   bash scripts/test/release_apk_abi.sh "$@"
 
+# 開発用CLIを認証する（引数なし: メニュー、drive / gcloud / firebase / codex）
+auth service='':
+  #!/usr/bin/env bash
+  set -euo pipefail
+  service="$1"
+  if [[ -z "$service" ]]; then
+    echo '認証するサービスを選択してください。'
+    echo '1: Google Drive'
+    echo '2: Google Cloud CLI'
+    echo '3: Firebase CLI'
+    echo '4: Codex CLI'
+    read -r service
+  fi
+  case "$service" in
+    1|drive) rclone config ;;
+    2|gcloud) bash scripts/cloud/setup.sh gcloud-auth ;;
+    3|firebase) bash scripts/cloud/setup.sh firebase-auth ;;
+    4|codex) codex login ;;
+    *) printf '不明なサービスです: %s（drive / gcloud / firebase / codex）\n' "$service" >&2; exit 1 ;;
+  esac
+
 # configure: 設定生成、api-key: キー更新、project: プロジェクト選択
 # rules / indexes: 各デプロイ、sync-indexes: インデックス取得
-# gcloud-auth: Google Cloud認証
+# gcloud-auth / firebase-auth: 各CLIの認証
 # Firebase・Google Cloudの設定を行う（引数なし: メニュー、all: 全処理、複数指定可）
 setup-cloud *actions:
   bash scripts/cloud/setup.sh "$@"

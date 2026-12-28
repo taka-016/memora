@@ -16,7 +16,7 @@ void main() {
 
     return Process.runSync(
       'just',
-      [script, ...arguments],
+      [script, if (script == 'release') '--local', ...arguments],
       workingDirectory: testProject.path,
       environment: environment,
     );

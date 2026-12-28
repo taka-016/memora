@@ -39,4 +39,4 @@
 
 ## 更新時の確認
 
-Firestoreルールを変更したときは、この資料の該当箇所と [ルールのテスト](../tools/ci/) を確認する。Firebaseの環境設定は [README](../README.md#firebaseの設定) を参照する。
+Firestoreルールを変更したときは、この資料の該当箇所と [ルールのテスト](../tools/ci/) を確認する。Firebaseの環境設定は [セットアップ](../setup.md#firebaseの設定) を参照する。

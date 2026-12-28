@@ -5,7 +5,7 @@
 ### 事前準備
 
 1. Memoraアプリが接続しているFirebaseプロジェクトを開きます。歯車の「プロジェクトの設定」→「全般」→「プロジェクト ID」を控えます。「Firestore Database」→「データ」に照合対象のグループとDVCデータがあるプロジェクトを使います。[Firebaseコンソール](https://console.firebase.google.com/)
-2. リポジトリのルート（`justfile` があるフォルダ）を端末で開きます。開発コンテナを使う場合は、ルートREADMEの手順に沿ってホストで `just dev-up` → `just dev-shell` を実行します。以下を実行し、必要なコマンドが使えること、Dockerに接続できること、Buildxの `Platforms` に `linux/amd64` があることを確認します。[開発コンテナ](../../README.md#開発コンテナ)・[Google Cloud CLIの導入](https://docs.cloud.google.com/sdk/docs/install)・[Buildxの対応プラットフォーム](https://docs.docker.com/build/building/multi-platform/)
+2. リポジトリのルート（`justfile` があるフォルダ）を端末で開きます。開発コンテナを使う場合は、セットアップ資料の手順に沿ってホストで `just dev-up` → `just dev-shell` を実行します。以下を実行し、必要なコマンドが使えること、Dockerに接続できること、Buildxの `Platforms` に `linux/amd64` があることを確認します。[開発コンテナ](../../setup.md#開発コンテナ)・[Google Cloud CLIの導入](https://docs.cloud.google.com/sdk/docs/install)・[Buildxの対応プラットフォーム](https://docs.docker.com/build/building/multi-platform/)
 
    ```bash
    gcloud --version
@@ -18,7 +18,7 @@
    curl --version
    ```
 
-3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、Firestoreデータベース・ルール・TTLの設定、IAM設定ができるGoogleアカウントを用意します。Firebase CLIも同じプロジェクトにアクセスできるアカウントで `firebase login` を実行します。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
+3. 対象プロジェクトでFirebase Authenticationの設定、APIの有効化、Cloud Runへのデプロイ、Firestoreデータベース・ルール・TTLの設定、IAM設定ができるGoogleアカウントを用意します。リポジトリのルートで `just auth gcloud` と `just auth firebase` を実行し、対象プロジェクトにアクセスできるアカウントでそれぞれログインします。SSH接続時は[認証用のSSH設定](../../setup.md#認証用のssh設定)を済ませてください。請求先が未設定なら、プロジェクトと利用する請求先アカウントをリンクできる権限も必要です。[請求先のリンクに必要な権限](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
 
 ### 1. 端末で `just mcp-setup` を実行する
 
@@ -173,7 +173,7 @@ Google OAuthクライアントIDを入力してください。
 
 ## Cloud Runの更新
 
-1. 対象プロジェクトにデプロイできるGoogleアカウントで `gcloud auth login` を実行し、リポジトリのルートで `just mcp-deploy` を実行します。デプロイ時に対象リージョンのDocker認証が設定されます。MCPの設定を変更するときは `just mcp-setup` を再実行します。
+1. リポジトリのルートで `just auth gcloud` を実行し、対象プロジェクトにデプロイできるGoogleアカウントでログインします。その後 `just mcp-deploy` を実行します。デプロイ時に対象リージョンのDocker認証が設定されます。MCPの設定を変更するときは `just mcp-setup` を再実行します。
 2. ツールが追加された場合や入力項目が変更された場合は、デプロイ後に各AIでツール一覧を更新します。
 3. 更新後、[端末にデプロイ結果が表示されたら確認する](#5-端末にデプロイ結果が表示されたら確認する)の手順で新しいリビジョンと接続先を確認し、各AIの回答をMemoraのDVCポイントと照合します。
 

@@ -29,8 +29,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   tmux \
   build-essential \
   ripgrep \
+  rclone \
   jq \
   fd-find \
+  fzf \
   xclip \
   openssh-server \
   openssh-client \

@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
 show_usage() {
-  echo 'クラウド設定: all / gcloud-auth / configure / api-key / project / rules / indexes / sync-indexes'
+  echo 'クラウド設定: all / gcloud-auth / firebase-auth / configure / api-key / project / rules / indexes / sync-indexes'
 }
 
 if [[ "${1:-}" == '--help' ]]; then
@@ -39,6 +39,7 @@ for action in "$@"; do
     6|indexes) actions+=(indexes) ;;
     7|sync-indexes) actions+=(sync-indexes) ;;
     8|gcloud-auth) actions+=(gcloud-auth) ;;
+    firebase-auth) actions+=(firebase-auth) ;;
     *) echo "不明な処理です: $action" >&2; show_usage; exit 1 ;;
   esac
 done
@@ -57,7 +58,7 @@ ensure_firebase() {
   fi
   if ! firebase projects:list > /dev/null 2>&1; then
     echo 'Firebaseにログインしてください。Gemini機能とデータ収集は両方ともNoを選択してください。'
-    firebase login --no-localhost
+    firebase login
   fi
   firebase_ready=true
 }
@@ -71,7 +72,8 @@ authenticate_gcloud() {
     return
   fi
   echo 'Firestoreの読み書き権限を持つ管理用アカウントでGoogle Cloudにログインしてください。'
-  gcloud auth login --no-launch-browser
+  # gcloudの端末判定を通し、表示されたURLはSSH接続元で開く。
+  DISPLAY=:0 BROWSER=/bin/true gcloud auth login
   if ! gcloud auth print-access-token > /dev/null 2>&1; then
     echo 'Google Cloudの認証を確認できませんでした。' >&2
     return 1
@@ -130,6 +132,7 @@ sync_indexes() {
 for action in "${actions[@]}"; do
   case "$action" in
     gcloud-auth) authenticate_gcloud ;;
+    firebase-auth) ensure_firebase ;;
     configure) configure ;;
     api-key)
       read_api_key

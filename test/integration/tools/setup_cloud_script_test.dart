@@ -112,7 +112,14 @@ void main() {
               .trim();
       Link('${project.path}/bin/$name').createSync(path);
     }
-    for (final name in ['firebase', 'dart', 'npm', 'gcloud']) {
+    for (final name in [
+      'firebase',
+      'dart',
+      'npm',
+      'gcloud',
+      'rclone',
+      'codex',
+    ]) {
       executable(name, r'''#!/bin/bash
 name="${0##*/}"
 printf '%s %s\n' "$name" "$*" >> "$MEMORA_TEST_COMMAND_LOG"
@@ -122,7 +129,10 @@ case "$name $*" in
     if [[ "$MEMORA_TEST_GCLOUD_NEEDS_LOGIN" == true && ! -f gcloud_authenticated ]]; then exit 1; fi
     echo test-access-token
     ;;
-  'gcloud auth login --no-launch-browser') printf '%s' ready > gcloud_authenticated ;;
+  'gcloud auth login')
+    printf '%s\n' "${DISPLAY:-}" "${BROWSER:-}" > gcloud_browser_options.txt
+    printf '%s' ready > gcloud_authenticated
+    ;;
   'dart pub global list') echo flutterfire_cli ;;
   'dart pub global run flutterfire_cli:flutterfire configure'*)
     printf '%s' "$MEMORA_TEST_DART_CONFIG" > lib/firebase_options.dart
@@ -143,12 +153,13 @@ esac
     String key = _firebaseKey,
     String failCommand = '',
     bool viaJust = false,
+    String justRecipe = 'setup-cloud',
     bool gcloudNeedsLogin = false,
     bool isolatedPath = false,
   }) async {
     final process = await Process.start(
       viaJust ? justPath : '/bin/bash',
-      viaJust ? ['setup-cloud', ...args] : ['scripts/cloud/setup.sh', ...args],
+      viaJust ? [justRecipe, ...args] : ['scripts/cloud/setup.sh', ...args],
       workingDirectory: project.path,
       environment: {
         ...Platform.environment,
@@ -192,6 +203,38 @@ esac
       _dartConfig.replaceFirst(_oldKey, _firebaseKey),
     );
   }
+
+  test('認証メニューでGoogle Driveを選ぶとrcloneの設定を開く', () async {
+    success(
+      await runSetup([], input: '1\n', viaJust: true, justRecipe: 'auth'),
+    );
+    expect(commands.readAsLinesSync(), ['rclone config']);
+  });
+
+  test('Google Cloud CLIの認証を直接指定できる', () async {
+    success(await runSetup(['gcloud'], viaJust: true, justRecipe: 'auth'));
+    expect(commands.readAsLinesSync(), ['gcloud auth print-access-token']);
+  });
+
+  test('Firebase CLIの認証だけを実行できる', () async {
+    success(
+      await runSetup(
+        ['firebase'],
+        viaJust: true,
+        justRecipe: 'auth',
+        failCommand: 'firebase projects:list',
+      ),
+    );
+    expect(commands.readAsLinesSync(), [
+      'firebase projects:list',
+      'firebase login',
+    ]);
+  });
+
+  test('Codex CLIのブラウザー認証を開始できる', () async {
+    success(await runSetup(['codex'], viaJust: true, justRecipe: 'auth'));
+    expect(commands.readAsLinesSync(), ['codex login']);
+  });
 
   test('APIキーだけの更新はCloudへ接続せずOAuthと他アプリの設定を保つ', () async {
     success(await runSetup(['api-key']));
@@ -435,13 +478,22 @@ void main() => print(DefaultFirebaseOptions.android.appId);
     );
   });
 
-  test('未認証時はブラウザーのない環境でログインし取得できたトークンを出力しない', () async {
-    final result = await runSetup(['gcloud-auth'], gcloudNeedsLogin: true);
+  test('未認証時はブラウザー認証を開始し取得したトークンを出力しない', () async {
+    final result = await runSetup(
+      ['gcloud'],
+      viaJust: true,
+      justRecipe: 'auth',
+      gcloudNeedsLogin: true,
+    );
     success(result);
     expect(commands.readAsLinesSync(), [
       'gcloud auth print-access-token',
-      'gcloud auth login --no-launch-browser',
+      'gcloud auth login',
       'gcloud auth print-access-token',
+    ]);
+    expect(file('gcloud_browser_options.txt').readAsLinesSync(), [
+      ':0',
+      '/bin/true',
     ]);
     expect(
       '${result.stdout}${result.stderr}',
@@ -458,12 +510,12 @@ void main() => print(DefaultFirebaseOptions.android.appId);
     final result = await runSetup(
       ['gcloud-auth', 'rules'],
       gcloudNeedsLogin: true,
-      failCommand: 'gcloud auth login --no-launch-browser',
+      failCommand: 'gcloud auth login',
     );
     expect(result.exitCode, isNot(0));
     expect(commands.readAsLinesSync(), [
       'gcloud auth print-access-token',
-      'gcloud auth login --no-launch-browser',
+      'gcloud auth login',
     ]);
     expect(result.stdout, isNot(contains('セットアップ完了')));
   });
@@ -476,7 +528,7 @@ void main() => print(DefaultFirebaseOptions.android.appId);
     expect(result.exitCode, isNot(0));
     expect(commands.readAsLinesSync(), [
       'gcloud auth print-access-token',
-      'gcloud auth login --no-launch-browser',
+      'gcloud auth login',
       'gcloud auth print-access-token',
     ]);
     expect(result.stdout, isNot(contains('セットアップ完了')));

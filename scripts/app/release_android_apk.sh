@@ -5,6 +5,14 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$ROOT_DIR/scripts/app/build_arguments.sh"
 cd "$ROOT_DIR"
 
+drive_mode=''
+case "${1:-}" in
+  --drive|--local)
+    drive_mode="$1"
+    shift
+    ;;
+esac
+
 validate_memora_build_number_arguments "$@"
 
 for arg in "$@"; do
@@ -47,6 +55,102 @@ fi
 if [ -z "$build_name" ]; then
   echo 'バージョン情報を取得できませんでした。pubspec.yaml または --build-name を確認してください。' >&2
   exit 1
+fi
+
+pick_drive_option() {
+  FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= fzf \
+    --no-sort --layout=reverse --prompt='絞り込み> ' --header="$1"
+}
+
+select_drive_destination() {
+  local remote_list remote line path='' folder_list choice
+  local -a remotes=() folders options
+
+  remote_list="$(rclone listremotes --long)" || return 1
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^(.+:)[[:blank:]]+drive$ ]]; then
+      remotes+=("${BASH_REMATCH[1]}")
+    fi
+  done <<< "$remote_list"
+
+  if (( ${#remotes[@]} == 0 )); then
+    echo 'Google Driveのリモートがありません。just auth drive で設定してください。' >&2
+    return 1
+  fi
+
+  remote="${remotes[0]}"
+  if (( ${#remotes[@]} > 1 )); then
+    remote="$(printf '%s\n' "${remotes[@]}" |
+      pick_drive_option 'Google Driveのリモートを選んでください')" || return 1
+  fi
+
+  while true; do
+    folder_list="$(rclone lsjson --dirs-only -- "$remote$path" |
+      jq -r '
+        group_by(.Path)[] |
+        if length > 1 then
+          "同名のフォルダは選べません。区別できる名前に変更してください。\n" | stderr | empty
+        else
+          .[0].Path | select(contains("\n") | not) | "/" + .
+        end
+      ')" || return 1
+    mapfile -t folders < <(printf '%s' "$folder_list")
+    options=('このフォルダを使う' '中止')
+    if [[ -n "$path" ]]; then options+=('親フォルダに戻る'); fi
+
+    choice="$(printf '%s\n' "${options[@]}" "${folders[@]}" |
+      pick_drive_option "配布先: $remote$path（↑↓ 移動 / Enter 選択 / Esc 中止）")" || return 1
+    case "$choice" in
+      'このフォルダを使う') printf '%s\n' "$remote$path"; return ;;
+      '中止') return 1 ;;
+      '親フォルダに戻る')
+        if [[ "$path" == */* ]]; then path="${path%/*}"; else path=''; fi
+        ;;
+      /*) path="${path:+$path/}${choice#/}" ;;
+      *) return 1 ;;
+    esac
+  done
+}
+
+drive_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/rclone"
+drive_destination_file="$drive_config_dir/memora-release-destination"
+drive_destination=''
+if [[ -z "$drive_mode" ]]; then
+  drive_destination="${MEMORA_RELEASE_DRIVE_DESTINATION:-}"
+  if [[ -z "$drive_destination" && -f "$drive_destination_file" ]]; then
+    drive_destination="$(cat -- "$drive_destination_file")"
+  fi
+fi
+
+if [[ "$drive_mode" != --local && -z "$drive_destination" ]]; then
+  if ! command -v rclone >/dev/null || ! command -v jq >/dev/null || ! command -v fzf >/dev/null; then
+    echo '配布先の選択には rclone、jq、fzf が必要です。' >&2
+    exit 1
+  fi
+  if ! drive_destination="$(select_drive_destination)"; then
+    echo '配布先の選択を中止しました。' >&2
+    exit 1
+  fi
+  mkdir -p -- "$drive_config_dir"
+  destination_tmp="$(mktemp "$drive_config_dir/.memora-release-destination.XXXXXX")"
+  if ! printf '%s\n' "$drive_destination" > "$destination_tmp" ||
+    ! mv -f -- "$destination_tmp" "$drive_destination_file"; then
+    rm -- "$destination_tmp"
+    echo '配布先を保存できませんでした。' >&2
+    exit 1
+  fi
+fi
+
+if [[ -n "$drive_destination" ]]; then
+  if [[ "$drive_destination" != ?*:* ]]; then
+    echo 'アップロード先は rclone の「リモート名:フォルダ」で指定してください。' >&2
+    exit 1
+  fi
+  if ! command -v rclone >/dev/null; then
+    echo 'Google Driveへのアップロードには rclone が必要です。' >&2
+    exit 1
+  fi
+  echo "Google Driveの配布先: $drive_destination"
 fi
 
 build_number="$(dart scripts/firebase/manage_app_release.dart next)"
@@ -112,3 +216,17 @@ done
 echo "リリースAPKを作成しました: $target_apk"
 echo "難読化対応表を保存しました: $target_mapping"
 echo "Dartシンボルを保存しました: $target_symbols"
+
+if [[ -n "$drive_destination" ]]; then
+  drive_apk="${drive_destination%/}"
+  if [[ "$drive_apk" != *: ]]; then
+    drive_apk+=/
+  fi
+  drive_apk+="${target_apk##*/}"
+  if ! rclone copyto "$target_apk" "$drive_apk"; then
+    echo 'Google Driveへのアップロードに失敗しました。APKはローカルに保存されています。' >&2
+    printf 'アップロードを再試行するコマンド: rclone copyto %q %q\n' "$target_apk" "$drive_apk" >&2
+    exit 1
+  fi
+  echo "リリースAPKをアップロードしました: $drive_apk"
+fi
