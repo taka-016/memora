@@ -57,7 +57,8 @@ class SshViewTest(unittest.TestCase):
                             "password: 'fake-first''fake-second'\n"
                             "'password': 'fake-python\\'fake-suffix'\n"
                             "password: 'fake-yaml-backslash\\'\n"
-                            "password: 'fake-yaml-backslash\\''fake-tail'",
+                            "password: 'fake-yaml-backslash\\''fake-tail'\n"
+                            "settings(password='fake-ending\\'', secret='fake-next-field')",
                 }],
             }},
             {'type': 'response_item', 'payload': {
@@ -76,12 +77,14 @@ class SshViewTest(unittest.TestCase):
                                              '  "[非公開]","token_type":"Bearer","expiry":"2026-12-30"}}\n'
                                              "refresh_tokens: [非公開]\n"
                                              "password: '[非公開]'\n'password': '[非公開]'\n"
-                                             "password: '[非公開]'\npassword: '[非公開]'"},
+                                             "password: '[非公開]'\npassword: '[非公開]'\n"
+                                             "settings(password='[非公開]', secret='[非公開]')"},
                     {'role': 'assistant', 'text': 'client_secret = [非公開]'},
                 ])
                 for keyword in (
                     'fake-access', 'fake-refresh', 'fake-secret', 'fake-yaml',
-                    'fake-first', 'fake-second', 'fake-python', 'fake-suffix', 'fake-tail', '123', '456', '789',
+                    'fake-first', 'fake-second', 'fake-python', 'fake-suffix', 'fake-tail',
+                    'fake-ending', 'fake-next-field', '123', '456', '789',
                 ):
                     with self.subTest(keyword=keyword):
                         result = json.loads(export.response(f'search sessions {keyword}'))
