@@ -45,10 +45,11 @@ def redact(value, *, conversation=False):
         quoted_item = r'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*')'''
         array_item = rf'(?:{quoted_item}|{plain_item})'
         string_array = rf'\[\s*{array_item}(?:\s*,\s*{array_item})*\s*(?:,\s*)?\]'
+        quoted_scalar = rf"(?:'(?:''|\\[^\n]|[^'\\\n])*'|{quoted_item})"
         value = re.sub(
             r'(?i)(?<![\w.-])(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
             r'[\w.-]*["\x27]?\s*[:=]\s*)'
-            rf'(?:(?=(["\x27])){quoted_item}|{string_array}|(?![{{\[])[^\s,}}]+)',
+            rf'(?:(?=(["\x27])){quoted_scalar}|{string_array}|(?![{{\[])[^\s,}}]+)',
             lambda match: f'{match[1]}{match[2] or ""}[非公開]{match[2] or ""}', value)
     else:
         value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
