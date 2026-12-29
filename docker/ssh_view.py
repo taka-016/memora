@@ -42,12 +42,13 @@ def redact(value, *, conversation=False):
     if conversation:
         plain_word = r'(?!#)(?:[^\s,\[\]{}:]|:(?=[^\s,\[\]{}]))+'
         plain_item = rf'''(?!["']){plain_word}(?:[ \t]+{plain_word})*'''
-        array_item = rf'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*'|{plain_item})'''
+        quoted_item = r'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*')'''
+        array_item = rf'(?:{quoted_item}|{plain_item})'
         string_array = rf'\[\s*{array_item}(?:\s*,\s*{array_item})*\s*(?:,\s*)?\]'
         value = re.sub(
             r'(?i)(?<![\w.-])(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
             r'[\w.-]*["\x27]?\s*[:=]\s*)'
-            rf'(?:(["\x27])(?:\\[^\n]|(?!\2)[^\\\n])*\2|{string_array}|(?![{{\[])[^\s,}}]+)',
+            rf'(?:(?=(["\x27])){quoted_item}|{string_array}|(?![{{\[])[^\s,}}]+)',
             lambda match: f'{match[1]}{match[2] or ""}[非公開]{match[2] or ""}', value)
     else:
         value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
