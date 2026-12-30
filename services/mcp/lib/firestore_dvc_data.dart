@@ -18,7 +18,14 @@ import 'package:memora_core/infrastructure/calendar/calendar_firestore_mapper.da
 import 'package:memora_core/infrastructure/calendar/calendar_firestore_query.dart';
 import 'package:memora_core/infrastructure/services/iana_calendar_time_zone.dart';
 
+import 'package:memora_core/application/dtos/trip/task_dto.dart';
+import 'package:memora_core/application/queries/trip/task_query_service.dart';
+import 'package:memora_core/application/usecases/trip/get_tasks_by_trip_id_usecase.dart';
+import 'package:memora_core/infrastructure/shopping_list/shopping_list_firestore_mapper.dart';
+import 'package:memora_core/infrastructure/trip/task_firestore_mapper.dart';
+
 import 'dvc_available_points.dart';
+import 'shopping_list.dart';
 
 class FirestoreDvcData {
   const FirestoreDvcData({
@@ -65,12 +72,21 @@ class FirestoreDvcData {
   }
 
   Future<MapEntry<String, String>?> _loadGroup(String id, String token) async {
+    final group = await _getDocument('groups', id, token);
+    return group == null ? null : MapEntry(id, group.text('name')!);
+  }
+
+  Future<_Document?> _getDocument(
+    String collection,
+    String id,
+    String token,
+  ) async {
     final segments = runQuery.pathSegments;
     final uri = runQuery.replace(
       pathSegments: [
         ...segments.take(segments.length - 1),
         'documents',
-        'groups',
+        collection,
         id,
       ],
     );
@@ -80,11 +96,74 @@ class FirestoreDvcData {
     final response = await request.close();
     if (response.statusCode == HttpStatus.ok) {
       final document = jsonDecode(await utf8.decoder.bind(response).join());
-      return MapEntry(id, document['fields']['name']['stringValue'] as String);
+      return _Document(id, document['fields'] as Map<String, dynamic>? ?? {});
     }
     await response.drain<void>();
     if (response.statusCode == HttpStatus.notFound) return null;
     throw HttpException('Firestoreの読み取りに失敗しました (${response.statusCode})。');
+  }
+
+  Future<List<TaskDto>?> loadTripTasks(String groupId, String tripId) async {
+    final token = await accessToken();
+    final trip = await _getDocument('trip_entries', tripId, token);
+    if (trip?.text('groupId') != groupId) return null;
+
+    return GetTasksByTripIdUsecase(
+      _TripTaskQuery((id, orderBy) async {
+        final docs = await _runQuery(
+          'tasks',
+          {'tripId': id, 'groupId': groupId},
+          token,
+          orderBy: orderBy,
+        );
+        return [
+          for (final doc in docs)
+            TaskFirestoreMapper.fromFields(doc.id, doc.decodeFields()),
+        ];
+      }),
+    ).execute(tripId);
+  }
+
+  Future<ShoppingListData> loadShoppingList(String groupId) async {
+    final docs = await _documents(
+      'shopping_list_items',
+      groupId,
+      await accessToken(),
+    );
+    final rows = [
+      for (final doc in docs) (docId: doc.id, fields: doc.decodeFields()),
+    ];
+    final items = rows.where((row) => row.fields['isListed'] == true).toList()
+      ..sort((first, second) {
+        final a = first.fields['updatedAt'] as DateTime?;
+        final b = second.fields['updatedAt'] as DateTime?;
+        final order = a == null
+            ? (b == null ? 0 : -1)
+            : (b == null ? 1 : a.compareTo(b));
+        return order == 0
+            ? (first.fields['id'] as String).compareTo(
+                second.fields['id'] as String,
+              )
+            : order;
+      });
+    final history =
+        rows.where((row) => row.fields['purchasedAt'] != null).toList()
+          ..sort((first, second) {
+            final order = (second.fields['purchasedAt'] as DateTime).compareTo(
+              first.fields['purchasedAt'] as DateTime,
+            );
+            return order == 0 ? second.docId.compareTo(first.docId) : order;
+          });
+    return (
+      items: [
+        for (final row in items)
+          ShoppingListFirestoreMapper.fromFields(row.fields),
+      ],
+      history: [
+        for (final row in history)
+          ShoppingListFirestoreMapper.fromFields(row.fields),
+      ],
+    );
   }
 
   Future<DvcPointData> load(String groupId) async {
@@ -324,6 +403,18 @@ class FirestoreDvcData {
             'compositeFilter': {'op': 'AND', 'filters': clauses},
           };
   }
+}
+
+class _TripTaskQuery implements TaskQueryService {
+  const _TripTaskQuery(this.load);
+
+  final Future<List<TaskDto>> Function(String, List<OrderBy>) load;
+
+  @override
+  Future<List<TaskDto>> getTasksByTripId(
+    String tripId, {
+    List<OrderBy>? orderBy,
+  }) => load(tripId, orderBy ?? const []);
 }
 
 class _Document {

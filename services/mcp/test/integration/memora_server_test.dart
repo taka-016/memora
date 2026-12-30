@@ -29,6 +29,8 @@ void main() {
       loadGroups: (_) async => fail('参照権限の確認が呼ばれた'),
       loadDvcData: (_) async => fail('DVCデータの取得が呼ばれた'),
       loadCalendar: (_, _, _, _) async => fail('カレンダーの取得が呼ばれた'),
+      loadTripTasks: (_, _) async => fail('旅行のタスクの取得が呼ばれた'),
+      loadShoppingList: (_) async => fail('買い物リストの取得が呼ばれた'),
     );
     server.listen(memora.handle);
 

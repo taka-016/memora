@@ -13,6 +13,8 @@ import 'package:memora/domain/repositories/shopping_list_repository.dart';
 import 'package:memora/infrastructure/services/firestore_version_check.dart';
 import 'package:memora/infrastructure/shopping_list/shopping_history_paging.dart';
 
+import 'package:memora_core/infrastructure/shopping_list/shopping_list_firestore_mapper.dart';
+
 class FirestoreShoppingListStore
     implements ShoppingListRepository, ShoppingListQueryService {
   FirestoreShoppingListStore(this._firestore);
@@ -44,15 +46,10 @@ class FirestoreShoppingListStore
   };
 
   ShoppingListItemDto _dto(Map<String, dynamic> data) {
-    return ShoppingListItemDto(
-      id: data['id'] as String,
-      groupId: data['groupId'] as String,
-      name: data['name'] as String,
-      quantity: data['quantity'] as String,
-      isListed: data['isListed'] as bool,
-      purchasedAt: (data['purchasedAt'] as Timestamp?)?.toDate(),
-      version: data['version'] as int,
-    );
+    return ShoppingListFirestoreMapper.fromFields({
+      ...data,
+      'purchasedAt': (data['purchasedAt'] as Timestamp?)?.toDate(),
+    });
   }
 
   @override

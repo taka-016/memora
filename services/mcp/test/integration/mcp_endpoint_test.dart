@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:memora_core/application/dtos/shopping_list_item_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_limited_point_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_contract_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_usage_dto.dart';
 import 'package:memora_mcp/calendar_events.dart';
 import 'package:memora_mcp/dvc_available_points.dart';
 import 'package:memora_mcp/mcp_endpoint.dart';
+import 'package:memora_mcp/shopping_list.dart';
+import 'package:memora_mcp/trip_tasks.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -33,6 +36,17 @@ void main() {
           calendarReads++;
           return [];
         },
+      ),
+      tripTasks: TripTasks(
+        (_) async => {'group-1': '家族'},
+        (_, _) async => fail('不正な旅行IDで読み取った'),
+      ),
+      shoppingList: ShoppingList(
+        (_) async => {'group-1': '家族'},
+        (_) async => const (
+          items: <ShoppingListItemDto>[],
+          history: <ShoppingListItemDto>[],
+        ),
       ),
       tool: DvcAvailablePoints(
         (uid) async {

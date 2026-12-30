@@ -70,6 +70,8 @@ Future<void> main() async {
     loadGroups: firestore.loadGroups,
     loadDvcData: firestore.load,
     loadCalendar: firestore.loadCalendar,
+    loadTripTasks: firestore.loadTripTasks,
+    loadShoppingList: firestore.loadShoppingList,
   );
 
   final server = await HttpServer.bind(address, port);

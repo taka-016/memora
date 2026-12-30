@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'calendar_events.dart';
 import 'dvc_available_points.dart';
+import 'shopping_list.dart';
+import 'trip_tasks.dart';
 
 const _toolName = 'get_dvc_available_points';
 const _detailsToolName = 'get_dvc_point_details';
@@ -14,12 +16,16 @@ class McpEndpoint {
     required this.verifyToken,
     required this.tool,
     required this.calendar,
+    required this.tripTasks,
+    required this.shoppingList,
   });
 
   final Uri resource;
   final Future<String?> Function(String token) verifyToken;
   final DvcAvailablePoints tool;
   final CalendarEvents calendar;
+  final TripTasks tripTasks;
+  final ShoppingList shoppingList;
 
   Uri get metadata =>
       resource.resolve('/.well-known/oauth-protected-resource/mcp');
@@ -121,6 +127,8 @@ class McpEndpoint {
         result = {
           'tools': [
             CalendarEvents.schema,
+            TripTasks.schema,
+            ShoppingList.schema,
             {
               'name': _toolName,
               'description':
@@ -178,11 +186,13 @@ class McpEndpoint {
           ],
         };
       case 'tools/call':
-        final input = arguments['arguments'];
+        final input = arguments['arguments'] ?? <String, dynamic>{};
         final name = arguments['name'];
         if ((name != _toolName &&
                 name != _detailsToolName &&
-                name != CalendarEvents.name) ||
+                name != CalendarEvents.name &&
+                name != TripTasks.name &&
+                name != ShoppingList.name) ||
             input is! Map<String, dynamic>) {
           _json(response, _error(id, -32602, 'Invalid tool call'));
           return;
@@ -203,6 +213,8 @@ class McpEndpoint {
     try {
       final result = await switch (name) {
         CalendarEvents.name => calendar.execute(uid, arguments),
+        TripTasks.name => tripTasks.execute(uid, arguments),
+        ShoppingList.name => shoppingList.execute(uid, arguments),
         _detailsToolName => tool.executeDetails(uid, arguments),
         _ => tool.execute(uid, arguments),
       };
@@ -216,11 +228,13 @@ class McpEndpoint {
     } on FormatException catch (error) {
       return _toolError(error.message);
     } catch (_) {
-      return _toolError(
-        name == CalendarEvents.name
-            ? 'カレンダーを取得できませんでした。時間をおいて再試行してください。'
-            : 'DVCポイントを取得できませんでした。時間をおいて再試行してください。',
-      );
+      final target = switch (name) {
+        CalendarEvents.name => 'カレンダー',
+        TripTasks.name => '旅行のタスク',
+        ShoppingList.name => '買い物リスト',
+        _ => 'DVCポイント',
+      };
+      return _toolError('${target}を取得できませんでした。時間をおいて再試行してください。');
     }
   }
 

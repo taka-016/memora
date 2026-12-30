@@ -4,6 +4,8 @@ import 'calendar_events.dart';
 import 'dvc_available_points.dart';
 import 'mcp_endpoint.dart';
 import 'oauth_endpoint.dart';
+import 'shopping_list.dart';
+import 'trip_tasks.dart';
 
 class MemoraServer {
   MemoraServer({
@@ -11,12 +13,16 @@ class MemoraServer {
     required Future<Map<String, String>> Function(String uid) loadGroups,
     required Future<DvcPointData> Function(String groupId) loadDvcData,
     required CalendarLoader loadCalendar,
+    required TripTaskLoader loadTripTasks,
+    required ShoppingListLoader loadShoppingList,
   }) : _oauth = oauth,
        _mcp = McpEndpoint(
          resource: oauth.issuer.resolve('/mcp'),
          verifyToken: oauth.verifyToken,
          tool: DvcAvailablePoints(loadGroups, loadDvcData),
          calendar: CalendarEvents(loadGroups, loadCalendar),
+         tripTasks: TripTasks(loadGroups, loadTripTasks),
+         shoppingList: ShoppingList(loadGroups, loadShoppingList),
        );
 
   final OAuthEndpoint _oauth;
