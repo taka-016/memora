@@ -106,6 +106,10 @@ void main() {
     final tools = {
       for (final tool in list?['result']['tools']) tool['name']: tool,
     };
+    expect(
+      tools['get_trip_tasks']?['description'],
+      contains('dueDateはUTCの日時。締切日は利用者の表示地域に変換してから日付を読み取る。'),
+    );
     expect(tools['get_trip_tasks']?['annotations']['readOnlyHint'], isTrue);
     expect(tools['get_shopping_list']?['annotations']['readOnlyHint'], isTrue);
     final (_, invalidTrip) = await post(

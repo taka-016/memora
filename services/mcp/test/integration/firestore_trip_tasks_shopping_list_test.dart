@@ -52,6 +52,7 @@ void main() {
               'tripId': _text('trip'),
               'orderIndex': {'integerValue': '0'},
               'isCompleted': {'booleanValue': true},
+              'dueDate': {'timestampValue': '2027-01-03T15:00:00Z'},
             }),
           ];
         } else {
@@ -122,6 +123,17 @@ void main() {
     expect(result?['tasks'], [containsPair('name', 'ホテルを予約する')]);
     expect((result?['tasks'] as List).single['isCompleted'], isTrue);
     expect(queries, ['trip', 'tasks']);
+  });
+
+  test('日本時間1月4日の締切を前日のUTC時刻で返す', () async {
+    final tool = TripTasks(
+      (_) async => {'family': '家族'},
+      firestore.loadTripTasks,
+    );
+    final result = await tool.execute('user', {'tripId': 'trip'});
+    final dueDate = (result?['tasks'] as List).single['dueDate'] as String;
+    expect(dueDate, '2027-01-03T15:00:00.000Z');
+    expect(DateTime.parse(dueDate).add(const Duration(hours: 9)).day, 4);
   });
 
   test('所属グループ外の旅行のタスクを取得しない', () async {
