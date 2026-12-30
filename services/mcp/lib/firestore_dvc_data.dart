@@ -1,6 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+import 'package:memora_core/application/dtos/shopping_list_item_dto.dart';
+import 'package:memora_core/application/queries/shopping_list_query_service.dart';
+import 'package:memora_core/infrastructure/shopping_list/shopping_history_paging.dart';
+
 import 'package:memora_core/application/queries/order_by.dart';
 import 'package:memora_core/application/usecases/dvc/get_dvc_limited_points_usecase.dart';
 import 'package:memora_core/application/usecases/dvc/get_dvc_point_contracts_usecase.dart';
@@ -25,9 +30,8 @@ import 'package:memora_core/infrastructure/shopping_list/shopping_list_firestore
 import 'package:memora_core/infrastructure/trip/task_firestore_mapper.dart';
 
 import 'dvc_available_points.dart';
-import 'shopping_list.dart';
 
-class FirestoreDvcData {
+class FirestoreDvcData implements ShoppingListQueryService {
   const FirestoreDvcData({
     required this.client,
     required this.runQuery,
@@ -124,46 +128,59 @@ class FirestoreDvcData {
     ).execute(tripId);
   }
 
-  Future<ShoppingListData> loadShoppingList(String groupId) async {
-    final docs = await _documents(
-      'shopping_list_items',
-      groupId,
+  @override
+  Stream<List<ShoppingListItemDto>> watchUnchecked(String groupId) async* {
+    final docs = await _runQuery(ShoppingListFirestoreMapper.collection, {
+      'groupId': groupId,
+      ShoppingListFirestoreMapper.listedField: true,
+    }, await accessToken());
+    final fields = docs.map((doc) => doc.decodeFields()).toList()
+      ..sort(ShoppingListFirestoreMapper.compareUnchecked<DateTime>);
+    yield fields.map(ShoppingListFirestoreMapper.fromFields).toList();
+  }
+
+  @override
+  Future<ShoppingHistoryPage> getHistory(
+    String groupId, {
+    ShoppingHistoryCursor? after,
+  }) async {
+    final collection = ShoppingListFirestoreMapper.collection;
+    const field = ShoppingListFirestoreMapper.purchasedAtField;
+    final docs = await _runQuery(
+      collection,
+      {'groupId': groupId},
       await accessToken(),
-    );
-    final rows = [
-      for (final doc in docs) (docId: doc.id, fields: doc.decodeFields()),
-    ];
-    final items = rows.where((row) => row.fields['isListed'] == true).toList()
-      ..sort((first, second) {
-        final a = first.fields['updatedAt'] as DateTime?;
-        final b = second.fields['updatedAt'] as DateTime?;
-        final order = a == null
-            ? (b == null ? 0 : -1)
-            : (b == null ? 1 : a.compareTo(b));
-        return order == 0
-            ? (first.fields['id'] as String).compareTo(
-                second.fields['id'] as String,
-              )
-            : order;
-      });
-    final history =
-        rows.where((row) => row.fields['purchasedAt'] != null).toList()
-          ..sort((first, second) {
-            final order = (second.fields['purchasedAt'] as DateTime).compareTo(
-              first.fields['purchasedAt'] as DateTime,
-            );
-            return order == 0 ? second.docId.compareTo(first.docId) : order;
-          });
-    return (
-      items: [
-        for (final row in items)
-          ShoppingListFirestoreMapper.fromFields(row.fields),
+      additionalFilters: const [
+        {
+          'unaryFilter': {
+            'field': {'fieldPath': field},
+            'op': 'IS_NOT_NULL',
+          },
+        },
       ],
-      history: [
-        for (final row in history)
-          ShoppingListFirestoreMapper.fromFields(row.fields),
+      orderBy: const [
+        OrderBy(field, descending: true),
+        OrderBy('__name__', descending: true),
       ],
+      limit: shoppingHistoryPageSize + 1,
+      startAfter: after == null
+          ? null
+          : [
+              {'timestampValue': after.purchasedAt.toUtc().toIso8601String()},
+              {'referenceValue': _shoppingItemReference(groupId, after.name)},
+            ],
     );
+    return shoppingHistoryPage([
+      for (final doc in docs)
+        ShoppingListFirestoreMapper.fromFields(doc.decodeFields()),
+    ]);
+  }
+
+  String _shoppingItemReference(String groupId, String name) {
+    final bytes = utf8.encode(jsonEncode([groupId, name]));
+    final id = base64Url.encode(sha256.convert(bytes).bytes);
+    final parent = runQuery.pathSegments.skip(1).take(4).join('/');
+    return '$parent/documents/${ShoppingListFirestoreMapper.collection}/$id';
   }
 
   Future<DvcPointData> load(String groupId) async {
@@ -336,11 +353,12 @@ class FirestoreDvcData {
 
   Future<List<_Document>> _runQuery(
     String collection,
-    Map<String, String> filters,
+    Map<String, Object> filters,
     String token, {
     List<OrderBy> orderBy = const [],
     List<Map<String, Object>> additionalFilters = const [],
     int? limit,
+    List<Map<String, Object>>? startAfter,
   }) async {
     final request = await client.postUrl(runQuery);
     request.followRedirects = false;
@@ -355,6 +373,8 @@ class FirestoreDvcData {
             {'collectionId': collection},
           ],
           'where': _where(filters, additionalFilters),
+          if (startAfter != null)
+            'startAt': {'values': startAfter, 'before': false},
           if (orderBy.isNotEmpty)
             'orderBy': [
               for (final order in orderBy)
@@ -383,7 +403,7 @@ class FirestoreDvcData {
   }
 
   Map<String, Object> _where(
-    Map<String, String> filters,
+    Map<String, Object> filters,
     List<Map<String, Object>> additionalFilters,
   ) {
     final clauses = <Map<String, Object>>[
@@ -392,7 +412,10 @@ class FirestoreDvcData {
           'fieldFilter': {
             'field': {'fieldPath': entry.key},
             'op': 'EQUAL',
-            'value': {'stringValue': entry.value},
+            'value': switch (entry.value) {
+              final bool value => {'booleanValue': value},
+              final value => {'stringValue': value},
+            },
           },
         },
     ];

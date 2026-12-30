@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:memora_mcp/memora_server.dart';
 import 'package:memora_mcp/oauth_endpoint.dart';
+import 'package:memora_mcp/firestore_dvc_data.dart';
 import 'package:test/test.dart';
 
 import '../helpers/memory_mcp_connections.dart';
@@ -30,7 +31,11 @@ void main() {
       loadDvcData: (_) async => fail('DVCデータの取得が呼ばれた'),
       loadCalendar: (_, _, _, _) async => fail('カレンダーの取得が呼ばれた'),
       loadTripTasks: (_, _) async => fail('旅行のタスクの取得が呼ばれた'),
-      loadShoppingList: (_) async => fail('買い物リストの取得が呼ばれた'),
+      shoppingListQuery: FirestoreDvcData(
+        client: client,
+        runQuery: issuer,
+        accessToken: () async => fail('買い物リストの取得が呼ばれた'),
+      ),
     );
     server.listen(memora.handle);
 

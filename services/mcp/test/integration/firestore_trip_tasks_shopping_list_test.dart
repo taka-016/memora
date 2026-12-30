@@ -137,10 +137,7 @@ void main() {
   });
 
   test('再追加した品物を買い物リストと購入済み履歴の両方に含める', () async {
-    final tool = ShoppingList(
-      (_) async => {'family': '家族'},
-      firestore.loadShoppingList,
-    );
+    final tool = ShoppingList((_) async => {'family': '家族'}, firestore);
     final result = await tool.execute('user', {});
     expect(result?['items'], [
       {'id': '牛乳', 'name': '牛乳', 'quantity': '1本'},
@@ -165,7 +162,7 @@ void main() {
   test('所属が複数ある場合は照会先を確認する', () async {
     final tool = ShoppingList(
       (_) async => {'family': '家族', 'friends': '友人'},
-      firestore.loadShoppingList,
+      firestore,
     );
     final result = await tool.execute('user', {});
     expect(result?['groupNames'], ['家族', '友人']);

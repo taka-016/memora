@@ -22,7 +22,7 @@ class FirestoreShoppingListStore
   final FirebaseFirestore _firestore;
 
   CollectionReference<Map<String, dynamic>> get _items =>
-      _firestore.collection('shopping_list_items');
+      _firestore.collection(ShoppingListFirestoreMapper.collection);
 
   Future<String> _documentId(String groupId, String name) async {
     final bytes = utf8.encode(jsonEncode([groupId, name]));
@@ -119,21 +119,12 @@ class FirestoreShoppingListStore
   @override
   Stream<List<ShoppingListItemDto>> watchUnchecked(String groupId) => _items
       .where('groupId', isEqualTo: groupId)
-      .where('isListed', isEqualTo: true)
+      .where(ShoppingListFirestoreMapper.listedField, isEqualTo: true)
       .snapshots(includeMetadataChanges: true)
       .where((snapshot) => !snapshot.metadata.hasPendingWrites)
       .map((snapshot) {
         final data = snapshot.docs.map((doc) => doc.data()).toList()
-          ..sort((a, b) {
-            final first = a['updatedAt'] as Timestamp?;
-            final second = b['updatedAt'] as Timestamp?;
-            final date = first == null
-                ? (second == null ? 0 : -1)
-                : (second == null ? 1 : first.compareTo(second));
-            return date == 0
-                ? (a['id'] as String).compareTo(b['id'] as String)
-                : date;
-          });
+          ..sort(ShoppingListFirestoreMapper.compareUnchecked<Timestamp>);
         return data.map(_dto).toList();
       });
 
@@ -142,17 +133,16 @@ class FirestoreShoppingListStore
     String groupId, {
     ShoppingHistoryCursor? after,
   }) async {
-    final last = after?.lastItem;
     var query = _items
         .where('groupId', isEqualTo: groupId)
-        .where('purchasedAt', isNull: false)
-        .orderBy('purchasedAt', descending: true)
+        .where(ShoppingListFirestoreMapper.purchasedAtField, isNull: false)
+        .orderBy(ShoppingListFirestoreMapper.purchasedAtField, descending: true)
         .orderBy(FieldPath.documentId, descending: true)
         .limit(shoppingHistoryPageSize + 1);
-    if (last != null) {
+    if (after != null) {
       query = query.startAfter([
-        Timestamp.fromDate(last.purchasedAt!),
-        await _documentId(last.groupId, last.name),
+        Timestamp.fromDate(after.purchasedAt),
+        await _documentId(groupId, after.name),
       ]);
     }
     final snapshot = await query.get();

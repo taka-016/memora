@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:memora_core/application/queries/shopping_list_query_service.dart';
+
 import 'calendar_events.dart';
 import 'dvc_available_points.dart';
 import 'mcp_endpoint.dart';
@@ -14,7 +16,7 @@ class MemoraServer {
     required Future<DvcPointData> Function(String groupId) loadDvcData,
     required CalendarLoader loadCalendar,
     required TripTaskLoader loadTripTasks,
-    required ShoppingListLoader loadShoppingList,
+    required ShoppingListQueryService shoppingListQuery,
   }) : _oauth = oauth,
        _mcp = McpEndpoint(
          resource: oauth.issuer.resolve('/mcp'),
@@ -22,7 +24,7 @@ class MemoraServer {
          tool: DvcAvailablePoints(loadGroups, loadDvcData),
          calendar: CalendarEvents(loadGroups, loadCalendar),
          tripTasks: TripTasks(loadGroups, loadTripTasks),
-         shoppingList: ShoppingList(loadGroups, loadShoppingList),
+         shoppingList: ShoppingList(loadGroups, shoppingListQuery),
        );
 
   final OAuthEndpoint _oauth;

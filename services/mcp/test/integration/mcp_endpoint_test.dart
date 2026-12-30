@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:memora_core/application/dtos/shopping_list_item_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_limited_point_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_contract_dto.dart';
 import 'package:memora_core/application/dtos/dvc/dvc_point_usage_dto.dart';
@@ -10,6 +9,7 @@ import 'package:memora_mcp/dvc_available_points.dart';
 import 'package:memora_mcp/mcp_endpoint.dart';
 import 'package:memora_mcp/shopping_list.dart';
 import 'package:memora_mcp/trip_tasks.dart';
+import 'package:memora_mcp/firestore_dvc_data.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -43,9 +43,10 @@ void main() {
       ),
       shoppingList: ShoppingList(
         (_) async => {'group-1': '家族'},
-        (_) async => const (
-          items: <ShoppingListItemDto>[],
-          history: <ShoppingListItemDto>[],
+        FirestoreDvcData(
+          client: unavailableClient,
+          runQuery: Uri.parse('https://example.invalid/'),
+          accessToken: () async => fail('買い物リストの取得が呼ばれた'),
         ),
       ),
       tool: DvcAvailablePoints(

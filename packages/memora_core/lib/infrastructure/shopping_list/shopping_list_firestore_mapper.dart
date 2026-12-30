@@ -12,4 +12,22 @@ class ShoppingListFirestoreMapper {
       version: data['version'] as int,
     );
   }
+
+  static const collection = 'shopping_list_items';
+  static const listedField = 'isListed';
+  static const purchasedAtField = 'purchasedAt';
+
+  static int compareUnchecked<T extends Comparable<T>>(
+    Map<String, Object?> first,
+    Map<String, Object?> second,
+  ) {
+    final a = first['updatedAt'] as T?;
+    final b = second['updatedAt'] as T?;
+    final order = a == null
+        ? (b == null ? 0 : -1)
+        : (b == null ? 1 : a.compareTo(b));
+    return order == 0
+        ? (first['id'] as String).compareTo(second['id'] as String)
+        : order;
+  }
 }
