@@ -187,6 +187,7 @@ class SshViewTest(unittest.TestCase):
             ('settings.json', b'{"refresh_tokens":["fake-first","fake-second"]}'),
             ('settings.yaml', b"refresh_tokens: ['fake-first', fake-second]"),
             ('multiline.yaml', b"refresh_tokens: [\n  'fake-first',\n  fake-second,\n]"),
+            ('commented.yaml', b"refresh_tokens: ['fake-first', # comment\n  fake-second]"),
         ):
             with (
                 self.subTest(filename=filename),
