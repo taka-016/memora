@@ -1,5 +1,5 @@
 name: memora_mcp
-description: MemoraのDVCポイントを参照するMCPサーバー。
+description: Memoraのデータを照会するMCPサーバー。
 publish_to: none
 
 environment:

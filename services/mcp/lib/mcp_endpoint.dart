@@ -186,8 +186,10 @@ class McpEndpoint {
           ],
         };
       case 'tools/call':
-        final input = arguments['arguments'] ?? <String, dynamic>{};
         final name = arguments['name'];
+        final input =
+            arguments['arguments'] ??
+            (name == ShoppingList.name ? <String, dynamic>{} : null);
         if ((name != _toolName &&
                 name != _detailsToolName &&
                 name != CalendarEvents.name &&
