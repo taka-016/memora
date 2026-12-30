@@ -184,17 +184,28 @@ class SshViewTest(unittest.TestCase):
 
     def test_追跡ファイルの認証情報の配列を取得と検索で伏せる(self):
         for filename, content in (
-            ('settings.json', b'{"refresh_tokens":["fake-refresh-list"]}'),
-            ('settings.yaml', b"refresh_tokens: ['fake-refresh-list']"),
+            ('settings.json', b'{"refresh_tokens":["fake-first","fake-second"]}'),
+            ('settings.yaml', b"refresh_tokens: ['fake-first', fake-second]"),
+            ('multiline.yaml', b"refresh_tokens: [\n  'fake-first',\n  fake-second,\n]"),
+            ('commented.yaml', b"refresh_tokens: ['fake-first', # comment\n  fake-second]"),
         ):
             with (
                 self.subTest(filename=filename),
                 patch.object(export, 'git', return_value=filename + '\0'),
-                patch.object(export, 'read_workspace_file', return_value=content),
+                patch.object(export, 'read_workspace_file',
+                             return_value=content + b'\npublic-marker'),
             ):
-                self.assertNotIn('fake-refresh-list', export.response(f'file {filename}'))
-                result = json.loads(export.response('search files fake-refresh-list'))
-                self.assertEqual(result['matches'], [])
+                result = export.response(f'file {filename}')
+                self.assertIn('public-marker', result)
+                for value in ('fake-first', 'fake-second'):
+                    with self.subTest(value=value, operation='取得'):
+                        self.assertNotIn(value, result)
+                    with self.subTest(value=value, operation='検索'):
+                        self.assertEqual(
+                            json.loads(export.response(f'search files {value}'))['matches'], [])
+                self.assertEqual(
+                    json.loads(export.response('search files public-marker'))['matches'],
+                    [{'path': filename, 'line': len(content.splitlines()) + 1}])
 
     def test_IDなしで最新セッションを取得する(self):
         session_id = '12345678-1234-1234-1234-123456789abc'
