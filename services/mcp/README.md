@@ -7,7 +7,7 @@
 | ツール | 取得できる情報 |
 | --- | --- |
 | `get_calendar_events` | 指定期間に重なる予定・旅行・旅程 |
-| `get_trip_tasks` | 旅行のタスクと完了状態。旅行IDは `get_calendar_events` で取得できます。 |
+| `get_trip_tasks` | 旅行のタスクと完了状態。旅行IDは `get_calendar_events` で取得できます。締切日（`dueDate`）はUTCの日時で返すため、利用者の表示地域に変換して日付を確認します。 |
 | `get_shopping_list` | 購入が必要な品物と数量、購入済み履歴。履歴は最大30件ずつ返し、続きは応答の `nextHistoryCursor` を同じグループの `historyCursor` に指定して取得できます。 |
 | `get_dvc_available_points` | 指定年月の契約別DVCポイント利用可能数 |
 | `get_dvc_point_details` | 指定期間のDVCポイントの契約条件、期間限定ポイント、各月の利用登録と付与元別残高 |

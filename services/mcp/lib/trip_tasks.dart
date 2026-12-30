@@ -19,7 +19,8 @@ class TripTasks {
     'description':
         '旅行のタスクと完了状態を取得する。'
         'get_calendar_eventsのtripsにあるtripIdを使う。'
-        'groupNamesが返ったら利用者に確認する。',
+        'groupNamesが返ったら利用者に確認する。'
+        'dueDateはUTCの日時。締切日は利用者の表示地域に変換してから日付を読み取る。',
     'annotations': {'readOnlyHint': true},
     'inputSchema': {
       'type': 'object',
