@@ -42,6 +42,56 @@ class SshViewTest(unittest.TestCase):
             {'role': 'assistant', 'text': '最終回答'},
         ])
 
+    def test_会話の取得と検索では認証情報の値だけを伏せる(self):
+        session_id = '12345678-1234-1234-1234-123456789abc'
+        records = [
+            {'type': 'session_meta', 'payload': {'cwd': '/workspaces/memora'}},
+            {'type': 'response_item', 'payload': {
+                'type': 'message', 'role': 'user', 'content': [{
+                    'type': 'input_text',
+                    'text': 'rclone 認証を設定\n'
+                            '{"token": {"access_token":"fake-access-123","refresh_token":\n'
+                            '  "fake-refresh-456","token_type":"Bearer","expiry":"2026-12-30"}}\n'
+                            "refresh_tokens: ['fake-yaml-quoted', fake-yaml!plain, fake-yaml#hash, "
+                            "fake-yaml'quote, fake-yaml\"quote, \"fake-yaml-double\"]\n"
+                            "password: 'fake-first''fake-second'\n"
+                            "'password': 'fake-python\\'fake-suffix'\n"
+                            "password: 'fake-yaml-backslash\\'\n"
+                            "password: 'fake-yaml-backslash\\''fake-tail'\n"
+                            "settings(password='fake-ending\\'', secret='fake-next-field')",
+                }],
+            }},
+            {'type': 'response_item', 'payload': {
+                'type': 'message', 'role': 'assistant', 'phase': 'final_answer',
+                'content': [{'type': 'output_text', 'text': 'client_secret = fake-secret-789'}],
+            }},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'session.jsonl'
+            path.write_text(''.join(json.dumps(record) + '\n' for record in records))
+            with patch.object(export, 'session_paths', return_value=[(session_id, path)]):
+                conversation = json.loads(export.response('session latest'))
+                self.assertEqual(conversation, [
+                    {'role': 'user', 'text': 'rclone 認証を設定\n'
+                                             '{"token": {"access_token":"[非公開]","refresh_token":\n'
+                                             '  "[非公開]","token_type":"Bearer","expiry":"2026-12-30"}}\n'
+                                             "refresh_tokens: [非公開]\n"
+                                             "password: '[非公開]'\n'password': '[非公開]'\n"
+                                             "password: '[非公開]'\npassword: '[非公開]'\n"
+                                             "settings(password='[非公開]', secret='[非公開]')"},
+                    {'role': 'assistant', 'text': 'client_secret = [非公開]'},
+                ])
+                for keyword in (
+                    'fake-access', 'fake-refresh', 'fake-secret', 'fake-yaml',
+                    'fake-first', 'fake-second', 'fake-python', 'fake-suffix', 'fake-tail',
+                    'fake-ending', 'fake-next-field', '123', '456', '789',
+                ):
+                    with self.subTest(keyword=keyword):
+                        result = json.loads(export.response(f'search sessions {keyword}'))
+                        self.assertEqual(result['matches'], [])
+                result = json.loads(export.response('search sessions rclone'))
+                self.assertEqual(result['matches'], [{'id': session_id}])
+
     def test_ワークスペース配下のセッションだけを一覧と履歴に含める(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'session.jsonl'
@@ -131,6 +181,20 @@ class SshViewTest(unittest.TestCase):
         cleaned = export.redact(value)
         self.assertNotIn('sample-value', cleaned)
         self.assertNotIn('key-data', cleaned)
+
+    def test_追跡ファイルの認証情報の配列を取得と検索で伏せる(self):
+        for filename, content in (
+            ('settings.json', b'{"refresh_tokens":["fake-refresh-list"]}'),
+            ('settings.yaml', b"refresh_tokens: ['fake-refresh-list']"),
+        ):
+            with (
+                self.subTest(filename=filename),
+                patch.object(export, 'git', return_value=filename + '\0'),
+                patch.object(export, 'read_workspace_file', return_value=content),
+            ):
+                self.assertNotIn('fake-refresh-list', export.response(f'file {filename}'))
+                result = json.loads(export.response('search files fake-refresh-list'))
+                self.assertEqual(result['matches'], [])
 
     def test_IDなしで最新セッションを取得する(self):
         session_id = '12345678-1234-1234-1234-123456789abc'

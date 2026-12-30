@@ -36,14 +36,27 @@ HELP = """閲覧用SSH
 検索結果は最大50件です。"""
 
 
-def redact(value):
+def redact(value, *, conversation=False):
     value = re.sub(r'-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)',
                    '[非公開]', value, flags=re.DOTALL)
-    value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
-    value = re.sub(
-        r'(?i)(["\x27]?[\w.-]*(?:token|password|secret|api[_-]?key|credential)[\w.-]*["\x27]?\s*[:=]\s*)'
-        r'(?:"[^"\n]*"|\x27[^\x27\n]*\x27|[^\s,}]+)',
-        r'\1[非公開]', value)
+    if conversation:
+        plain_word = r'(?!#)(?:[^\s,\[\]{}:]|:(?=[^\s,\[\]{}]))+'
+        plain_item = rf'''(?!["']){plain_word}(?:[ \t]+{plain_word})*'''
+        quoted_item = r'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*')'''
+        array_item = rf'(?:{quoted_item}|{plain_item})'
+        string_array = rf'\[\s*{array_item}(?:\s*,\s*{array_item})*\s*(?:,\s*)?\]'
+        quoted_scalar = rf"""(?:'(?:''|\\(?='')|\\[^\n]|[^'\\\n])*'(?![\w'"])|{quoted_item})"""
+        value = re.sub(
+            r'(?i)(?<![\w.-])(["\x27]?[\w.-]*(?:token(?!_type\b)|password|secret|api[_-]?key|credential)'
+            r'[\w.-]*["\x27]?\s*[:=]\s*)'
+            rf'(?:(?=(["\x27])){quoted_scalar}|{string_array}|(?![{{\[])[^\s,}}]+)',
+            lambda match: f'{match[1]}{match[2] or ""}[非公開]{match[2] or ""}', value)
+    else:
+        value = re.sub(r'(?m)^([ \t]*(?:export +)?[A-Z_][A-Z0-9_]*[ \t]*=).*', r'\1[非公開]', value)
+        value = re.sub(
+            r'(?i)(["\x27]?[\w.-]*(?:token|password|secret|api[_-]?key|credential)[\w.-]*["\x27]?\s*[:=]\s*)'
+            r'(?:"[^"\n]*"|\x27[^\x27\n]*\x27|[^\s,}]+)',
+            r'\1[非公開]', value)
     return re.sub(r'(?i)(bearer\s+|https?://[^\s/@:]+:)[^\s@]+|'
                   r'\b(?:sk-|gh[pousr]_|github_pat_|AIza)[\w-]{16,}', '[非公開]', value)
 
@@ -84,7 +97,7 @@ def read_conversation(path, workspace):
                                 if part.get('type') == kind and isinstance(part.get('text'), str)
                                 and not part['text'].lstrip().startswith('<environment_context>'))
             if content:
-                messages.append({'role': role, 'text': content})
+                messages.append({'role': role, 'text': redact(content, conversation=True)})
     return messages
 
 
