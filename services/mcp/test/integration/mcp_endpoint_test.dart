@@ -91,6 +91,13 @@ void main() {
     final tools = {
       for (final tool in list?['result']['tools']) tool['name']: tool,
     };
+    expect(tools['get_trip_tasks']?['annotations']['readOnlyHint'], isTrue);
+    expect(tools['get_shopping_list']?['annotations']['readOnlyHint'], isTrue);
+    final (_, invalidTrip) = await post(
+      'tools/call',
+      params: {'name': 'get_trip_tasks', 'arguments': {}},
+    );
+    expect(invalidTrip?['result']['isError'], isTrue);
     final schema = tools['get_dvc_available_points']['inputSchema'];
     expect(tools['get_calendar_events']?['inputSchema']['required'], [
       'startDate',
