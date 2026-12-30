@@ -50,6 +50,7 @@ class TripTasks {
       uid,
       parseGroupName(input['groupName']),
       {'tripId': tripId},
+      scopeLabel: '旅行ID',
     );
     if (group == null) return response;
     final tasks = await load(group.key, tripId);

@@ -4,8 +4,8 @@ Future<(MapEntry<String, String>?, Map<String, Object>?)> selectGroup(
   GroupLoader loadGroups,
   String uid,
   String requested,
-  Map<String, Object> period, {
-  bool singleMonth = false,
+  Map<String, Object> scope, {
+  String? scopeLabel,
 }) async {
   final groups = await loadGroups(uid);
   if (groups.isEmpty) return (null, null);
@@ -19,13 +19,12 @@ Future<(MapEntry<String, String>?, Map<String, Object>?)> selectGroup(
     return (
       null,
       {
-        ...period,
+        ...scope,
         'groupNames': groups.values.toSet().toList(),
         'message': matches.isEmpty
             ? '指定した名前の所属グループが見つかりません。候補を示してグループ名を確認してください。'
-            : singleMonth
-            ? 'どのグループを照会しますか？候補を示して利用者に確認し、回答後に同じ年月と選んだグループ名で再度照会してください。'
-            : 'どのグループを照会しますか？候補を示して利用者に確認し、回答後に同じ期間と選んだグループ名で再度照会してください。',
+            : 'どのグループを照会しますか？候補を示して利用者に確認し、'
+                  '${scopeLabel == null ? '' : '回答後に同じ$scopeLabelと'}選んだグループ名で再度照会してください。',
       },
     );
   }
