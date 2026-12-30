@@ -56,12 +56,47 @@ void main() {
           ];
         } else {
           expect(collection, 'shopping_list_items');
-          expect(query['where']['fieldFilter']['value'], _text('family'));
-          result = [
-            _shoppingRow('茶', '1袋', true, '2026-01-03'),
-            _shoppingRow('米', '2袋', false, '2026-01-02'),
-            _shoppingRow('牛乳', '1本', true, null),
-          ];
+          if (query['where']['compositeFilter'] == null) {
+            request.response.statusCode = HttpStatus.badRequest;
+            await request.response.close();
+            return;
+          }
+          final filters = query['where']['compositeFilter']['filters'] as List;
+          expect(filters.first['fieldFilter']['value'], _text('family'));
+          if (filters.last['fieldFilter'] case final Map listed) {
+            expect(listed['field']['fieldPath'], 'isListed');
+            expect(listed['value'], {'booleanValue': true});
+            result = [
+              _shoppingRow('茶', '1袋', true, '2026-01-03'),
+              _shoppingRow('牛乳', '1本', true, null),
+            ];
+          } else {
+            expect(filters.last['unaryFilter'], {
+              'field': {'fieldPath': 'purchasedAt'},
+              'op': 'IS_NOT_NULL',
+            });
+            expect(query['limit'], 31);
+            if (query['startAt'] case final Map cursor) {
+              expect(cursor['before'], isFalse);
+              expect(cursor['values'].first, {
+                'timestampValue': '2026-01-02T00:00:00.000Z',
+              });
+              expect(
+                cursor['values'].last['referenceValue'],
+                startsWith(
+                  'projects/project/databases/(default)/documents/shopping_list_items/',
+                ),
+              );
+              result = [_shoppingRow('米', '2袋', false, '2026-01-02')];
+            } else {
+              result = [
+                _shoppingRow('茶', '1袋', true, '2026-01-03'),
+                for (var i = 1; i <= 29; i++)
+                  _shoppingRow('品物$i', '', false, '2026-01-02'),
+                _shoppingRow('米', '2袋', false, '2026-01-02'),
+              ];
+            }
+          }
         }
       }
       request.response.write(jsonEncode(result));
@@ -111,10 +146,20 @@ void main() {
       {'id': '牛乳', 'name': '牛乳', 'quantity': '1本'},
       {'id': '茶', 'name': '茶', 'quantity': '1袋'},
     ]);
-    expect(result?['history'], [
-      {'id': '茶', 'name': '茶', 'purchasedAt': '2026-01-03T00:00:00.000Z'},
+    final history = result?['history'] as List;
+    expect(history, hasLength(30));
+    expect(history.first, {
+      'id': '茶',
+      'name': '茶',
+      'purchasedAt': '2026-01-03T00:00:00.000Z',
+    });
+    final cursor = result?['nextHistoryCursor'];
+    expect(cursor, isA<String>());
+    final next = await tool.execute('user', {'historyCursor': cursor});
+    expect(next?['history'], [
       {'id': '米', 'name': '米', 'purchasedAt': '2026-01-02T00:00:00.000Z'},
     ]);
+    expect(next?['nextHistoryCursor'], isNull);
   });
 
   test('所属が複数ある場合は照会先を確認する', () async {
