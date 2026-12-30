@@ -43,7 +43,9 @@ def redact(value, *, conversation=False):
     plain_item = rf'''(?!["']){plain_word}(?:[ \t]+{plain_word})*'''
     quoted_item = r'''(?:"(?:\\[^\n]|[^"\\\n])*"|'(?:''|[^'\n])*')'''
     array_item = rf'(?:{quoted_item}|{plain_item})'
-    string_array = rf'\[\s*{array_item}(?:\s*,\s*{array_item})*\s*(?:,\s*)?\]'
+    array_space = r'\s*' if conversation else r'(?:\s|#[^\r\n]*(?=[\r\n]))*'
+    string_array = (rf'\[{array_space}{array_item}(?:{array_space},{array_space}{array_item})*'
+                    rf'{array_space}(?:,{array_space})?\]')
     if conversation:
         quoted_scalar = rf"""(?:'(?:''|\\(?='')|\\[^\n]|[^'\\\n])*'(?![\w'"])|{quoted_item})"""
         value = re.sub(
