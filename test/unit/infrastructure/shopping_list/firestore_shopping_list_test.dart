@@ -73,7 +73,7 @@ void main() {
     ]);
   });
 
-  test('追加・編集・購入済み品物の再登録でサーバー更新日時を保存する', () async {
+  test('購入完了のたびに購入回数を増やし、再登録では維持する', () async {
     final reference = MockDocumentReference();
     final snapshot = MockDocumentSnapshot();
     final transaction = MockTransaction();
@@ -95,6 +95,7 @@ void main() {
     final created =
         verify(transaction.set(reference, captureAny)).captured.single as Map;
     expect(created['updatedAt'], FieldValue.serverTimestamp());
+    expect(created['purchaseCount'], 0);
 
     final checked = item.check(DateTime.utc(2026, 11, 29));
     when(snapshot.data()).thenReturn({...created, 'version': item.version});
@@ -103,6 +104,7 @@ void main() {
         verify(transaction.update(reference, captureAny)).captured.single
             as Map;
     expect(updated['updatedAt'], FieldValue.serverTimestamp());
+    expect(updated['purchaseCount'], 1);
 
     when(snapshot.data()).thenReturn(Map<String, dynamic>.from(updated));
     await store.add(item);
@@ -110,5 +112,25 @@ void main() {
         verify(transaction.update(reference, captureAny)).captured.single
             as Map;
     expect(registered['updatedAt'], FieldValue.serverTimestamp());
+    expect(registered['purchaseCount'], 1);
+
+    final relisted = checked.register('');
+    when(snapshot.data()).thenReturn(Map<String, dynamic>.from(registered));
+    final checkedAgain = relisted.check(DateTime.utc(2026, 11, 30));
+    await store.update(relisted, checkedAgain);
+    final purchasedAgain =
+        verify(transaction.update(reference, captureAny)).captured.single
+            as Map;
+    expect(purchasedAgain['purchaseCount'], 2);
+
+    when(snapshot.data()).thenReturn(Map<String, dynamic>.from(purchasedAgain));
+    await store.update(
+      checkedAgain,
+      checkedAgain.undoCheck(checked.purchasedAt),
+    );
+    final undone =
+        verify(transaction.update(reference, captureAny)).captured.single
+            as Map;
+    expect(undone['purchaseCount'], 1);
   });
 }
