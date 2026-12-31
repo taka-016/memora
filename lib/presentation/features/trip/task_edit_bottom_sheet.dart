@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:memora/application/exceptions/application_validation_exception.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:memora/application/dtos/group/group_member_dto.dart';
@@ -21,7 +24,7 @@ class TaskEditBottomSheet extends HookWidget {
   final TaskDto task;
   final List<TaskDto> tasks;
   final List<GroupMemberDto> groupMembers;
-  final ValueChanged<TaskDto> onSaved;
+  final FutureOr<void> Function(TaskDto) onSaved;
   final DateTime? tripStartDate;
   final AppClock clock;
 
@@ -34,6 +37,7 @@ class TaskEditBottomSheet extends HookWidget {
     final parentTaskState = useState<String?>(task.parentTaskId);
     final errorMessage = useState<String?>(null);
     final effectiveClock = clock;
+    final isSaving = useState(false);
 
     bool hasChildren(String taskId) {
       return tasks.any((t) => t.parentTaskId == taskId);
@@ -83,7 +87,8 @@ class TaskEditBottomSheet extends HookWidget {
       }
     }
 
-    void save() {
+    Future<void> save() async {
+      if (isSaving.value) return;
       final trimmedName = nameController.text.trim();
       if (trimmedName.isEmpty) {
         errorMessage.value = 'タスク名を入力してください';
@@ -100,8 +105,16 @@ class TaskEditBottomSheet extends HookWidget {
         assignedMemberId: assignedMemberState.value,
         parentTaskId: parentTaskId,
       );
-      onSaved(updated);
-      Navigator.of(context).pop();
+      isSaving.value = true;
+      errorMessage.value = null;
+      try {
+        await onSaved(updated);
+        if (context.mounted) Navigator.of(context).pop();
+      } on ApplicationValidationException catch (error) {
+        if (context.mounted) errorMessage.value = error.message;
+      } finally {
+        if (context.mounted) isSaving.value = false;
+      }
     }
 
     Widget buildErrorBanner() {
@@ -260,11 +273,16 @@ class TaskEditBottomSheet extends HookWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: isSaving.value
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: const Text('キャンセル'),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton(onPressed: save, child: const Text('保存')),
+                ElevatedButton(
+                  onPressed: isSaving.value ? null : save,
+                  child: const Text('保存'),
+                ),
               ],
             ),
           ],

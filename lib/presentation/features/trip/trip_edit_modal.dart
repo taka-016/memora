@@ -76,7 +76,9 @@ class TripEditModal extends HookConsumerWidget {
       );
     }, [groupId, tripEntry, year, initialDate, clock]);
 
+    final savedTripEntry = useState(initialTripForComparison);
     final draftTripEntry = useState(initialTripForComparison);
+    final isSaving = useState(false);
 
     List<LocationDto> currentLocations() =>
         List<LocationDto>.from(draftTripEntry.value.locations ?? const []);
@@ -102,10 +104,35 @@ class TripEditModal extends HookConsumerWidget {
       );
     }
 
-    void updateDraftTasks(List<TaskDto> tasks) {
-      updateDraftTripEntry(
-        draftTripEntry.value.copyWith(tasks: List<TaskDto>.from(tasks)),
-      );
+    Future<void> saveTasks(List<TaskDto> tasks) async {
+      final saved = savedTripEntry.value;
+      if (saved.id.isEmpty) {
+        updateDraftTripEntry(draftTripEntry.value.copyWith(tasks: tasks));
+        return;
+      }
+
+      isSaving.value = true;
+      try {
+        final updated = saved.copyWith(tasks: tasks);
+        if (!await onSave(updated)) {
+          throw const ApplicationValidationException(
+            'タスクの保存を実行できませんでした。もう一度お試しください',
+          );
+        }
+        if (!context.mounted) return;
+        final version = updated.version;
+        savedTripEntry.value = updated.copyWith(
+          version: version == null ? null : version + 1,
+        );
+        updateDraftTripEntry(
+          draftTripEntry.value.copyWith(
+            tasks: tasks,
+            version: savedTripEntry.value.version,
+          ),
+        );
+      } finally {
+        if (context.mounted) isSaving.value = false;
+      }
     }
 
     Future<LocationDto> saveTripLocation(LocationDto location) async {
@@ -145,7 +172,7 @@ class TripEditModal extends HookConsumerWidget {
     }
 
     void updateDirtyState() {
-      final isDirty = draftTripEntry.value != initialTripForComparison;
+      final isDirty = draftTripEntry.value != savedTripEntry.value;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         editStateNotifier.setDirty(isDirty);
       });
@@ -154,7 +181,7 @@ class TripEditModal extends HookConsumerWidget {
     useEffect(() {
       updateDirtyState();
       return null;
-    }, [draftTripEntry.value, initialTripForComparison]);
+    }, [draftTripEntry.value, savedTripEntry.value]);
 
     void showTaskView() {
       expandedSection.value = TripEditExpandedSection.tasks;
@@ -308,10 +335,10 @@ class TripEditModal extends HookConsumerWidget {
         case TripEditExpandedSection.tasks:
           return TaskView(
             tripId: tripEntry?.id,
-            tasks: currentTasks(),
+            tasks: draftTripEntry.value.tasks ?? const [],
             groupMembers: groupMembers,
             tripStartDate: draftTripEntry.value.startDate,
-            onChanged: updateDraftTasks,
+            onChanged: saveTasks,
             onClose: () => expandedSection.value = null,
           );
         case TripEditExpandedSection.itinerary:
@@ -334,12 +361,13 @@ class TripEditModal extends HookConsumerWidget {
     }
 
     return PopScope(
-      canPop: !editState.isDirty,
+      canPop: !isSaving.value && !editState.isDirty,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) {
           editStateNotifier.reset();
           return;
         }
+        if (isSaving.value) return;
         final shouldClose = await EditDiscardConfirmDialog.show(context);
         if (!context.mounted) {
           return;

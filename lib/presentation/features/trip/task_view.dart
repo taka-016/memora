@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:memora/application/exceptions/application_validation_exception.dart';
 import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +28,7 @@ class TaskView extends HookConsumerWidget {
   final String? tripId;
   final List<TaskDto> tasks;
   final List<GroupMemberDto> groupMembers;
-  final ValueChanged<List<TaskDto>> onChanged;
+  final FutureOr<void> Function(List<TaskDto>) onChanged;
   final DateTime? tripStartDate;
   final VoidCallback? onClose;
 
@@ -33,7 +36,11 @@ class TaskView extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final taskNameController = useTextEditingController();
     final tasksState = useState<List<TaskDto>>(_normalizeOrder(tasks));
-    final collapsedParents = useState<Set<String>>({});
+    final expandedParentIds = useState<Set<String>>({
+      for (final task in tasks)
+        if (task.parentTaskId case final parentId?) parentId,
+    });
+    final isSaving = useState(false);
     final errorMessage = useState<String?>(null);
     final copiedTripId = ref.watch(copiedTaskTripIdProvider);
     final clock = ref.watch(appClockProvider);
@@ -45,10 +52,28 @@ class TaskView extends HookConsumerWidget {
       return null;
     }, [tasks]);
 
-    void notifyChange(List<TaskDto> updated) {
+    Future<bool> notifyChange(List<TaskDto> updated) async {
+      if (isSaving.value) return false;
       final normalized = _normalizeOrder(updated);
-      tasksState.value = normalized;
-      onChanged(normalized);
+      isSaving.value = true;
+      errorMessage.value = null;
+      try {
+        await onChanged(normalized);
+        if (!context.mounted) return false;
+        tasksState.value = normalized;
+        return true;
+      } on ApplicationValidationException catch (error) {
+        if (context.mounted) errorMessage.value = error.message;
+        return false;
+      } catch (error, stackTrace) {
+        logger.e('タスクの保存に失敗しました', error: error, stackTrace: stackTrace);
+        if (context.mounted) {
+          errorMessage.value = 'タスクの保存に失敗しました。旅行を開き直して再試行してください';
+        }
+        return false;
+      } finally {
+        if (context.mounted) isSaving.value = false;
+      }
     }
 
     Future<void> showEditBottomSheet(TaskDto task) async {
@@ -63,12 +88,16 @@ class TaskView extends HookConsumerWidget {
             groupMembers: groupMembers,
             tripStartDate: tripStartDate,
             clock: clock,
-            onSaved: (updatedTask) {
+            onSaved: (updatedTask) async {
               final updated = List<TaskDto>.from(tasksState.value);
               final index = updated.indexWhere((t) => t.id == updatedTask.id);
               if (index != -1) {
                 updated[index] = updatedTask;
-                notifyChange(updated);
+                if (!await notifyChange(updated) && context.mounted) {
+                  throw ApplicationValidationException(
+                    errorMessage.value ?? 'タスクを保存できませんでした',
+                  );
+                }
               }
             },
           );
@@ -100,7 +129,7 @@ class TaskView extends HookConsumerWidget {
       return result ?? false;
     }
 
-    void toggleCompletion(TaskDto task, bool? value) {
+    Future<void> toggleCompletion(TaskDto task, bool? value) async {
       final isCompleted = value ?? false;
       final updated = List<TaskDto>.from(tasksState.value);
       final index = updated.indexWhere((t) => t.id == task.id);
@@ -116,56 +145,44 @@ class TaskView extends HookConsumerWidget {
           }
         }
       }
-      notifyChange(updated);
+      await notifyChange(updated);
     }
 
-    void deleteTask(TaskDto task) {
-      final updated = tasksState.value.where((t) {
-        if (t.id == task.id) {
-          return false;
-        }
-        if (t.parentTaskId == task.id) {
-          return false;
-        }
-        return true;
+    Future<void> deleteTask(TaskDto task) async {
+      final updated = tasksState.value.where((current) {
+        return current.id != task.id && current.parentTaskId != task.id;
       }).toList();
-      collapsedParents.value = {
-        for (final id in collapsedParents.value)
-          if (id != task.id) id,
-      };
-      notifyChange(updated);
+      if (await notifyChange(updated) && context.mounted) {
+        expandedParentIds.value = {...expandedParentIds.value}..remove(task.id);
+      }
     }
 
-    void addTask() {
-      final trimmed = taskNameController.text.trim();
+    Future<bool> addTask(String name, {TaskDto? parent}) async {
+      final trimmed = name.trim();
       if (trimmed.isEmpty) {
         errorMessage.value = 'タスク名を入力してください';
-        return;
+        return false;
       }
-      final uuid = const Uuid().v7();
-      final updated = [
+      final siblings = parent == null
+          ? parentTasks(tasksState.value)
+          : childrenOfParent(tasksState.value, parent.id);
+      return notifyChange([
         ...tasksState.value,
         TaskDto(
-          id: uuid,
+          id: const Uuid().v7(),
           tripId: tripId ?? '',
-          orderIndex: parentTasks(tasksState.value).length,
+          orderIndex: siblings.length,
           name: trimmed,
           isCompleted: false,
+          parentTaskId: parent?.id,
         ),
-      ];
-      taskNameController.clear();
-      errorMessage.value = null;
-      notifyChange(updated);
+      ]);
     }
 
     void toggleCollapse(String taskId) {
-      final next = Set<String>.from(collapsedParents.value);
-      if (next.contains(taskId)) {
-        next.remove(taskId);
-      } else {
-        next.add(taskId);
-      }
-      collapsedParents.value = next;
+      final next = {...expandedParentIds.value};
+      if (!next.remove(taskId)) next.add(taskId);
+      expandedParentIds.value = next;
     }
 
     String? memberName(String? memberId) {
@@ -203,7 +220,7 @@ class TaskView extends HookConsumerWidget {
           ),
           IconButton(
             key: const Key('task_paste_button'),
-            onPressed: canPaste
+            onPressed: canPaste && !isSaving.value
                 ? () async {
                     final copiedId = copiedTripId;
                     if (copiedId == null || copiedId.isEmpty) {
@@ -221,7 +238,9 @@ class TaskView extends HookConsumerWidget {
                       if (!context.mounted) {
                         return;
                       }
-                      notifyChange(_regenerateTasksForPaste(tasks, tripId));
+                      await notifyChange(
+                        _regenerateTasksForPaste(tasks, tripId),
+                      );
                     } catch (e, stackTrace) {
                       logger.e(
                         'TaskView.pasteTasks: ${e.toString()}',
@@ -239,13 +258,15 @@ class TaskView extends HookConsumerWidget {
             tooltip: 'タスクをペースト',
           ),
           IconButton(
-            onPressed: () {
-              if (onClose != null) {
-                onClose!();
-              } else {
-                Navigator.of(context).maybePop();
-              }
-            },
+            onPressed: isSaving.value
+                ? null
+                : () {
+                    if (onClose != null) {
+                      onClose!();
+                    } else {
+                      Navigator.of(context).maybePop();
+                    }
+                  },
             icon: const Icon(Icons.close),
           ),
         ],
@@ -321,6 +342,7 @@ class TaskView extends HookConsumerWidget {
               child: TextField(
                 key: const Key('task_name_field'),
                 controller: taskNameController,
+                readOnly: isSaving.value,
                 decoration: const InputDecoration(
                   labelText: 'タスク名',
                   border: OutlineInputBorder(),
@@ -328,53 +350,70 @@ class TaskView extends HookConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            ElevatedButton(onPressed: addTask, child: const Text('追加')),
+            ElevatedButton(
+              onPressed: isSaving.value
+                  ? null
+                  : () async {
+                      if (await addTask(taskNameController.text) &&
+                          context.mounted) {
+                        taskNameController.clear();
+                      }
+                    },
+              child: const Text('追加'),
+            ),
           ],
         ),
         const SizedBox(height: 16),
         Expanded(
-          child: TaskList(
-            tasks: tasksState.value,
-            collapsedParentIds: collapsedParents.value,
-            subtitleBuilder: subtitleParts,
-            onToggleCompletion: toggleCompletion,
-            onToggleCollapse: toggleCollapse,
-            onTapTask: (task) => showEditBottomSheet(task),
-            onDeleteTask: deleteTask,
-            onReorderParents: (oldIndex, newIndex) {
-              final parents = parentTasks(tasksState.value);
-              final updatedParents = List<TaskDto>.from(parents);
-              final moved = updatedParents.removeAt(oldIndex);
-              updatedParents.insert(newIndex, moved);
-              final normalizedParents = updatedParents
-                  .asMap()
-                  .entries
-                  .map((entry) => entry.value.copyWith(orderIndex: entry.key))
-                  .toList();
-              final merged = <TaskDto>[];
-              for (final parent in normalizedParents) {
-                merged.add(parent);
-                merged.addAll(childrenOfParent(tasksState.value, parent.id));
-              }
-              notifyChange(merged);
-            },
-            onReorderChildren: (parentTask, oldIndex, newIndex) {
-              final children = childrenOfParent(
-                tasksState.value,
-                parentTask.id,
-              );
-              final normalizedChildren = reorderChildren(
-                children,
-                oldIndex,
-                newIndex,
-              );
-              notifyChange([
-                ...tasksState.value.where(
-                  (task) => task.parentTaskId != parentTask.id,
-                ),
-                ...normalizedChildren,
-              ]);
-            },
+          child: IgnorePointer(
+            ignoring: isSaving.value,
+            child: TaskList(
+              tasks: tasksState.value,
+              collapsedParentIds: {
+                for (final parent in parentTasks(tasksState.value))
+                  if (!expandedParentIds.value.contains(parent.id)) parent.id,
+              },
+              onAddChild: (parent, name) => addTask(name, parent: parent),
+              subtitleBuilder: subtitleParts,
+              onToggleCompletion: toggleCompletion,
+              onToggleCollapse: toggleCollapse,
+              onTapTask: (task) => showEditBottomSheet(task),
+              onDeleteTask: deleteTask,
+              onReorderParents: (oldIndex, newIndex) async {
+                final parents = parentTasks(tasksState.value);
+                final updatedParents = List<TaskDto>.from(parents);
+                final moved = updatedParents.removeAt(oldIndex);
+                updatedParents.insert(newIndex, moved);
+                final normalizedParents = updatedParents
+                    .asMap()
+                    .entries
+                    .map((entry) => entry.value.copyWith(orderIndex: entry.key))
+                    .toList();
+                final merged = <TaskDto>[];
+                for (final parent in normalizedParents) {
+                  merged.add(parent);
+                  merged.addAll(childrenOfParent(tasksState.value, parent.id));
+                }
+                await notifyChange(merged);
+              },
+              onReorderChildren: (parentTask, oldIndex, newIndex) async {
+                final children = childrenOfParent(
+                  tasksState.value,
+                  parentTask.id,
+                );
+                final normalizedChildren = reorderChildren(
+                  children,
+                  oldIndex,
+                  newIndex,
+                );
+                await notifyChange([
+                  ...tasksState.value.where(
+                    (task) => task.parentTaskId != parentTask.id,
+                  ),
+                  ...normalizedChildren,
+                ]);
+              },
+            ),
           ),
         ),
       ],

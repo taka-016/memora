@@ -1,3 +1,4 @@
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:memora/application/dtos/trip/task_dto.dart';
 
@@ -13,6 +14,7 @@ class TaskList extends StatelessWidget {
     required this.onDeleteTask,
     required this.onReorderParents,
     required this.onReorderChildren,
+    this.onAddChild,
   });
 
   final List<TaskDto> tasks;
@@ -20,6 +22,7 @@ class TaskList extends StatelessWidget {
   final List<String> Function(TaskDto task) subtitleBuilder;
   final void Function(TaskDto task, bool? value) onToggleCompletion;
   final ValueChanged<String> onToggleCollapse;
+  final Future<bool> Function(TaskDto task, String name)? onAddChild;
   final ValueChanged<TaskDto> onTapTask;
   final ValueChanged<TaskDto> onDeleteTask;
   final void Function(int oldIndex, int newIndex) onReorderParents;
@@ -38,6 +41,7 @@ class TaskList extends StatelessWidget {
       itemBuilder: (context, index) {
         final task = parents[index];
         final children = childrenOfParent(tasks, task.id);
+        final addChild = onAddChild;
         final isCollapsed = collapsedParentIds.contains(task.id);
 
         return KeyedSubtree(
@@ -54,6 +58,9 @@ class TaskList extends StatelessWidget {
               onToggleCompletion: (value) => onToggleCompletion(task, value),
               onToggleCollapse: () => onToggleCollapse(task.id),
               onTap: () => onTapTask(task),
+              onAddChild: addChild == null
+                  ? null
+                  : (name) => addChild(task, name),
               onDelete: children.isEmpty ? () => onDeleteTask(task) : null,
               onReorderChildren: (oldIndex, newIndex) =>
                   onReorderChildren(task, oldIndex, newIndex),
@@ -135,6 +142,7 @@ class _ParentTaskCard extends StatelessWidget {
     required this.onReorderChildren,
     required this.buildChildTile,
     this.onDelete,
+    this.onAddChild,
   });
 
   final TaskDto task;
@@ -148,6 +156,7 @@ class _ParentTaskCard extends StatelessWidget {
   final void Function(int oldIndex, int newIndex) onReorderChildren;
   final Widget Function(TaskDto task, int index) buildChildTile;
   final VoidCallback? onDelete;
+  final Future<bool> Function(String)? onAddChild;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +175,9 @@ class _ParentTaskCard extends StatelessWidget {
             onTap: onTap,
             onDelete: onDelete,
           ),
+          if (!isCollapsed)
+            if (onAddChild case final addChild?)
+              _ChildTaskInput(onAdd: addChild),
           if (children.isNotEmpty && !isCollapsed)
             _ChildTaskList(
               parentId: task.id,
@@ -211,24 +223,19 @@ class _ParentTaskTile extends StatelessWidget {
       leading: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Visibility(
-            visible: childrenExist,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: Transform.scale(
-              scale: 1.3,
-              child: IconButton(
-                style: IconButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                iconSize: 32,
-                icon: Icon(isCollapsed ? Icons.expand_more : Icons.expand_less),
-                onPressed: onToggleCollapse,
-                visualDensity: VisualDensity.compact,
+          Transform.scale(
+            scale: 1.3,
+            child: IconButton(
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
+              iconSize: 32,
+              icon: Icon(isCollapsed ? Icons.expand_more : Icons.expand_less),
+              tooltip: isCollapsed ? '子タスクを開く' : '子タスクを閉じる',
+              onPressed: onToggleCollapse,
+              visualDensity: VisualDensity.compact,
             ),
           ),
           Checkbox(
@@ -269,6 +276,43 @@ class _ParentTaskTile extends StatelessWidget {
       ),
       onTap: onTap,
       horizontalTitleGap: 0,
+    );
+  }
+}
+
+class _ChildTaskInput extends HookWidget {
+  const _ChildTaskInput({required this.onAdd});
+
+  final Future<bool> Function(String) onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = useTextEditingController();
+    return Padding(
+      padding: const EdgeInsets.only(left: 32, right: 12, top: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                labelText: '子タスク名',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () async {
+              if (await onAdd(controller.text) && context.mounted) {
+                controller.clear();
+              }
+            },
+            child: const Text('追加'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -333,10 +377,15 @@ class _TaskSubtitle extends StatelessWidget {
 
 List<TaskDto> parentTasks(List<TaskDto> tasks) {
   return tasks.where((task) => task.parentTaskId == null).toList()
-    ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    ..sort(_compareTaskDisplayOrder);
 }
 
 List<TaskDto> childrenOfParent(List<TaskDto> tasks, String parentId) {
   return tasks.where((task) => task.parentTaskId == parentId).toList()
-    ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    ..sort(_compareTaskDisplayOrder);
+}
+
+int _compareTaskDisplayOrder(TaskDto a, TaskDto b) {
+  if (a.isCompleted != b.isCompleted) return a.isCompleted ? 1 : -1;
+  return a.orderIndex.compareTo(b.orderIndex);
 }
