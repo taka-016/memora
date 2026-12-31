@@ -61,7 +61,7 @@ class DvcAvailablePoints {
       uid,
       requested,
       period,
-      singleMonth: end == null,
+      scopeLabel: end == null ? '年月' : '期間',
     );
     if (group == null) return response;
     final data = await _loadData(group.key);

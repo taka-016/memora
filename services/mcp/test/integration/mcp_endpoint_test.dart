@@ -7,6 +7,9 @@ import 'package:memora_core/application/dtos/dvc/dvc_point_usage_dto.dart';
 import 'package:memora_mcp/calendar_events.dart';
 import 'package:memora_mcp/dvc_available_points.dart';
 import 'package:memora_mcp/mcp_endpoint.dart';
+import 'package:memora_mcp/shopping_list.dart';
+import 'package:memora_mcp/trip_tasks.dart';
+import 'package:memora_mcp/firestore_dvc_data.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -33,6 +36,18 @@ void main() {
           calendarReads++;
           return [];
         },
+      ),
+      tripTasks: TripTasks(
+        (_) async => {'group-1': '家族'},
+        (_, _) async => fail('不正な旅行IDで読み取った'),
+      ),
+      shoppingList: ShoppingList(
+        (_) async => {'group-1': '家族'},
+        FirestoreDvcData(
+          client: unavailableClient,
+          runQuery: Uri.parse('https://example.invalid/'),
+          accessToken: () async => fail('買い物リストの取得が呼ばれた'),
+        ),
       ),
       tool: DvcAvailablePoints(
         (uid) async {
@@ -91,6 +106,17 @@ void main() {
     final tools = {
       for (final tool in list?['result']['tools']) tool['name']: tool,
     };
+    expect(
+      tools['get_trip_tasks']?['description'],
+      contains('dueDateはUTCの日時。締切日は利用者の表示地域に変換してから日付を読み取る。'),
+    );
+    expect(tools['get_trip_tasks']?['annotations']['readOnlyHint'], isTrue);
+    expect(tools['get_shopping_list']?['annotations']['readOnlyHint'], isTrue);
+    final (_, invalidTrip) = await post(
+      'tools/call',
+      params: {'name': 'get_trip_tasks', 'arguments': {}},
+    );
+    expect(invalidTrip?['result']['isError'], isTrue);
     final schema = tools['get_dvc_available_points']['inputSchema'];
     expect(tools['get_calendar_events']?['inputSchema']['required'], [
       'startDate',

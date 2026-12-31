@@ -4,20 +4,15 @@ import 'package:memora/domain/entities/trip/task.dart';
 import 'package:memora/infrastructure/mappers/firestore_mapper_value_parser.dart';
 import 'package:memora/infrastructure/mappers/firestore_write_metadata.dart';
 
+import 'package:memora_core/infrastructure/trip/task_firestore_mapper.dart';
+
 class FirestoreTaskMapper {
   static TaskDto fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? {};
-    return TaskDto(
-      id: doc.id,
-      tripId: data['tripId'] as String? ?? '',
-      orderIndex: FirestoreMapperValueParser.asInt(data['orderIndex']),
-      parentTaskId: data['parentTaskId'] as String?,
-      name: data['name'] as String? ?? '',
-      isCompleted: data['isCompleted'] as bool? ?? false,
-      dueDate: FirestoreMapperValueParser.asDateTime(data['dueDate']),
-      memo: data['memo'] as String?,
-      assignedMemberId: data['assignedMemberId'] as String?,
-    );
+    return TaskFirestoreMapper.fromFields(doc.id, {
+      ...data,
+      'dueDate': FirestoreMapperValueParser.asDateTime(data['dueDate']),
+    });
   }
 
   static Map<String, dynamic> toCreateFirestore(

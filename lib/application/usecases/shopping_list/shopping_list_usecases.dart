@@ -1,28 +1,11 @@
 import 'package:memora/application/dtos/shopping_list_item_dto.dart';
 import 'package:memora/application/mappers/shopping_list_item_mapper.dart';
-import 'package:memora/application/queries/shopping_list_query_service.dart';
 import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/domain/entities/shopping_list_item.dart';
 import 'package:memora/domain/repositories/shopping_list_repository.dart';
 import 'package:uuid/uuid.dart';
 
-class WatchUncheckedShoppingItemsUseCase {
-  const WatchUncheckedShoppingItemsUseCase(this._query);
-  final ShoppingListQueryService _query;
-
-  Stream<List<ShoppingListItemDto>> execute(String groupId) =>
-      _query.watchUnchecked(groupId);
-}
-
-class GetShoppingHistoryUseCase {
-  const GetShoppingHistoryUseCase(this._query);
-  final ShoppingListQueryService _query;
-
-  Future<ShoppingHistoryPage> execute(
-    String groupId, {
-    ShoppingHistoryCursor? after,
-  }) => _query.getHistory(groupId, after: after);
-}
+export 'package:memora_core/application/usecases/shopping_list/shopping_list_read_usecases.dart';
 
 class AddShoppingItemUseCase {
   const AddShoppingItemUseCase(this._repository);

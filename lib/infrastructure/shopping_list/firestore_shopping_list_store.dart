@@ -13,6 +13,8 @@ import 'package:memora/domain/repositories/shopping_list_repository.dart';
 import 'package:memora/infrastructure/services/firestore_version_check.dart';
 import 'package:memora/infrastructure/shopping_list/shopping_history_paging.dart';
 
+import 'package:memora_core/infrastructure/shopping_list/shopping_list_firestore_mapper.dart';
+
 class FirestoreShoppingListStore
     implements ShoppingListRepository, ShoppingListQueryService {
   FirestoreShoppingListStore(this._firestore);
@@ -20,7 +22,7 @@ class FirestoreShoppingListStore
   final FirebaseFirestore _firestore;
 
   CollectionReference<Map<String, dynamic>> get _items =>
-      _firestore.collection('shopping_list_items');
+      _firestore.collection(ShoppingListFirestoreMapper.collection);
 
   Future<String> _documentId(String groupId, String name) async {
     final bytes = utf8.encode(jsonEncode([groupId, name]));
@@ -44,15 +46,10 @@ class FirestoreShoppingListStore
   };
 
   ShoppingListItemDto _dto(Map<String, dynamic> data) {
-    return ShoppingListItemDto(
-      id: data['id'] as String,
-      groupId: data['groupId'] as String,
-      name: data['name'] as String,
-      quantity: data['quantity'] as String,
-      isListed: data['isListed'] as bool,
-      purchasedAt: (data['purchasedAt'] as Timestamp?)?.toDate(),
-      version: data['version'] as int,
-    );
+    return ShoppingListFirestoreMapper.fromFields({
+      ...data,
+      'purchasedAt': (data['purchasedAt'] as Timestamp?)?.toDate(),
+    });
   }
 
   @override
@@ -122,21 +119,12 @@ class FirestoreShoppingListStore
   @override
   Stream<List<ShoppingListItemDto>> watchUnchecked(String groupId) => _items
       .where('groupId', isEqualTo: groupId)
-      .where('isListed', isEqualTo: true)
+      .where(ShoppingListFirestoreMapper.listedField, isEqualTo: true)
       .snapshots(includeMetadataChanges: true)
       .where((snapshot) => !snapshot.metadata.hasPendingWrites)
       .map((snapshot) {
         final data = snapshot.docs.map((doc) => doc.data()).toList()
-          ..sort((a, b) {
-            final first = a['updatedAt'] as Timestamp?;
-            final second = b['updatedAt'] as Timestamp?;
-            final date = first == null
-                ? (second == null ? 0 : -1)
-                : (second == null ? 1 : first.compareTo(second));
-            return date == 0
-                ? (a['id'] as String).compareTo(b['id'] as String)
-                : date;
-          });
+          ..sort(ShoppingListFirestoreMapper.compareUnchecked<Timestamp>);
         return data.map(_dto).toList();
       });
 
@@ -145,17 +133,16 @@ class FirestoreShoppingListStore
     String groupId, {
     ShoppingHistoryCursor? after,
   }) async {
-    final last = after?.lastItem;
     var query = _items
         .where('groupId', isEqualTo: groupId)
-        .where('purchasedAt', isNull: false)
-        .orderBy('purchasedAt', descending: true)
+        .where(ShoppingListFirestoreMapper.purchasedAtField, isNull: false)
+        .orderBy(ShoppingListFirestoreMapper.purchasedAtField, descending: true)
         .orderBy(FieldPath.documentId, descending: true)
         .limit(shoppingHistoryPageSize + 1);
-    if (last != null) {
+    if (after != null) {
       query = query.startAfter([
-        Timestamp.fromDate(last.purchasedAt!),
-        await _documentId(last.groupId, last.name),
+        Timestamp.fromDate(after.purchasedAt),
+        await _documentId(groupId, after.name),
       ]);
     }
     final snapshot = await query.get();

@@ -80,6 +80,7 @@ class CalendarEvents {
       uid,
       groupName,
       scope,
+      scopeLabel: '期間',
     );
     if (group == null) return response;
     final results = await Future.wait([
