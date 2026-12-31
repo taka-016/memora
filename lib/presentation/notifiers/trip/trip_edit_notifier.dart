@@ -19,7 +19,15 @@ class TripEditNotifier extends _$TripEditNotifier {
     state = state.copyWith(draft: draft);
   }
 
+  Future<bool> saveDraft(TripEntryDto draft, TripEditSave onSave) =>
+      _runSave(() => onSave(draft));
+
   Future<void> saveTasks(List<TaskDto> tasks, TripEditSave onSave) async {
+    const failure = ApplicationValidationException(
+      'タスクの保存を実行できませんでした。もう一度お試しください',
+    );
+    if (state.isSaving) throw failure;
+
     final tasksToSave = List<TaskDto>.unmodifiable(tasks);
     final saved = state.saved;
     if (saved.id.isEmpty) {
@@ -27,16 +35,10 @@ class TripEditNotifier extends _$TripEditNotifier {
       return;
     }
 
-    const failure = ApplicationValidationException(
-      'タスクの保存を実行できませんでした。もう一度お試しください',
-    );
-    if (state.isSavingTasks) throw failure;
-
-    state = state.copyWith(isSavingTasks: true);
-    try {
+    final succeeded = await _runSave(() async {
       final updated = saved.copyWith(tasks: tasksToSave);
-      if (!await onSave(updated)) throw failure;
-      if (!ref.mounted) return;
+      if (!await onSave(updated)) return false;
+      if (!ref.mounted) return true;
 
       final version = updated.version;
       final savedTrip = updated.copyWith(
@@ -49,8 +51,18 @@ class TripEditNotifier extends _$TripEditNotifier {
           version: savedTrip.version,
         ),
       );
+      return true;
+    });
+    if (!succeeded) throw failure;
+  }
+
+  Future<bool> _runSave(Future<bool> Function() save) async {
+    if (state.isSaving) return false;
+    state = state.copyWith(isSaving: true);
+    try {
+      return await save();
     } finally {
-      if (ref.mounted) state = state.copyWith(isSavingTasks: false);
+      if (ref.mounted) state = state.copyWith(isSaving: false);
     }
   }
 }

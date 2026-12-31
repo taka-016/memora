@@ -4,24 +4,24 @@ class TripEditState {
   const TripEditState({
     required this.saved,
     required this.draft,
-    this.isSavingTasks = false,
+    this.isSaving = false,
   });
 
   final TripEntryDto saved;
   final TripEntryDto draft;
-  final bool isSavingTasks;
+  final bool isSaving;
 
   bool get isDirty => draft != saved;
 
   TripEditState copyWith({
     TripEntryDto? saved,
     TripEntryDto? draft,
-    bool? isSavingTasks,
+    bool? isSaving,
   }) {
     return TripEditState(
       saved: saved ?? this.saved,
       draft: draft ?? this.draft,
-      isSavingTasks: isSavingTasks ?? this.isSavingTasks,
+      isSaving: isSaving ?? this.isSaving,
     );
   }
 }

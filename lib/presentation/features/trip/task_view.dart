@@ -8,6 +8,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:memora/application/dtos/group/group_member_dto.dart';
 import 'package:memora/application/dtos/trip/task_dto.dart';
+import 'package:memora/application/services/trip/trip_task_completion.dart';
 import 'package:memora/core/app_logger.dart';
 import 'package:memora/presentation/features/trip/task_edit_bottom_sheet.dart';
 import 'package:memora/presentation/features/trip/task_list.dart';
@@ -59,17 +60,9 @@ class TaskView extends HookConsumerWidget {
       try {
         final updated = await update();
         if (!context.mounted || route?.isActive == false) return false;
-        final parentsToReopen = {
-          for (final task in updated)
-            if (!task.isCompleted) ?task.parentTaskId,
-        };
-        final normalized = _normalizeOrder([
-          for (final task in updated)
-            if (task.isCompleted && parentsToReopen.contains(task.id))
-              task.copyWith(isCompleted: false)
-            else
-              task,
-        ]);
+        final normalized = _normalizeOrder(
+          reopenParentsOfIncompleteTasks(updated),
+        );
         await onChanged(normalized);
         if (!context.mounted || route?.isActive == false) return false;
         tasksState.value = normalized;

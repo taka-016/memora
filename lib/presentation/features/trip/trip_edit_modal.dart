@@ -138,16 +138,14 @@ class TripEditModal extends HookConsumerWidget {
       );
     }
 
-    void showTaskView() {
-      expandedSection.value = TripEditExpandedSection.tasks;
-    }
-
-    void showItineraryView() {
-      expandedSection.value = TripEditExpandedSection.itinerary;
+    void showSection(TripEditExpandedSection section) {
+      if (!ref.read(provider).isSaving) expandedSection.value = section;
     }
 
     Future<void> handleSave() async {
+      if (ref.read(provider).isSaving) return;
       errorMessage.value = null;
+      final route = ModalRoute.of(context);
       final tripToSave = currentDraft();
       final selectedStart = tripToSave.startDate;
       final selectedEnd = tripToSave.endDate;
@@ -171,7 +169,7 @@ class TripEditModal extends HookConsumerWidget {
         final sortedItineraryItems = sortItineraryItems(
           currentItineraryItems(),
         );
-        final succeeded = await onSave(
+        final succeeded = await notifier.saveDraft(
           tripToSave.copyWith(
             startDate: selectedStart,
             endDate: selectedEnd,
@@ -179,23 +177,23 @@ class TripEditModal extends HookConsumerWidget {
             tasks: sortedTasks,
             itineraryItems: sortedItineraryItems,
           ),
+          onSave,
         );
+        if (!context.mounted || route?.isCurrent == false) return;
         if (!succeeded) {
           errorMessage.value = '保存を実行できませんでした。しばらくしてからもう一度お試しください';
           return;
         }
-        if (context.mounted) {
-          Navigator.of(context).pop();
-        }
+        Navigator.of(context).pop();
       } on ApplicationValidationException catch (e) {
-        errorMessage.value = e.message;
+        if (context.mounted) errorMessage.value = e.message;
       } catch (e, stack) {
         logger.e(
           'TripEditModal.handleSave: ${e.toString()}',
           error: e,
           stackTrace: stack,
         );
-        errorMessage.value = 'エラーが発生しました: $e';
+        if (context.mounted) errorMessage.value = 'エラーが発生しました: $e';
       }
     }
 
@@ -234,17 +232,25 @@ class TripEditModal extends HookConsumerWidget {
           buildErrorBanner(),
           const SizedBox(height: 16),
           Expanded(
-            child: TripEditFormView(
-              value: editState.draft,
-              locations: currentLocations(),
-              mapViewBuilder: mapViewBuilder,
-              configuredYear: tripEntry?.year ?? year,
-              clock: clock,
-              onChanged: updateDraftTripEntry,
-              onItineraryManagementRequested: showItineraryView,
-              onTaskManagementRequested: showTaskView,
-              onLocationCreated: saveTripLocation,
-              onLocationDeleted: deleteTripLocation,
+            child: ExcludeFocus(
+              excluding: editState.isSaving,
+              child: IgnorePointer(
+                ignoring: editState.isSaving,
+                child: TripEditFormView(
+                  value: editState.draft,
+                  locations: currentLocations(),
+                  mapViewBuilder: mapViewBuilder,
+                  configuredYear: tripEntry?.year ?? year,
+                  clock: clock,
+                  onChanged: updateDraftTripEntry,
+                  onItineraryManagementRequested: () =>
+                      showSection(TripEditExpandedSection.itinerary),
+                  onTaskManagementRequested: () =>
+                      showSection(TripEditExpandedSection.tasks),
+                  onLocationCreated: saveTripLocation,
+                  onLocationDeleted: deleteTripLocation,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -253,7 +259,8 @@ class TripEditModal extends HookConsumerWidget {
             children: [
               TextButton(
                 onPressed: () async {
-                  if (!ref.read(provider).isDirty) {
+                  final current = ref.read(provider);
+                  if (!current.isDirty || current.isSaving) {
                     Navigator.of(context).pop();
                     return;
                   }
@@ -269,11 +276,11 @@ class TripEditModal extends HookConsumerWidget {
                     Navigator.of(context).pop();
                   }
                 },
-                child: const Text('キャンセル'),
+                child: Text(editState.isSaving ? '閉じる' : 'キャンセル'),
               ),
               const SizedBox(width: 8),
               ElevatedButton(
-                onPressed: handleSave,
+                onPressed: editState.isSaving ? null : handleSave,
                 child: Text(tripEntry != null ? '更新' : '作成'),
               ),
             ],
@@ -316,8 +323,9 @@ class TripEditModal extends HookConsumerWidget {
     }
 
     final screenSize = MediaQuery.sizeOf(context);
+    final isSavingTrip = editState.isSaving && expandedSection.value == null;
     return PopScope(
-      canPop: !editState.isDirty,
+      canPop: !editState.isDirty || isSavingTrip,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) {
           return;
