@@ -42,6 +42,7 @@ class FirestoreShoppingListStore
     'purchasedAt': item.purchasedAt == null
         ? null
         : Timestamp.fromDate(item.purchasedAt!),
+    'purchaseCount': item.purchaseCount,
     'version': item.version,
   };
 
@@ -49,6 +50,8 @@ class FirestoreShoppingListStore
     return ShoppingListFirestoreMapper.fromFields({
       ...data,
       'purchasedAt': (data['purchasedAt'] as Timestamp?)?.toDate(),
+      'createdAt': (data['createdAt'] as Timestamp?)?.toDate(),
+      'updatedAt': (data['updatedAt'] as Timestamp?)?.toDate(),
     });
   }
 

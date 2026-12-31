@@ -10,6 +10,7 @@ class ShoppingListItemMapper {
         quantity: item.quantity,
         isListed: item.isListed,
         purchasedAt: item.purchasedAt,
+        purchaseCount: item.purchaseCount,
         version: item.version,
       );
 
@@ -21,6 +22,7 @@ class ShoppingListItemMapper {
         quantity: item.quantity,
         isListed: item.isListed,
         purchasedAt: item.purchasedAt,
+        purchaseCount: item.purchaseCount,
         version: item.version,
       );
 }
