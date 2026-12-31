@@ -117,6 +117,35 @@ void main() {
       expect(saved.last.version, 4);
     });
 
+    testWidgets('旅行の作成待ちにはタスク管理を開いたり作成を再実行したりできない', (tester) async {
+      final saving = Completer<bool>();
+      var saveCount = 0;
+      await tester.pumpWidget(
+        _createDialogApp(
+          onSave: (_) {
+            saveCount++;
+            return saving.future;
+          },
+        ),
+      );
+      await tester.tap(find.text('モーダルを開く'));
+      await tester.pumpAndSettle();
+      final tasksButton = find.widgetWithText(ElevatedButton, 'タスク');
+      await tester.ensureVisible(tasksButton);
+      await tester.tap(find.text('作成'));
+      await tester.pump();
+
+      await tester.tap(find.text('作成'));
+      await tester.tap(tasksButton, warnIfMissed: false);
+      await tester.pump();
+
+      expect(saveCount, 1);
+      expect(find.byKey(const Key('task_view_root')), findsNothing);
+      saving.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.byType(TripEditModal), findsNothing);
+    });
+
     testWidgets('タスク保存の応答がなくても旅行編集を閉じられる', (tester) async {
       final saving = Completer<bool>();
       var saveStarted = false;
