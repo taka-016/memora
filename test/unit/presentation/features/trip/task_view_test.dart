@@ -102,6 +102,43 @@ void main() {
       expect(_uuidV7Pattern.hasMatch(lastChanged.first.id), isTrue);
     });
 
+    testWidgets('子タスクがない親タスクを開いて子タスクを追加できる', (tester) async {
+      List<TaskDto> updated = [];
+      await tester.pumpWidget(
+        _wrapWithApp(
+          TaskView(
+            tripId: 'trip-1',
+            tasks: [
+              TaskDto(
+                id: 'parent',
+                tripId: 'trip-1',
+                orderIndex: 0,
+                name: '準備',
+                isCompleted: false,
+              ),
+            ],
+            groupMembers: members,
+            onChanged: (tasks) {
+              updated = tasks;
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.expand_more));
+      await tester.pump();
+      final card = find.byKey(const Key('parent_item_parent'));
+      await tester.enterText(
+        find.descendant(of: card, matching: find.byType(TextField)),
+        'ホテル予約',
+      );
+      await tester.tap(find.descendant(of: card, matching: find.text('追加')));
+      await tester.pumpAndSettle();
+
+      expect(updated.last.parentTaskId, 'parent');
+      expect(find.text('ホテル予約'), findsOneWidget);
+    });
+
     testWidgets('チェックボックスで完了状態が更新されること', (tester) async {
       List<TaskDto> lastChanged = [];
       final tasks = [

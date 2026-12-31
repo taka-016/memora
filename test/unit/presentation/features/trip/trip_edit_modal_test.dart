@@ -43,6 +43,52 @@ Widget _createDialogApp({
 
 void main() {
   group('TripEditModal', () {
+    testWidgets('タスク追加は旅行の下書きと分けて即時保存され、次の保存にバージョンを引き継ぐ', (tester) async {
+      final saved = <TripEntryDto>[];
+      await tester.pumpWidget(
+        _createDialogApp(
+          tripEntry: const TripEntryDto(
+            version: 3,
+            id: 'trip-1',
+            groupId: 'test-group-id',
+            year: 2024,
+            name: '沖縄旅行',
+          ),
+          onSave: (trip) async {
+            saved.add(trip);
+            return true;
+          },
+        ),
+      );
+      await tester.tap(find.text('モーダルを開く'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '沖縄旅行'),
+        '旅行名の下書き',
+      );
+      final tasksButton = find.widgetWithText(ElevatedButton, 'タスク');
+      await tester.ensureVisible(tasksButton);
+      await tester.tap(tasksButton);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('task_name_field')), 'ホテル予約');
+      await tester.tap(find.text('追加'));
+      await tester.pumpAndSettle();
+
+      expect(saved.single.name, '沖縄旅行');
+      expect(saved.single.tasks!.single.name, 'ホテル予約');
+      expect(saved.single.version, 3);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('更新'));
+      await tester.pumpAndSettle();
+
+      expect(saved.last.name, '旅行名の下書き');
+      expect(saved.last.tasks!.single.name, 'ホテル予約');
+      expect(saved.last.version, 4);
+    });
+
     testWidgets('編集モードで既存旅行の情報がフォームに表示されること', (tester) async {
       final tripEntry = TripEntryDto(
         id: 'test-trip-id',
