@@ -374,6 +374,7 @@ class TripEditModal extends HookConsumerWidget {
       },
       child: Dialog(
         alignment: Alignment.topCenter,
+        insetAnimationDuration: Duration.zero,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         child: Material(
           type: MaterialType.card,
