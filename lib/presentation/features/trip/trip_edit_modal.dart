@@ -355,6 +355,7 @@ class TripEditModal extends HookConsumerWidget {
       }
     }
 
+    final screenSize = MediaQuery.sizeOf(context);
     return PopScope(
       canPop: !editState.isDirty,
       onPopInvokedWithResult: (didPop, result) async {
@@ -372,12 +373,13 @@ class TripEditModal extends HookConsumerWidget {
         }
       },
       child: Dialog(
+        alignment: Alignment.topCenter,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         child: Material(
           type: MaterialType.card,
           child: Container(
-            width: MediaQuery.of(context).size.width * 0.95,
-            height: MediaQuery.of(context).size.height * 0.8,
+            width: screenSize.width * 0.95,
+            height: screenSize.height * 0.8,
             padding: const EdgeInsets.all(24),
             child: buildDialogContent(),
           ),
