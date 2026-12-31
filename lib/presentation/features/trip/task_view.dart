@@ -59,7 +59,17 @@ class TaskView extends HookConsumerWidget {
       try {
         final updated = await update();
         if (!context.mounted || route?.isActive == false) return false;
-        final normalized = _normalizeOrder(updated);
+        final parentsToReopen = {
+          for (final task in updated)
+            if (!task.isCompleted) ?task.parentTaskId,
+        };
+        final normalized = _normalizeOrder([
+          for (final task in updated)
+            if (task.isCompleted && parentsToReopen.contains(task.id))
+              task.copyWith(isCompleted: false)
+            else
+              task,
+        ]);
         await onChanged(normalized);
         if (!context.mounted || route?.isActive == false) return false;
         tasksState.value = normalized;
