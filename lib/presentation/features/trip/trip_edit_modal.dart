@@ -14,12 +14,10 @@ import 'package:memora/core/app_logger.dart';
 import 'package:memora/presentation/features/trip/itinerary_view.dart';
 import 'package:memora/presentation/features/trip/task_view.dart';
 import 'package:memora/presentation/features/trip/trip_edit_form_view.dart';
-import 'package:memora/presentation/notifiers/shared/edit_state_notifier.dart';
+import 'package:memora/presentation/notifiers/trip/trip_edit_notifier.dart';
 import 'package:memora/presentation/shared/dialogs/edit_discard_confirm_dialog.dart';
 
 enum TripEditExpandedSection { itinerary, tasks }
-
-typedef TripEditSave = Future<bool> Function(TripEntryDto tripEntry);
 
 class TripEditModal extends HookConsumerWidget {
   const TripEditModal({
@@ -48,11 +46,9 @@ class TripEditModal extends HookConsumerWidget {
         ref.watch<MapViewBuilder>(mapViewBuilderProvider));
     final errorMessage = useState<String?>(null);
     final expandedSection = useState<TripEditExpandedSection?>(null);
-    final editStateNotifier = ref.read(editStateNotifierProvider.notifier);
-    final editState = ref.watch(editStateNotifierProvider);
     final clock = ref.watch(appClockProvider);
 
-    final initialTripForComparison = useMemoized(() {
+    final initialTrip = useMemoized(() {
       final existingTripEntry = tripEntry;
       final tripYearValue = existingTripEntry?.year ?? year ?? clock.now().year;
       return TripEntryDto(
@@ -76,35 +72,32 @@ class TripEditModal extends HookConsumerWidget {
       );
     }, [groupId, tripEntry, year, initialDate, clock]);
 
-    final draftTripEntry = useState(initialTripForComparison);
+    final session = useMemoized(Object.new);
+    final provider = tripEditNotifierProvider(session, initialTrip);
+    final editState = ref.watch(provider);
+    final notifier = ref.read(provider.notifier);
+
+    TripEntryDto currentDraft() => ref.read(provider).draft;
 
     List<LocationDto> currentLocations() =>
-        List<LocationDto>.from(draftTripEntry.value.locations ?? const []);
+        List<LocationDto>.from(currentDraft().locations ?? const []);
 
     List<TaskDto> currentTasks() =>
-        List<TaskDto>.from(draftTripEntry.value.tasks ?? const []);
+        List<TaskDto>.from(currentDraft().tasks ?? const []);
 
     List<ItineraryItemDto> currentItineraryItems() =>
-        List<ItineraryItemDto>.from(
-          draftTripEntry.value.itineraryItems ?? const [],
-        );
+        List<ItineraryItemDto>.from(currentDraft().itineraryItems ?? const []);
 
     void updateDraftTripEntry(TripEntryDto tripEntry) {
-      draftTripEntry.value = tripEntry;
+      notifier.updateDraft(tripEntry);
       errorMessage.value = null;
     }
 
     void updateDraftItineraryItems(List<ItineraryItemDto> itineraryItems) {
       updateDraftTripEntry(
-        draftTripEntry.value.copyWith(
+        currentDraft().copyWith(
           itineraryItems: List<ItineraryItemDto>.from(itineraryItems),
         ),
-      );
-    }
-
-    void updateDraftTasks(List<TaskDto> tasks) {
-      updateDraftTripEntry(
-        draftTripEntry.value.copyWith(tasks: List<TaskDto>.from(tasks)),
       );
     }
 
@@ -116,8 +109,9 @@ class TripEditModal extends HookConsumerWidget {
           location.name ??
           await getNearbyLocationNameUsecase.execute(location.coordinate);
       final locationToSave = location.copyWith(name: locationName);
+      if (!context.mounted) return locationToSave;
       updateDraftTripEntry(
-        draftTripEntry.value.copyWith(
+        currentDraft().copyWith(
           locations: [
             ...currentLocations().where((current) => current.id != location.id),
             locationToSave,
@@ -129,7 +123,7 @@ class TripEditModal extends HookConsumerWidget {
 
     Future<void> deleteTripLocation(LocationDto location) async {
       updateDraftTripEntry(
-        draftTripEntry.value.copyWith(
+        currentDraft().copyWith(
           locations: currentLocations()
               .where((current) => current.id != location.id)
               .toList(),
@@ -144,29 +138,15 @@ class TripEditModal extends HookConsumerWidget {
       );
     }
 
-    void updateDirtyState() {
-      final isDirty = draftTripEntry.value != initialTripForComparison;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        editStateNotifier.setDirty(isDirty);
-      });
-    }
-
-    useEffect(() {
-      updateDirtyState();
-      return null;
-    }, [draftTripEntry.value, initialTripForComparison]);
-
-    void showTaskView() {
-      expandedSection.value = TripEditExpandedSection.tasks;
-    }
-
-    void showItineraryView() {
-      expandedSection.value = TripEditExpandedSection.itinerary;
+    void showSection(TripEditExpandedSection section) {
+      if (!ref.read(provider).isSaving) expandedSection.value = section;
     }
 
     Future<void> handleSave() async {
+      if (ref.read(provider).isSaving) return;
       errorMessage.value = null;
-      final tripToSave = draftTripEntry.value;
+      final route = ModalRoute.of(context);
+      final tripToSave = currentDraft();
       final selectedStart = tripToSave.startDate;
       final selectedEnd = tripToSave.endDate;
       final tripYearValue = tripEntry?.year ?? year ?? clock.now().year;
@@ -189,7 +169,7 @@ class TripEditModal extends HookConsumerWidget {
         final sortedItineraryItems = sortItineraryItems(
           currentItineraryItems(),
         );
-        final succeeded = await onSave(
+        final succeeded = await notifier.saveDraft(
           tripToSave.copyWith(
             startDate: selectedStart,
             endDate: selectedEnd,
@@ -197,24 +177,23 @@ class TripEditModal extends HookConsumerWidget {
             tasks: sortedTasks,
             itineraryItems: sortedItineraryItems,
           ),
+          onSave,
         );
+        if (!context.mounted || route?.isCurrent == false) return;
         if (!succeeded) {
           errorMessage.value = '保存を実行できませんでした。しばらくしてからもう一度お試しください';
           return;
         }
-        editStateNotifier.reset();
-        if (context.mounted) {
-          Navigator.of(context).pop();
-        }
+        Navigator.of(context).pop();
       } on ApplicationValidationException catch (e) {
-        errorMessage.value = e.message;
+        if (context.mounted) errorMessage.value = e.message;
       } catch (e, stack) {
         logger.e(
           'TripEditModal.handleSave: ${e.toString()}',
           error: e,
           stackTrace: stack,
         );
-        errorMessage.value = 'エラーが発生しました: $e';
+        if (context.mounted) errorMessage.value = 'エラーが発生しました: $e';
       }
     }
 
@@ -253,17 +232,25 @@ class TripEditModal extends HookConsumerWidget {
           buildErrorBanner(),
           const SizedBox(height: 16),
           Expanded(
-            child: TripEditFormView(
-              value: draftTripEntry.value,
-              locations: currentLocations(),
-              mapViewBuilder: mapViewBuilder,
-              configuredYear: tripEntry?.year ?? year,
-              clock: clock,
-              onChanged: updateDraftTripEntry,
-              onItineraryManagementRequested: showItineraryView,
-              onTaskManagementRequested: showTaskView,
-              onLocationCreated: saveTripLocation,
-              onLocationDeleted: deleteTripLocation,
+            child: ExcludeFocus(
+              excluding: editState.isSaving,
+              child: IgnorePointer(
+                ignoring: editState.isSaving,
+                child: TripEditFormView(
+                  value: editState.draft,
+                  locations: currentLocations(),
+                  mapViewBuilder: mapViewBuilder,
+                  configuredYear: tripEntry?.year ?? year,
+                  clock: clock,
+                  onChanged: updateDraftTripEntry,
+                  onItineraryManagementRequested: () =>
+                      showSection(TripEditExpandedSection.itinerary),
+                  onTaskManagementRequested: () =>
+                      showSection(TripEditExpandedSection.tasks),
+                  onLocationCreated: saveTripLocation,
+                  onLocationDeleted: deleteTripLocation,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -272,8 +259,8 @@ class TripEditModal extends HookConsumerWidget {
             children: [
               TextButton(
                 onPressed: () async {
-                  if (!editState.isDirty) {
-                    editStateNotifier.reset();
+                  final current = ref.read(provider);
+                  if (!current.isDirty || current.isSaving) {
                     Navigator.of(context).pop();
                     return;
                   }
@@ -286,15 +273,14 @@ class TripEditModal extends HookConsumerWidget {
                   }
 
                   if (shouldClose) {
-                    editStateNotifier.reset();
                     Navigator.of(context).pop();
                   }
                 },
-                child: const Text('キャンセル'),
+                child: Text(editState.isSaving ? '閉じる' : 'キャンセル'),
               ),
               const SizedBox(width: 8),
               ElevatedButton(
-                onPressed: handleSave,
+                onPressed: editState.isSaving ? null : handleSave,
                 child: Text(tripEntry != null ? '更新' : '作成'),
               ),
             ],
@@ -308,10 +294,13 @@ class TripEditModal extends HookConsumerWidget {
         case TripEditExpandedSection.tasks:
           return TaskView(
             tripId: tripEntry?.id,
-            tasks: currentTasks(),
+            tasks: editState.draft.tasks ?? const [],
             groupMembers: groupMembers,
-            tripStartDate: draftTripEntry.value.startDate,
-            onChanged: updateDraftTasks,
+            tripStartDate: editState.draft.startDate,
+            onChanged: (tasks) async {
+              await notifier.saveTasks(tasks, onSave);
+              if (context.mounted) errorMessage.value = null;
+            },
             onClose: () => expandedSection.value = null,
           );
         case TripEditExpandedSection.itinerary:
@@ -319,7 +308,7 @@ class TripEditModal extends HookConsumerWidget {
             clock: clock,
             tripId: tripEntry?.id,
             groupId: groupId,
-            tripStartDate: draftTripEntry.value.startDate,
+            tripStartDate: editState.draft.startDate,
             items: currentItineraryItems(),
             locations: currentLocations(),
             onLocationCreated: saveTripLocation,
@@ -333,11 +322,12 @@ class TripEditModal extends HookConsumerWidget {
       }
     }
 
+    final screenSize = MediaQuery.sizeOf(context);
+    final isSavingTrip = editState.isSaving && expandedSection.value == null;
     return PopScope(
-      canPop: !editState.isDirty,
+      canPop: !editState.isDirty || isSavingTrip,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) {
-          editStateNotifier.reset();
           return;
         }
         final shouldClose = await EditDiscardConfirmDialog.show(context);
@@ -345,17 +335,18 @@ class TripEditModal extends HookConsumerWidget {
           return;
         }
         if (shouldClose) {
-          editStateNotifier.reset();
           Navigator.of(context).pop();
         }
       },
       child: Dialog(
+        alignment: Alignment.topCenter,
+        insetAnimationDuration: Duration.zero,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         child: Material(
           type: MaterialType.card,
           child: Container(
-            width: MediaQuery.of(context).size.width * 0.95,
-            height: MediaQuery.of(context).size.height * 0.8,
+            width: screenSize.width * 0.95,
+            height: screenSize.height * 0.8,
             padding: const EdgeInsets.all(24),
             child: buildDialogContent(),
           ),

@@ -73,6 +73,23 @@ void main() {
       expect(result.map((task) => task.id), ['child-1', 'child-2']);
     });
 
+    test('親タスクと子タスクはそれぞれ完了済みを未完了より後に並べる', () {
+      final mixed = [
+        ...tasks.map((task) => task.copyWith(isCompleted: true)),
+        tasks[0].copyWith(id: 'parent-2', orderIndex: 1),
+        tasks[1].copyWith(id: 'child-2', orderIndex: 1),
+      ];
+
+      expect(parentTasks(mixed).map((task) => task.id), [
+        'parent-2',
+        'parent-1',
+      ]);
+      expect(childrenOfParent(mixed, 'parent-1').map((task) => task.id), [
+        'child-2',
+        'child-1',
+      ]);
+    });
+
     testWidgets('親子タスク一覧を表示できること', (tester) async {
       await tester.pumpWidget(
         _wrapWithApp(
