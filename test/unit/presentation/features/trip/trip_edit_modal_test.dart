@@ -92,6 +92,43 @@ void main() {
       expect(saved.last.version, 4);
     });
 
+    testWidgets('タスク保存の応答がなくても旅行編集を閉じられる', (tester) async {
+      final saving = Completer<bool>();
+      var saveStarted = false;
+      await tester.pumpWidget(
+        _createDialogApp(
+          tripEntry: const TripEntryDto(
+            version: 1,
+            id: 'trip-1',
+            groupId: 'test-group-id',
+            year: 2024,
+          ),
+          onSave: (_) {
+            saveStarted = true;
+            return saving.future;
+          },
+        ),
+      );
+      await tester.tap(find.text('モーダルを開く'));
+      await tester.pumpAndSettle();
+      final tasksButton = find.widgetWithText(ElevatedButton, 'タスク');
+      await tester.ensureVisible(tasksButton);
+      await tester.tap(tasksButton);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('task_name_field')), 'ホテル予約');
+      await tester.tap(find.text('追加'));
+      await tester.pump();
+      expect(saveStarted, isTrue);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TripEditModal), findsNothing);
+      saving.complete(true);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('保存待ちにタスク編集シートを閉じても旅行編集は閉じない', (tester) async {
       final saving = Completer<bool>();
       await tester.pumpWidget(
