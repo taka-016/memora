@@ -78,7 +78,6 @@ class TripEditModal extends HookConsumerWidget {
 
     final savedTripEntry = useState(initialTripForComparison);
     final draftTripEntry = useState(initialTripForComparison);
-    final isSaving = useState(false);
 
     List<LocationDto> currentLocations() =>
         List<LocationDto>.from(draftTripEntry.value.locations ?? const []);
@@ -111,28 +110,24 @@ class TripEditModal extends HookConsumerWidget {
         return;
       }
 
-      isSaving.value = true;
-      try {
-        final updated = saved.copyWith(tasks: tasks);
-        if (!await onSave(updated)) {
-          throw const ApplicationValidationException(
-            'タスクの保存を実行できませんでした。もう一度お試しください',
-          );
-        }
-        if (!context.mounted) return;
-        final version = updated.version;
-        savedTripEntry.value = updated.copyWith(
-          version: version == null ? null : version + 1,
+      final route = ModalRoute.of(context);
+      final updated = saved.copyWith(tasks: tasks);
+      if (!await onSave(updated)) {
+        throw const ApplicationValidationException(
+          'タスクの保存を実行できませんでした。もう一度お試しください',
         );
-        updateDraftTripEntry(
-          draftTripEntry.value.copyWith(
-            tasks: tasks,
-            version: savedTripEntry.value.version,
-          ),
-        );
-      } finally {
-        if (context.mounted) isSaving.value = false;
       }
+      if (!context.mounted || route?.isActive == false) return;
+      final version = updated.version;
+      savedTripEntry.value = updated.copyWith(
+        version: version == null ? null : version + 1,
+      );
+      updateDraftTripEntry(
+        draftTripEntry.value.copyWith(
+          tasks: tasks,
+          version: savedTripEntry.value.version,
+        ),
+      );
     }
 
     Future<LocationDto> saveTripLocation(LocationDto location) async {
@@ -361,13 +356,12 @@ class TripEditModal extends HookConsumerWidget {
     }
 
     return PopScope(
-      canPop: !isSaving.value && !editState.isDirty,
+      canPop: !editState.isDirty,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) {
           editStateNotifier.reset();
           return;
         }
-        if (isSaving.value) return;
         final shouldClose = await EditDiscardConfirmDialog.show(context);
         if (!context.mounted) {
           return;

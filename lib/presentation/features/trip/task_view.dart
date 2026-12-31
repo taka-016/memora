@@ -61,7 +61,7 @@ class TaskView extends HookConsumerWidget {
         if (!context.mounted || route?.isActive == false) return false;
         final normalized = _normalizeOrder(updated);
         await onChanged(normalized);
-        if (!context.mounted) return false;
+        if (!context.mounted || route?.isActive == false) return false;
         tasksState.value = normalized;
         return true;
       } on ApplicationValidationException catch (error) {
@@ -255,15 +255,14 @@ class TaskView extends HookConsumerWidget {
             tooltip: 'タスクをペースト',
           ),
           IconButton(
-            onPressed: isSaving.value
-                ? null
-                : () {
-                    if (onClose != null) {
-                      onClose!();
-                    } else {
-                      Navigator.of(context).maybePop();
-                    }
-                  },
+            onPressed: () {
+              if (isSaving.value || onClose == null) {
+                Navigator.of(context).maybePop();
+              } else {
+                onClose!();
+              }
+            },
+            tooltip: isSaving.value ? '旅行編集を閉じる' : 'タスク管理を閉じる',
             icon: const Icon(Icons.close),
           ),
         ],
