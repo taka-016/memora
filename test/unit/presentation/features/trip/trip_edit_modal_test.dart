@@ -46,6 +46,31 @@ Widget _createDialogApp({
 
 void main() {
   group('TripEditModal', () {
+    testWidgets('キーボードが開いても旅行編集ダイアログの上端は移動しない', (tester) async {
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpWidget(_createDialogApp(onSave: (_) async => true));
+      await tester.tap(find.text('モーダルを開く'));
+      await tester.pumpAndSettle();
+      final tasksButton = find.widgetWithText(ElevatedButton, 'タスク');
+      await tester.ensureVisible(tasksButton);
+      await tester.tap(tasksButton);
+      await tester.pumpAndSettle();
+
+      final taskView = find.byKey(const Key('task_view_root'));
+      final before = tester.getRect(taskView);
+      await tester.tap(find.byKey(const Key('task_name_field')));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      await tester.pumpAndSettle();
+
+      final withKeyboard = tester.getRect(taskView);
+      expect(withKeyboard.top, before.top);
+      expect(withKeyboard.bottom, lessThan(before.bottom));
+      expect(
+        find.byKey(const Key('task_name_field')).hitTestable(),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('タスク追加は旅行の下書きと分けて即時保存され、次の保存にバージョンを引き継ぐ', (tester) async {
       final saved = <TripEntryDto>[];
       await tester.pumpWidget(
