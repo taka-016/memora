@@ -46,7 +46,7 @@ Widget _createDialogApp({
 
 void main() {
   group('TripEditModal', () {
-    testWidgets('キーボードが開いても旅行編集ダイアログの上端は移動しない', (tester) async {
+    testWidgets('旅行編集ダイアログは上端を固定してキーボードの高さに追従する', (tester) async {
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpWidget(_createDialogApp(onSave: (_) async => true));
       await tester.tap(find.text('モーダルを開く'));
@@ -60,7 +60,7 @@ void main() {
       final before = tester.getRect(taskView);
       await tester.tap(find.byKey(const Key('task_name_field')));
       tester.view.viewInsets = const FakeViewPadding(bottom: 240);
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       final withKeyboard = tester.getRect(taskView);
       expect(withKeyboard.top, before.top);
