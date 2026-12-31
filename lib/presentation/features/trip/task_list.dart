@@ -288,6 +288,7 @@ class _ChildTaskInput extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final controller = useTextEditingController();
+    final isAdding = useState(false);
     return Padding(
       padding: const EdgeInsets.only(left: 32, right: 12, top: 4),
       child: Row(
@@ -295,6 +296,7 @@ class _ChildTaskInput extends HookWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              readOnly: isAdding.value,
               decoration: const InputDecoration(
                 labelText: '子タスク名',
                 border: OutlineInputBorder(),
@@ -304,11 +306,18 @@ class _ChildTaskInput extends HookWidget {
           ),
           const SizedBox(width: 8),
           ElevatedButton(
-            onPressed: () async {
-              if (await onAdd(controller.text) && context.mounted) {
-                controller.clear();
-              }
-            },
+            onPressed: isAdding.value
+                ? null
+                : () async {
+                    isAdding.value = true;
+                    try {
+                      if (await onAdd(controller.text) && context.mounted) {
+                        controller.clear();
+                      }
+                    } finally {
+                      if (context.mounted) isAdding.value = false;
+                    }
+                  },
             child: const Text('追加'),
           ),
         ],

@@ -37,8 +37,7 @@ class TaskView extends HookConsumerWidget {
     final taskNameController = useTextEditingController();
     final tasksState = useState<List<TaskDto>>(_normalizeOrder(tasks));
     final expandedParentIds = useState<Set<String>>({
-      for (final task in tasks)
-        if (task.parentTaskId case final parentId?) parentId,
+      for (final task in tasks) ?task.parentTaskId,
     });
     final isSaving = useState(false);
     final errorMessage = useState<String?>(null);
@@ -52,12 +51,15 @@ class TaskView extends HookConsumerWidget {
       return null;
     }, [tasks]);
 
-    Future<bool> notifyChange(List<TaskDto> updated) async {
-      if (isSaving.value) return false;
-      final normalized = _normalizeOrder(updated);
+    Future<bool> notifyChange(FutureOr<List<TaskDto>> Function() update) async {
+      if (!context.mounted || isSaving.value) return false;
+      final route = ModalRoute.of(context);
       isSaving.value = true;
       errorMessage.value = null;
       try {
+        final updated = await update();
+        if (!context.mounted || route?.isActive == false) return false;
+        final normalized = _normalizeOrder(updated);
         await onChanged(normalized);
         if (!context.mounted) return false;
         tasksState.value = normalized;
@@ -93,7 +95,7 @@ class TaskView extends HookConsumerWidget {
               final index = updated.indexWhere((t) => t.id == updatedTask.id);
               if (index != -1) {
                 updated[index] = updatedTask;
-                if (!await notifyChange(updated) && context.mounted) {
+                if (!await notifyChange(() => updated) && context.mounted) {
                   throw ApplicationValidationException(
                     errorMessage.value ?? 'タスクを保存できませんでした',
                   );
@@ -145,14 +147,14 @@ class TaskView extends HookConsumerWidget {
           }
         }
       }
-      await notifyChange(updated);
+      await notifyChange(() => updated);
     }
 
     Future<void> deleteTask(TaskDto task) async {
       final updated = tasksState.value.where((current) {
         return current.id != task.id && current.parentTaskId != task.id;
       }).toList();
-      if (await notifyChange(updated) && context.mounted) {
+      if (await notifyChange(() => updated) && context.mounted) {
         expandedParentIds.value = {...expandedParentIds.value}..remove(task.id);
       }
     }
@@ -166,17 +168,19 @@ class TaskView extends HookConsumerWidget {
       final siblings = parent == null
           ? parentTasks(tasksState.value)
           : childrenOfParent(tasksState.value, parent.id);
-      return notifyChange([
-        ...tasksState.value,
-        TaskDto(
-          id: const Uuid().v7(),
-          tripId: tripId ?? '',
-          orderIndex: siblings.length,
-          name: trimmed,
-          isCompleted: false,
-          parentTaskId: parent?.id,
-        ),
-      ]);
+      return notifyChange(
+        () => [
+          ...tasksState.value,
+          TaskDto(
+            id: const Uuid().v7(),
+            tripId: tripId ?? '',
+            orderIndex: siblings.length,
+            name: trimmed,
+            isCompleted: false,
+            parentTaskId: parent?.id,
+          ),
+        ],
+      );
     }
 
     void toggleCollapse(String taskId) {
@@ -227,31 +231,24 @@ class TaskView extends HookConsumerWidget {
                       return;
                     }
                     final shouldReplace = await confirmPaste();
-                    if (!shouldReplace) {
-                      return;
-                    }
-                    errorMessage.value = null;
-                    try {
-                      final tasks = await ref
-                          .read(getTasksByTripIdUsecaseProvider)
-                          .execute(copiedId);
-                      if (!context.mounted) {
-                        return;
+                    if (!shouldReplace || !context.mounted) return;
+                    await notifyChange(() async {
+                      try {
+                        final copiedTasks = await ref
+                            .read(getTasksByTripIdUsecaseProvider)
+                            .execute(copiedId);
+                        return _regenerateTasksForPaste(copiedTasks, tripId);
+                      } catch (error, stackTrace) {
+                        logger.e(
+                          'タスクの取得に失敗しました',
+                          error: error,
+                          stackTrace: stackTrace,
+                        );
+                        throw ApplicationValidationException(
+                          'タスクの取得に失敗しました: $error',
+                        );
                       }
-                      await notifyChange(
-                        _regenerateTasksForPaste(tasks, tripId),
-                      );
-                    } catch (e, stackTrace) {
-                      logger.e(
-                        'TaskView.pasteTasks: ${e.toString()}',
-                        error: e,
-                        stackTrace: stackTrace,
-                      );
-                      if (!context.mounted) {
-                        return;
-                      }
-                      errorMessage.value = 'タスクの取得に失敗しました: $e';
-                    }
+                    });
                   }
                 : null,
             icon: const Icon(Icons.content_paste),
@@ -394,7 +391,7 @@ class TaskView extends HookConsumerWidget {
                   merged.add(parent);
                   merged.addAll(childrenOfParent(tasksState.value, parent.id));
                 }
-                await notifyChange(merged);
+                await notifyChange(() => merged);
               },
               onReorderChildren: (parentTask, oldIndex, newIndex) async {
                 final children = childrenOfParent(
@@ -406,12 +403,14 @@ class TaskView extends HookConsumerWidget {
                   oldIndex,
                   newIndex,
                 );
-                await notifyChange([
-                  ...tasksState.value.where(
-                    (task) => task.parentTaskId != parentTask.id,
-                  ),
-                  ...normalizedChildren,
-                ]);
+                await notifyChange(
+                  () => [
+                    ...tasksState.value.where(
+                      (task) => task.parentTaskId != parentTask.id,
+                    ),
+                    ...normalizedChildren,
+                  ],
+                );
               },
             ),
           ),

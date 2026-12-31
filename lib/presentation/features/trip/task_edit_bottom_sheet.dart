@@ -105,11 +105,14 @@ class TaskEditBottomSheet extends HookWidget {
         assignedMemberId: assignedMemberState.value,
         parentTaskId: parentTaskId,
       );
+      final route = ModalRoute.of(context);
       isSaving.value = true;
       errorMessage.value = null;
       try {
         await onSaved(updated);
-        if (context.mounted) Navigator.of(context).pop();
+        if (context.mounted && route?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
       } on ApplicationValidationException catch (error) {
         if (context.mounted) errorMessage.value = error.message;
       } finally {
@@ -159,6 +162,7 @@ class TaskEditBottomSheet extends HookWidget {
             const SizedBox(height: 12),
             TextField(
               controller: nameController,
+              readOnly: isSaving.value,
               decoration: const InputDecoration(
                 labelText: 'タスク名',
                 border: OutlineInputBorder(),
@@ -173,6 +177,7 @@ class TaskEditBottomSheet extends HookWidget {
               requestFocusOnTap: false,
               expandedInsets: EdgeInsets.zero,
               key: const Key('assigned_member_dropdown'),
+              enabled: !isSaving.value,
               initialSelection: selectedAssignedMemberId,
               label: const Text('担当者'),
               decorationBuilder: (context, controller) =>
@@ -212,7 +217,7 @@ class TaskEditBottomSheet extends HookWidget {
                   ),
                 ),
               ],
-              enabled: !(hasChildren(task.id)),
+              enabled: !isSaving.value && !hasChildren(task.id),
               onSelected: (value) {
                 parentTaskState.value = value;
               },
@@ -237,7 +242,7 @@ class TaskEditBottomSheet extends HookWidget {
                 Expanded(
                   child: InkWell(
                     key: const Key('task_due_date_field'),
-                    onTap: pickDueDate,
+                    onTap: isSaving.value ? null : pickDueDate,
                     child: InputDecorator(
                       decoration: InputDecoration(
                         labelText: '締切日',
@@ -245,7 +250,9 @@ class TaskEditBottomSheet extends HookWidget {
                         prefixIcon: const Icon(Icons.calendar_today),
                         suffixIcon: IconButton(
                           icon: const Icon(Icons.clear),
-                          onPressed: () => dueDateState.value = null,
+                          onPressed: isSaving.value
+                              ? null
+                              : () => dueDateState.value = null,
                           tooltip: '締切日をクリア',
                         ),
                       ),
@@ -262,6 +269,7 @@ class TaskEditBottomSheet extends HookWidget {
             const SizedBox(height: 16),
             TextField(
               controller: memoController,
+              readOnly: isSaving.value,
               decoration: const InputDecoration(
                 labelText: 'メモ',
                 border: OutlineInputBorder(),
