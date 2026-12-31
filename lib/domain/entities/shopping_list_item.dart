@@ -8,13 +8,14 @@ class ShoppingListItem {
     String quantity = '',
     this.isListed = true,
     this.purchasedAt,
+    this.purchaseCount = 0,
     this.version = 1,
   }) : name = name.trim(),
        quantity = quantity.trim() {
     if (this.name.isEmpty) {
       throw ValidationException('品物名を入力してください');
     }
-    if (id.isEmpty || groupId.isEmpty || version < 1) {
+    if (id.isEmpty || groupId.isEmpty || version < 1 || purchaseCount < 0) {
       throw ValidationException('買い物リストの品物が不正です');
     }
   }
@@ -25,6 +26,7 @@ class ShoppingListItem {
   final String quantity;
   final bool isListed;
   final DateTime? purchasedAt;
+  final int purchaseCount;
   final int version;
 
   ShoppingListItem edit(String name, String quantity) {
@@ -46,14 +48,26 @@ class ShoppingListItem {
 
   ShoppingListItem check(DateTime now) {
     _requireListed();
-    return _change(name, quantity, false, now);
+    return _change(
+      name,
+      quantity,
+      false,
+      now,
+      purchaseCount: purchaseCount + 1,
+    );
   }
 
   ShoppingListItem undoCheck(DateTime? previousPurchase) {
     if (isListed || purchasedAt == null) {
       throw ValidationException('購入済みの品物を指定してください');
     }
-    return _change(name, quantity, true, previousPurchase);
+    return _change(
+      name,
+      quantity,
+      true,
+      previousPurchase,
+      purchaseCount: purchaseCount > 0 ? purchaseCount - 1 : 0,
+    );
   }
 
   ShoppingListItem clearPurchase() {
@@ -73,14 +87,16 @@ class ShoppingListItem {
     String name,
     String quantity,
     bool isListed,
-    DateTime? purchasedAt,
-  ) => ShoppingListItem(
+    DateTime? purchasedAt, {
+    int? purchaseCount,
+  }) => ShoppingListItem(
     id: id,
     groupId: groupId,
     name: name,
     quantity: quantity,
     isListed: isListed,
     purchasedAt: purchasedAt,
+    purchaseCount: purchaseCount ?? this.purchaseCount,
     version: version + 1,
   );
 }
