@@ -147,6 +147,40 @@ void main() {
       expect(find.text('ホテル予約'), findsOneWidget);
     });
 
+    testWidgets('完了済みの親タスクに子タスクを追加すると親も未完了に戻る', (tester) async {
+      final changes = <List<TaskDto>>[];
+      await tester.pumpWidget(
+        _wrapWithApp(
+          TaskView(
+            tripId: 'trip-1',
+            tasks: [
+              TaskDto(
+                id: 'parent',
+                tripId: 'trip-1',
+                orderIndex: 0,
+                name: '準備',
+                isCompleted: true,
+              ),
+            ],
+            groupMembers: members,
+            onChanged: changes.add,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byTooltip('子タスクを開く'));
+      await tester.pump();
+      final card = find.byKey(const Key('parent_item_parent'));
+      await tester.enterText(find.widgetWithText(TextField, '子タスク名'), 'ホテル予約');
+      await tester.tap(find.descendant(of: card, matching: find.text('追加')));
+      await tester.pumpAndSettle();
+
+      final saved = changes.single;
+      expect(saved.first.isCompleted, isFalse);
+      expect(saved.last.parentTaskId, 'parent');
+      expect(saved.last.isCompleted, isFalse);
+    });
+
     testWidgets('チェックボックスで完了状態が更新されること', (tester) async {
       List<TaskDto> lastChanged = [];
       final tasks = [
