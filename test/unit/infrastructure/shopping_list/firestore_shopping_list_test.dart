@@ -106,7 +106,10 @@ void main() {
     expect(updated['updatedAt'], FieldValue.serverTimestamp());
     expect(updated['purchaseCount'], 1);
 
-    when(snapshot.data()).thenReturn(Map<String, dynamic>.from(updated));
+    when(snapshot.data()).thenReturn({
+      ...updated.cast<String, dynamic>(),
+      'updatedAt': Timestamp.fromDate(DateTime.utc(2026, 11, 29)),
+    });
     await store.add(item);
     final registered =
         verify(transaction.update(reference, captureAny)).captured.single
@@ -115,7 +118,10 @@ void main() {
     expect(registered['purchaseCount'], 1);
 
     final relisted = checked.register('');
-    when(snapshot.data()).thenReturn(Map<String, dynamic>.from(registered));
+    when(snapshot.data()).thenReturn({
+      ...registered.cast<String, dynamic>(),
+      'updatedAt': Timestamp.fromDate(DateTime.utc(2026, 11, 29)),
+    });
     final checkedAgain = relisted.check(DateTime.utc(2026, 11, 30));
     await store.update(relisted, checkedAgain);
     final purchasedAgain =
@@ -123,7 +129,10 @@ void main() {
             as Map;
     expect(purchasedAgain['purchaseCount'], 2);
 
-    when(snapshot.data()).thenReturn(Map<String, dynamic>.from(purchasedAgain));
+    when(snapshot.data()).thenReturn({
+      ...purchasedAgain.cast<String, dynamic>(),
+      'updatedAt': Timestamp.fromDate(DateTime.utc(2026, 11, 29)),
+    });
     await store.update(
       checkedAgain,
       checkedAgain.undoCheck(checked.purchasedAt),
