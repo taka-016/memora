@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,6 +106,7 @@ void main() {
 
     testWidgets('子タスクがない親タスクを開いて子タスクを追加できる', (tester) async {
       List<TaskDto> updated = [];
+      final saving = Completer<void>();
       await tester.pumpWidget(
         _wrapWithApp(
           TaskView(
@@ -120,6 +123,7 @@ void main() {
             groupMembers: members,
             onChanged: (tasks) {
               updated = tasks;
+              return saving.future;
             },
           ),
         ),
@@ -128,11 +132,15 @@ void main() {
       await tester.tap(find.byIcon(Icons.expand_more));
       await tester.pump();
       final card = find.byKey(const Key('parent_item_parent'));
-      await tester.enterText(
-        find.descendant(of: card, matching: find.byType(TextField)),
-        'ホテル予約',
+      final childInput = find.descendant(
+        of: card,
+        matching: find.byType(TextField),
       );
+      await tester.enterText(childInput, 'ホテル予約');
       await tester.tap(find.descendant(of: card, matching: find.text('追加')));
+      await tester.pump();
+      expect(tester.widget<TextField>(childInput).readOnly, isTrue);
+      saving.complete();
       await tester.pumpAndSettle();
 
       expect(updated.last.parentTaskId, 'parent');
@@ -822,6 +830,52 @@ void main() {
       expect(find.text('元のタスク'), findsOneWidget);
       expect(find.text('コピー済みタスク'), findsNothing);
       expect(lastChanged, isEmpty);
+    });
+
+    testWidgets('ペースト元の取得中はタスクを追加できない', (tester) async {
+      final copied = Completer<List<TaskDto>>();
+      final query = MockTaskQueryService();
+      when(query.getTasksByTripId(any, orderBy: anyNamed('orderBy')))
+          .thenAnswer((_) => copied.future);
+      final changes = <List<TaskDto>>[];
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          TaskView(
+            tripId: 'trip-1',
+            tasks: const [],
+            groupMembers: members,
+            onChanged: changes.add,
+          ),
+          overrides: [taskQueryServiceProvider.overrideWithValue(query)],
+        ),
+      );
+      await tester.enterText(
+        find.byKey(const Key('task_name_field')),
+        '追加のタスク',
+      );
+      await tester.tap(find.byKey(const Key('task_copy_button')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('task_paste_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('task_paste_confirm_button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('追加'));
+      await tester.pump();
+      expect(changes, isEmpty);
+
+      copied.complete([
+        TaskDto(
+          id: 'copied',
+          tripId: 'trip-1',
+          orderIndex: 0,
+          name: 'コピー済みタスク',
+          isCompleted: false,
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      expect(changes.single.single.name, 'コピー済みタスク');
     });
 
     testWidgets('ペースト時に失敗するとエラーメッセージが表示されること', (tester) async {

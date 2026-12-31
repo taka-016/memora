@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:memora/presentation/shared/map_views/placeholder_map_view_builder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
+import 'package:memora/application/dtos/trip/task_dto.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
 
 Widget _createApp({required Widget child}) {
@@ -87,6 +90,48 @@ void main() {
       expect(saved.last.name, '旅行名の下書き');
       expect(saved.last.tasks!.single.name, 'ホテル予約');
       expect(saved.last.version, 4);
+    });
+
+    testWidgets('保存待ちにタスク編集シートを閉じても旅行編集は閉じない', (tester) async {
+      final saving = Completer<bool>();
+      await tester.pumpWidget(
+        _createDialogApp(
+          tripEntry: TripEntryDto(
+            version: 1,
+            id: 'trip-1',
+            groupId: 'test-group-id',
+            year: 2024,
+            tasks: [
+              TaskDto(
+                id: 'task-1',
+                tripId: 'trip-1',
+                orderIndex: 0,
+                name: 'ホテル予約',
+                isCompleted: false,
+              ),
+            ],
+          ),
+          onSave: (_) => saving.future,
+        ),
+      );
+      await tester.tap(find.text('モーダルを開く'));
+      await tester.pumpAndSettle();
+      final tasksButton = find.widgetWithText(ElevatedButton, 'タスク');
+      await tester.ensureVisible(tasksButton);
+      await tester.tap(tasksButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ホテル予約'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存'));
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      saving.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('task_view_root')), findsOneWidget);
+      expect(find.byKey(const Key('task_edit_bottom_sheet')), findsNothing);
     });
 
     testWidgets('編集モードで既存旅行の情報がフォームに表示されること', (tester) async {
