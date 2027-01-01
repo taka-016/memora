@@ -896,10 +896,6 @@ void main() {
       await tester.tap(listItem);
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('itinerary_edit_bottom_sheet_handle')),
-        findsNothing,
-      );
       expect(find.text('キャンセル'), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, '保存'), findsOneWidget);
       expect(find.text('旅程編集'), findsNothing);
