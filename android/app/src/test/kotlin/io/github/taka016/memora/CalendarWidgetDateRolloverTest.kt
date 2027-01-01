@@ -29,8 +29,8 @@ class CalendarWidgetDateRolloverTest {
 
         AndroidWidgetUpdateFallbackReceiver().onReceive(context, Intent(Intent.ACTION_TIMEZONE_CHANGED))
 
-        val alarm = shadowOf(context.getSystemService(AlarmManager::class.java)).nextScheduledAlarm
-        assertEquals(nextDay, alarm?.triggerAtTime)
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertEquals(listOf(nextDay), alarms.filter { it.type == AlarmManager.RTC_WAKEUP }.map { it.triggerAtTime })
         val updates = shadowOf(context).broadcastIntents.filter {
             it.action == AppWidgetManager.ACTION_APPWIDGET_UPDATE
         }
