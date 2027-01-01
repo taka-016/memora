@@ -78,7 +78,7 @@ typedef _RefreshCalendarWidget = Future<void> Function(
   DateTime?, {
   bool force,
   bool afterMutation,
-  bool moveToToday,
+  bool refreshToday,
 });
 
 final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
@@ -91,7 +91,7 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
     date, {
     force = false,
     afterMutation = false,
-    moveToToday = false,
+    refreshToday = false,
   }) async {
     if (!ref.read(calendarWidgetSupportedProvider)) return;
     if (!(await ref.read(
@@ -129,13 +129,10 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
       if (!ref.mounted || request != generation) return;
       final usecase = ref.read(getAndroidWidgetCalendarCacheUsecaseProvider);
       final clock = ref.read(appClockProvider);
-      DateTime? today;
-      if (moveToToday) {
-        final now = clock.now();
-        today = DateTime(now.year, now.month, now.day);
-      }
-      final month =
-          today ?? date ?? await storage.loadSelectedDate() ?? clock.now();
+      final now = clock.now();
+      final month = refreshToday
+          ? DateTime(now.year, now.month, now.day)
+          : date ?? await storage.loadSelectedDate() ?? now;
       final publishedMonths = redrawPublishedMonths
           ? await storage.loadPublishedMonths(selection.cacheScope)
           : const <DateTime>[];

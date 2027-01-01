@@ -30,7 +30,7 @@ Future<void> withAndroidWidgetDependencies(
       refreshCalendar: () => container.read(refreshCalendarWidgetProvider)(
         null,
         force: true,
-        moveToToday: true,
+        refreshToday: true,
       ),
     );
     await container

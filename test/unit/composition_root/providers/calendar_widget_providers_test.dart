@@ -112,16 +112,6 @@ void main() {
       'memora_calendar_group_2': '以前の表示対象',
     };
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'getInstalledWidgets') {
-        return [
-          {'widgetId': 1, 'androidClassName': '.CalendarWidgetReceiver'},
-          {
-            'widgetId': 2,
-            'androidClassName': '.DailyCalendarDarkWidgetReceiver',
-          },
-          {'widgetId': 3, 'androidClassName': '.ItineraryWidgetReceiver'},
-        ];
-      }
       final id = call.arguments['id'] as String;
       if (call.method == 'getWidgetData') return preferences[id];
       if (call.method == 'saveWidgetData') {
@@ -134,7 +124,7 @@ void main() {
     await container.read(refreshCalendarWidgetProvider)(
       null,
       force: true,
-      moveToToday: true,
+      refreshToday: true,
     );
 
     verify(

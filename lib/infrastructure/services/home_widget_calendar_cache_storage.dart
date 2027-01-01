@@ -10,11 +10,11 @@ import 'package:memora/infrastructure/services/home_widget_load_state_storage.da
 import 'package:path_provider/path_provider.dart';
 
 class HomeWidgetCalendarCacheStorage {
-  const HomeWidgetCalendarCacheStorage({AppClock? clock}) : _clock = clock;
+  const HomeWidgetCalendarCacheStorage({this.clock});
 
-  final AppClock? _clock;
+  final AppClock? clock;
 
-  String get _selectionDay => (_clock?.now() ?? DateTime.now())
+  String get _selectionDay => (clock?.now() ?? DateTime.now())
       .toLocal()
       .toIso8601String()
       .substring(0, 10);
