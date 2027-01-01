@@ -123,6 +123,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="io.github.taka016.memora.action.CHECK_ANDROID_WIDGET_UPDATE"/>
             </intent-filter>
         </receiver>

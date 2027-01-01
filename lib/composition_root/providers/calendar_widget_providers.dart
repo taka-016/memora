@@ -136,11 +136,7 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
         await storage.selectDateForAllWidgets(selection.cacheScope, today);
       }
       final month =
-          today ??
-          date ??
-          await storage.loadSelectedDate() ??
-          await storage.loadMonth() ??
-          clock.now();
+          today ?? date ?? await storage.loadSelectedDate() ?? clock.now();
       final publishedMonths = redrawPublishedMonths
           ? await storage.loadPublishedMonths(selection.cacheScope)
           : const <DateTime>[];

@@ -15,6 +15,7 @@ import java.util.concurrent.Executors
 internal const val CALENDAR_SELECT_ACTION = "io.github.taka016.memora.action.CALENDAR_SELECT"
 internal const val CALENDAR_REFRESH_ACTION = "io.github.taka016.memora.action.CALENDAR_REFRESH"
 private const val CALENDAR_DATE_EXTRA = "date"
+private const val CALENDAR_RENDERED_DAY_EXTRA = "renderedDay"
 private const val CALENDAR_TODAY_EXTRA = "today"
 private const val CALENDAR_UPDATE_INTERVAL_MILLIS = 60_000L
 private const val LAST_CALENDAR_UPDATE_NOTIFICATION_KEY = "memora_widget_calendar_update_notification_at"
@@ -22,6 +23,7 @@ private const val LAST_CALENDAR_UPDATE_NOTIFICATION_KEY = "memora_widget_calenda
 open class CalendarWidgetReceiver : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
         widgetIds.forEach { updateWidget(context, manager, it) }
+        AndroidWidgetUpdateFallbackReceiver.scheduleDateChange(context, manager)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -87,8 +89,11 @@ open class CalendarWidgetReceiver : AppWidgetProvider() {
     private fun selectDate(context: Context, intent: Intent) {
         val widgetId = widgetId(intent)
         if (!isCalendarWidget(context, widgetId)) return
-        val date = if (intent.getBooleanExtra(CALENDAR_TODAY_EXTRA, false)) {
-            LocalDate.now()
+        val today = LocalDate.now()
+        val date = if (intent.getBooleanExtra(CALENDAR_TODAY_EXTRA, false) ||
+            intent.getStringExtra(CALENDAR_RENDERED_DAY_EXTRA) != today.toString()
+        ) {
+            today
         } else {
             runCatching {
                 LocalDate.parse(intent.getStringExtra(CALENDAR_DATE_EXTRA))
@@ -96,7 +101,7 @@ open class CalendarWidgetReceiver : AppWidgetProvider() {
         }
         val previous = CalendarWidgetData.selectedDate(context, widgetId)
         val months = CalendarWidgetData.read(context)?.months.orEmpty()
-        CalendarWidgetData.selectDate(context, widgetId, date)
+        CalendarWidgetData.selectDate(context, widgetId, date, today)
         val needsRefresh = needsCalendarWidgetRefresh(previous, date, months)
         if (needsRefresh) CalendarWidgetData.startLoading(context, date)
         updateWidget(context, AppWidgetManager.getInstance(context), widgetId)
@@ -159,12 +164,15 @@ internal fun calendarWidgetAction(
     today: Boolean = false,
 ): PendingIntent {
     val action = if (date != null || today) CALENDAR_SELECT_ACTION else CALENDAR_REFRESH_ACTION
+    val renderedDay = LocalDate.now().toString()
     val intent = Intent(context, CalendarWidgetReceiver::class.java).apply {
         component = AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId)?.provider
         this.action = action
         data = Uri.Builder().scheme("memoraCalendar").authority("action")
             .appendPath(widgetId.toString())
-            .appendPath(if (today) "today" else date?.toString() ?: "refresh").build()
+            .appendPath(if (today) "today" else date?.toString() ?: "refresh")
+            .appendPath(renderedDay).build()
+        putExtra(CALENDAR_RENDERED_DAY_EXTRA, renderedDay)
         putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
         if (date != null) putExtra(CALENDAR_DATE_EXTRA, date.toString())
         if (today) putExtra(CALENDAR_TODAY_EXTRA, true)
@@ -175,7 +183,7 @@ internal fun calendarWidgetAction(
     )
 }
 
-private fun requestCalendarRefresh(
+internal fun requestCalendarRefresh(
     context: Context,
     date: LocalDate? = null,
     force: Boolean = false,
