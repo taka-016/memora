@@ -131,6 +131,8 @@ class ItineraryView extends HookWidget {
       if (isSaving.value) return;
       await showModalBottomSheet<void>(
         context: context,
+        enableDrag: false,
+        showDragHandle: false,
         isScrollControlled: true,
         builder: (context) {
           return ItineraryItemEditBottomSheet(

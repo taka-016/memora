@@ -44,57 +44,40 @@ class ItineraryItemEditBottomSheet extends HookWidget {
     return Padding(
       key: const Key('itinerary_edit_bottom_sheet_content_padding'),
       padding: bottomSheetContentPadding(context),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            key: const Key('itinerary_edit_bottom_sheet_handle'),
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
+      child: ExcludeFocus(
+        excluding: isSaving.value,
+        child: AbsorbPointer(
+          absorbing: isSaving.value,
+          child: ItineraryItemEditForm(
+            item: item,
+            groupId: groupId,
+            tripStartDate: tripStartDate,
+            locations: locations,
+            onLocationCreated: onLocationCreated,
+            onLocationUnassigned: onLocationUnassigned,
+            otherLocationIds: otherLocationIds,
+            mapViewBuilder: mapViewBuilder,
+            clock: clock,
+            isSaving: isSaving.value,
+            saveError: saveError.value,
+            onSaved: (item) async {
+              if (isSaving.value) return false;
+              isSaving.value = true;
+              saveError.value = '';
+              try {
+                return await onSaved(item);
+              } on ApplicationValidationException catch (error) {
+                if (context.mounted) saveError.value = error.message;
+                return false;
+              } finally {
+                if (context.mounted) isSaving.value = false;
+              }
+            },
+            onClose: () {
+              if (route?.isCurrent == true) Navigator.of(context).pop();
+            },
           ),
-          Flexible(
-            child: ExcludeFocus(
-              excluding: isSaving.value,
-              child: AbsorbPointer(
-                absorbing: isSaving.value,
-                child: ItineraryItemEditForm(
-                  item: item,
-                  groupId: groupId,
-                  tripStartDate: tripStartDate,
-                  locations: locations,
-                  onLocationCreated: onLocationCreated,
-                  onLocationUnassigned: onLocationUnassigned,
-                  otherLocationIds: otherLocationIds,
-                  mapViewBuilder: mapViewBuilder,
-                  clock: clock,
-                  isSaving: isSaving.value,
-                  saveError: saveError.value,
-                  onSaved: (item) async {
-                    if (isSaving.value) return false;
-                    isSaving.value = true;
-                    saveError.value = '';
-                    try {
-                      return await onSaved(item);
-                    } on ApplicationValidationException catch (error) {
-                      if (context.mounted) saveError.value = error.message;
-                      return false;
-                    } finally {
-                      if (context.mounted) isSaving.value = false;
-                    }
-                  },
-                  onClose: () {
-                    if (route?.isCurrent == true) Navigator.of(context).pop();
-                  },
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
