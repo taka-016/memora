@@ -318,7 +318,7 @@ class _ChildTaskInput extends HookWidget {
                       if (context.mounted) isAdding.value = false;
                     }
                   },
-            child: const Text('追加'),
+            child: const Text('作成'),
           ),
         ],
       ),

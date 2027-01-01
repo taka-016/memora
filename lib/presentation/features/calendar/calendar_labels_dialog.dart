@@ -313,7 +313,11 @@ class _LabelEditDialogState extends ConsumerState<_LabelEditDialog> {
                       );
                     }
                   },
-            child: Text(saving ? '保存中' : '保存'),
+            child: Text(
+              widget.label == null
+                  ? (saving ? '作成中' : '作成')
+                  : (saving ? '保存中' : '保存'),
+            ),
           ),
         ],
       ),

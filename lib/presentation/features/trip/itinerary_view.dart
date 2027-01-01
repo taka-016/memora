@@ -257,7 +257,7 @@ class ItineraryView extends HookWidget {
             const SizedBox(width: 8),
             ElevatedButton(
               onPressed: isSaving.value ? null : addItem,
-              child: const Text('追加'),
+              child: const Text('作成'),
             ),
           ],
         ),

@@ -105,7 +105,7 @@ class _MemberYearCell extends HookConsumerWidget {
             memberId: member.memberId,
             memberName: member.displayName,
             selectedYear: targetYear,
-            initialMemo: eventAtOpen?.memo ?? '',
+            initialMemo: eventAtOpen?.memo,
             onSave: (memo) async {
               if (memo.isEmpty) {
                 await ref

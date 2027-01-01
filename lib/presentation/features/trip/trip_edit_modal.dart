@@ -276,7 +276,7 @@ class TripEditModal extends HookConsumerWidget {
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: editState.isSaving ? null : handleSave,
-                child: Text(tripEntry != null ? '更新' : '作成'),
+                child: Text(tripEntry != null ? '保存' : '作成'),
               ),
             ],
           ),

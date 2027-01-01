@@ -1153,7 +1153,11 @@ class _CalendarEventInputPageState
                               !groups.groupsReady
                           ? null
                           : _save,
-                      child: Text(state.isSaving ? '保存中' : '保存'),
+                      child: Text(
+                        widget.event == null
+                            ? (state.isSaving ? '作成中' : '作成')
+                            : (state.isSaving ? '保存中' : '保存'),
+                      ),
                     ),
                   ],
                 ),

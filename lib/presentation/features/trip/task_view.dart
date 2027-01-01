@@ -358,7 +358,7 @@ class TaskView extends HookConsumerWidget {
                         taskNameController.clear();
                       }
                     },
-              child: const Text('追加'),
+              child: const Text('作成'),
             ),
           ],
         ),
