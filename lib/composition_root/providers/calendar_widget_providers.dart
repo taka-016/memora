@@ -133,7 +133,6 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
       if (moveToToday) {
         final now = clock.now();
         today = DateTime(now.year, now.month, now.day);
-        await storage.selectDateForAllWidgets(selection.cacheScope, today);
       }
       final month =
           today ?? date ?? await storage.loadSelectedDate() ?? clock.now();
