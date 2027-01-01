@@ -2,6 +2,7 @@ package io.github.taka016.memora
 
 import android.app.Application
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -27,7 +28,7 @@ class DailyCalendarWidgetHeaderTest {
         val context = RuntimeEnvironment.getApplication()
         val manager = AppWidgetManager.getInstance(context)
         val widgetManager = shadowOf(manager)
-        val widgetId = widgetManager.createWidget(DailyCalendarWidgetReceiver::class.java, R.layout.daily_calendar_widget)
+        val widgetId = widgetManager.createWidget(AppWidgetProvider::class.java, R.layout.daily_calendar_widget)
 
         for ((width, dateId, size) in listOf(
             Triple(200, R.id.daily_compact_date, 14f),
