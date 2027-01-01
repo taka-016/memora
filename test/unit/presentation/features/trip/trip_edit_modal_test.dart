@@ -177,6 +177,7 @@ void main() {
         longitude: 127.719,
       );
       final saves = <TripEntryDto>[];
+      final firstSave = Completer<bool>();
       await tester.pumpWidget(
         _createDialogApp(
           tripEntry: const TripEntryDto(
@@ -197,7 +198,7 @@ void main() {
           ),
           onSave: (trip) async {
             saves.add(trip);
-            return saves.length > 1;
+            return saves.length == 1 ? firstSave.future : true;
           },
         ),
       );
@@ -213,6 +214,20 @@ void main() {
       final saveButton = find.widgetWithText(ElevatedButton, '保存');
       await tester.ensureVisible(saveButton);
       await tester.tap(saveButton);
+      await tester.pump();
+
+      final locationButton = find.widgetWithText(ElevatedButton, '場所を指定');
+      await tester.ensureVisible(locationButton);
+      expect(locationButton.hitTestable(), findsNothing);
+      final memoInput = find.descendant(
+        of: find.byKey(const Key('itinerary_edit_memo_field')),
+        matching: find.byType(EditableText),
+      );
+      expect(
+        tester.widget<EditableText>(memoInput).focusNode.canRequestFocus,
+        isFalse,
+      );
+      firstSave.complete(false);
       await tester.pumpAndSettle();
 
       expect(saveButton, findsOneWidget);
