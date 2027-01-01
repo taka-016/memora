@@ -14,7 +14,7 @@ class MemberCreationSelectionDialog extends StatelessWidget {
         TextButton(
           onPressed: () =>
               Navigator.of(context).pop(MemberCreationOption.createNew),
-          child: const Text('新規作成'),
+          child: const Text('作成'),
         ),
         TextButton(
           onPressed: () =>
