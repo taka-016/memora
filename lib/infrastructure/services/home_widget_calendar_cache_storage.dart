@@ -137,7 +137,8 @@ class HomeWidgetCalendarCacheStorage {
     final previous = retainMonthsWithin == 0 ? null : await _load();
     final previousMonths = previous?['months'];
     final incomingMonths = cache['months'] as Map<String, Object?>?;
-    final refreshedMonth = DateTime.parse(cache['month'] as String);
+    final refreshedMonthKey = cache['month'] as String;
+    final refreshedMonth = DateTime.parse(refreshedMonthKey);
     int distance(DateTime date, DateTime month) {
       return ((date.year - month.year) * 12 + date.month - month.month).abs();
     }
@@ -163,9 +164,14 @@ class HomeWidgetCalendarCacheStorage {
         ).compareTo(distance(DateTime.parse(b), selected));
         return result != 0 ? result : a.compareTo(b);
       });
+    final publishedKeys = keys.take(7).toList();
+    if (months.containsKey(refreshedMonthKey) &&
+        !publishedKeys.contains(refreshedMonthKey)) {
+      publishedKeys[publishedKeys.length - 1] = refreshedMonthKey;
+    }
     final publishedCache = {
       ...cache,
-      'months': {for (final key in keys.take(7)) key: months[key]},
+      'months': {for (final key in publishedKeys) key: months[key]},
     };
     final directory = await getApplicationSupportDirectory();
     final folder = Directory('${directory.path}/home_widget');
