@@ -121,6 +121,30 @@ void main() {
       throw UnimplementedError(call.method);
     });
 
+    when(
+      cache.execute(
+        current.visibleGroups,
+        today,
+        ownerId: current.ownerId,
+        force: true,
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'cacheScope': current.cacheScope,
+        'month': '2026-12-01',
+        'months': {
+          '2026-12-01': {'days': <Object?>[]},
+        },
+      },
+    );
+    await activeStorage.save({
+      'cacheScope': current.cacheScope,
+      'month': '2026-08-01',
+      'months': {
+        '2026-08-01': {'days': <Object?>[]},
+      },
+    });
+
     await container.read(refreshCalendarWidgetProvider)(
       null,
       force: true,
@@ -138,6 +162,10 @@ void main() {
     expect(await activeStorage.loadSelectedDate(), DateTime(2026, 11, 1));
     expect(preferences['memora_calendar_date_1'], '2026-08-15');
     expect(preferences['memora_calendar_date_2'], '2026-11-01');
+    expect(
+      await activeStorage.loadPublishedMonths(current.cacheScope),
+      unorderedEquals([DateTime(2026, 8), DateTime(2026, 12)]),
+    );
     expect(preferences['memora_calendar_group_2'], '以前の表示対象');
   });
   test('1回の更新で表示用のグループ・メンバー情報を一度だけ取得する', () async {
