@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.text.Layout
+import android.text.TextPaint
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
@@ -78,8 +81,9 @@ internal object DailyCalendarWidgetRenderer {
         val options = manager.getAppWidgetOptions(widgetId)
         val portrait = copyViews(views)
         val landscape = copyViews(views)
-        resize(context, portrait, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110), cache?.itineraryLoadError.orEmpty())
-        resize(context, landscape, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 110), cache?.itineraryLoadError.orEmpty())
+        val itineraryLoadError = cache?.itineraryLoadError.orEmpty()
+        resize(context, portrait, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110), dateText, itineraryLoadError)
+        resize(context, landscape, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 110), dateText, itineraryLoadError)
         manager.updateAppWidget(widgetId, RemoteViews(landscape, portrait))
         if (Build.VERSION.SDK_INT < 31) {
             manager.notifyAppWidgetViewDataChanged(widgetId, R.id.calendar_events)
@@ -90,12 +94,28 @@ internal object DailyCalendarWidgetRenderer {
     private fun copyViews(views: RemoteViews): RemoteViews =
         if (Build.VERSION.SDK_INT >= 28) RemoteViews(views) else views.clone()
 
-    private fun resize(context: Context, views: RemoteViews, width: Int, itineraryLoadError: String) {
+    private fun resize(
+        context: Context, views: RemoteViews, width: Int, dateText: CharSequence, itineraryLoadError: String,
+    ) {
         val compact = width < 220
         views.setTextViewTextSize(
-            R.id.calendar_today, android.util.TypedValue.COMPLEX_UNIT_SP,
+            R.id.calendar_today, TypedValue.COMPLEX_UNIT_SP,
             if (compact) 13f else 16f,
         )
+        if (Build.VERSION.SDK_INT < 26) {
+            val metrics = context.resources.displayMetrics
+            // レイアウトの左右の余白と、更新ボタンまたはナビゲーションの配分を反映する。
+            val dateWidth = (if (compact) width - 32f else (width - 8f) * (3.6f / 8f))
+                .coerceAtLeast(1f) * metrics.density
+            val maxSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, if (compact) 14f else 18f, metrics)
+            val paint = TextPaint().apply { textSize = maxSize }
+            val textWidth = Layout.getDesiredWidth(dateText, paint)
+            views.setTextViewTextSize(
+                if (compact) R.id.daily_compact_date else R.id.calendar_selected_date,
+                TypedValue.COMPLEX_UNIT_PX,
+                maxSize * (dateWidth / textWidth).coerceAtMost(1f),
+            )
+        }
         val headerHeight = if (compact) 40 else 48
         views.setInt(
             R.id.daily_navigation, "setMinimumHeight",
