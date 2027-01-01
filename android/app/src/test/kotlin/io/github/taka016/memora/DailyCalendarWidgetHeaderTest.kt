@@ -24,15 +24,17 @@ class DailyCalendarWidgetHeaderTest {
     @Test
     @Config(sdk = [25])
     @GraphicsMode(GraphicsMode.Mode.LEGACY)
-    fun `Android 7でも横幅に余裕があれば従来の日付の文字サイズで表示する`() {
+    fun `Android 7でも日付をスラッシュ表記と固定の文字サイズで表示する`() {
         val context = RuntimeEnvironment.getApplication()
         val manager = AppWidgetManager.getInstance(context)
         val widgetManager = shadowOf(manager)
         val widgetId = widgetManager.createWidget(AppWidgetProvider::class.java, R.layout.daily_calendar_widget)
 
+        CalendarWidgetData.selectDate(context, widgetId, LocalDate.of(2026, 12, 31))
+
         for ((width, dateId, size) in listOf(
-            Triple(200, R.id.daily_compact_date, 14f),
-            Triple(400, R.id.calendar_selected_date, 18f),
+            Triple(110, R.id.daily_compact_date, 14f),
+            Triple(220, R.id.calendar_selected_date, 18f),
         )) {
             manager.updateAppWidgetOptions(widgetId, Bundle().apply {
                 putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width)
@@ -41,15 +43,16 @@ class DailyCalendarWidgetHeaderTest {
             DailyCalendarWidgetRenderer.update(context, manager, widgetId)
 
             val date = widgetManager.getViewFor(widgetId).findViewById<TextView>(dateId)
+            assertEquals("12/31(木)", date.text.toString())
             assertEquals("幅 ${width}dp の文字サイズ", size, date.textSize, 0.01f)
         }
     }
 
     @Test
-    fun `横幅2ブロックの日別予定ウィジェットで月日と曜日と六曜が省略されない`() {
+    fun `横幅2ブロックでも日付の文字サイズを維持して六曜まで表示する`() {
         val context = RuntimeEnvironment.getApplication()
         val day = CalendarWidgetDay(LocalDate.of(2026, 12, 31), emptyList(), rokuyo = "大安")
-        val label = calendarWidgetDateLabel("12月31日(木)", day, CalendarWidgetDisplaySettings(showRokuyo = true))
+        val label = calendarWidgetDateLabel("12/31(木)", day, CalendarWidgetDisplaySettings(showRokuyo = true))
 
         for ((width, compact) in listOf(110 to true, 220 to false, 250 to false)) {
             val dateId = if (compact) R.id.daily_compact_date else R.id.calendar_selected_date
@@ -65,7 +68,8 @@ class DailyCalendarWidgetHeaderTest {
             widget.layout(0, 0, widget.measuredWidth, widget.measuredHeight)
 
             val date = widget.findViewById<TextView>(dateId)
-            assertEquals("幅 ${width}dp の日付", "12月31日(木) 大安", date.text.toString())
+            assertEquals("幅 ${width}dp の日付", "12/31(木) 大安", date.text.toString())
+            assertEquals("幅 ${width}dp の文字サイズ", if (compact) 14f else 18f, date.textSize, 0.01f)
             assertEquals("幅 ${width}dp の省略文字数", 0, date.layout.getEllipsisCount(0))
         }
     }
