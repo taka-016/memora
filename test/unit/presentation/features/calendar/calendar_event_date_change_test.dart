@@ -81,7 +81,7 @@ void main() {
         await calendarTapVisible(tester, find.text('すべての予定'));
         await tester.pump();
       }
-      await calendarTapVisible(tester, find.text('変更する'));
+      await calendarTapVisible(tester, find.widgetWithText(FilledButton, '保存'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final saved =
