@@ -1157,7 +1157,7 @@ class _CalendarEventInputPageState
                           : _save,
                       child: Text(
                         state.isSaving
-                            ? '${_saveButtonLabel}中'
+                            ? '$_saveButtonLabel中'
                             : _saveButtonLabel,
                       ),
                     ),
