@@ -227,6 +227,15 @@ void main() {
         tester.widget<EditableText>(memoInput).focusNode.canRequestFocus,
         isFalse,
       );
+      final sheet = find.byKey(const Key('itinerary_edit_bottom_sheet'));
+      await tester.flingFrom(
+        tester.getRect(sheet).topCenter + const Offset(0, 12),
+        const Offset(0, 240),
+        1200,
+      );
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+
       firstSave.complete(false);
       await tester.pumpAndSettle();
 

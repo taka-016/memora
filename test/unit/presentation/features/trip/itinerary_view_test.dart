@@ -898,7 +898,7 @@ void main() {
 
       expect(
         find.byKey(const Key('itinerary_edit_bottom_sheet_handle')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('キャンセル'), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, '保存'), findsOneWidget);
