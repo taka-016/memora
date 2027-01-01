@@ -13,6 +13,27 @@ import '../../../../helpers/test_exception.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('非表示グループへの新規予定は確認ダイアログの作成で確定する', (tester) async {
+    final harness = CalendarTestHarness();
+    await harness.pump(tester);
+    await calendarTapVisible(tester, find.byTooltip('予定を追加'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('タイトル'), '友人との予定');
+    await tester.tap(find.widgetWithText(DropdownMenu<String>, '保存先グループ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('友人').last);
+    await tester.pumpAndSettle();
+
+    await calendarTapVisible(tester, find.widgetWithText(ElevatedButton, '作成'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('保存先の確認'), findsOneWidget);
+    expect(harness.savedEvents, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, '作成'));
+    await tester.pumpAndSettle();
+    expect(harness.savedEvents.single.groupId, 'g2');
+  });
+
   testWidgets('展開回からの移動は系列全体だけを確認し日時・ラベルを固定する', (tester) async {
     tester.view.physicalSize = const Size(1000, 1800);
     tester.view.devicePixelRatio = 1;
@@ -46,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('系列全体を移動'), findsOneWidget);
     expect(find.text('この予定のみ'), findsNothing);
-    await tester.tap(find.text('保存する'));
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
     final arguments = verify(move.execute(captureAny, captureAny, any)).captured
         .cast<CalendarEventDto>();
@@ -94,7 +115,7 @@ void main() {
     when(move.execute(any, any, any)).thenThrow(TestException('保存失敗'));
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('保存する'));
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
     expect(find.byType(CalendarEventInputPage), findsOneWidget);
     expect(tester.widget<TextField>(field('タイトル')).controller!.text, '入力中');
@@ -104,7 +125,7 @@ void main() {
     });
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('保存する'));
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
     final input =
         verify(move.execute(any, captureAny, any)).captured.last
