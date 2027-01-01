@@ -237,6 +237,7 @@ erDiagram
         string quantity "未入力は空文字"
         boolean isListed "一覧表示中はtrue"
         timestamp purchasedAt "最終購入日時、履歴がなければnull"
+        integer purchaseCount "購入回数、0以上"
         integer version "NOT NULL、1以上"
     }
     calendar_labels {

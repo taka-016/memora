@@ -152,21 +152,47 @@ void main() {
     final tool = ShoppingList((_) async => {'family': '家族'}, firestore);
     final result = await tool.execute('user', {});
     expect(result?['items'], [
-      {'id': '牛乳', 'name': '牛乳', 'quantity': '1本'},
-      {'id': '茶', 'name': '茶', 'quantity': '1袋'},
+      {
+        'id': '牛乳',
+        'name': '牛乳',
+        'quantity': '1本',
+        'createAt': '2026-01-01T00:00:00.000Z',
+        'updateAt': null,
+        'purchasedAt': null,
+        'purchaseCount': 0,
+      },
+      {
+        'id': '茶',
+        'name': '茶',
+        'quantity': '1袋',
+        'createAt': '2026-01-01T00:00:00.000Z',
+        'updateAt': '2026-01-03T00:00:00.000Z',
+        'purchasedAt': '2026-01-03T00:00:00.000Z',
+        'purchaseCount': 2,
+      },
     ]);
     final history = result?['history'] as List;
     expect(history, hasLength(30));
     expect(history.first, {
       'id': '茶',
       'name': '茶',
+      'createAt': '2026-01-01T00:00:00.000Z',
+      'updateAt': '2026-01-03T00:00:00.000Z',
+      'purchaseCount': 2,
       'purchasedAt': '2026-01-03T00:00:00.000Z',
     });
     final cursor = result?['nextHistoryCursor'];
     expect(cursor, isA<String>());
     final next = await tool.execute('user', {'historyCursor': cursor});
     expect(next?['history'], [
-      {'id': '米', 'name': '米', 'purchasedAt': '2026-01-02T00:00:00.000Z'},
+      {
+        'id': '米',
+        'name': '米',
+        'createAt': '2026-01-01T00:00:00.000Z',
+        'updateAt': '2026-01-02T00:00:00.000Z',
+        'purchasedAt': '2026-01-02T00:00:00.000Z',
+        'purchaseCount': 1,
+      },
     ]);
     expect(next?['nextHistoryCursor'], isNull);
   });
@@ -211,5 +237,7 @@ Map<String, Object> _shoppingRow(
   'purchasedAt': date == null
       ? {'nullValue': null}
       : {'timestampValue': '${date}T00:00:00Z'},
+  'createdAt': {'timestampValue': '2026-01-01T00:00:00Z'},
+  if (name == '茶') 'purchaseCount': {'integerValue': '2'},
   if (date != null) 'updatedAt': {'timestampValue': '${date}T00:00:00Z'},
 });
