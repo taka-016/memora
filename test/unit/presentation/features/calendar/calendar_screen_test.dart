@@ -446,7 +446,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, '名前'), '全員');
     await tester.pump();
     expect(previewText().data, '全員');
-    await calendarTapVisible(tester, find.text('作成'));
+    await calendarTapVisible(tester, find.text('保存'));
     await tester.pumpAndSettle();
     expect(harness.savedLabels.single.textColor, '#000000');
     expect(tester.widget<Text>(find.text('全員')).style!.color, Colors.black);
