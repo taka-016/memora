@@ -175,6 +175,8 @@ void main() {
     ]);
     final history = result?['history'] as List;
     expect(history, hasLength(30));
+    expect(history[1]['purchaseCount'], 1);
+    expect(history[1]['firstPurchasedAt'], isNull);
     expect(history.first, {
       'id': '茶',
       'name': '茶',
@@ -245,5 +247,6 @@ Map<String, Object> _shoppingRow(
   if (name == '茶')
     'firstPurchasedAt': {'timestampValue': '2026-01-01T00:00:00Z'},
   if (name == '茶') 'purchaseCount': {'integerValue': '2'},
+  if (name == '米') 'purchaseCount': {'integerValue': '1'},
   if (date != null) 'updatedAt': {'timestampValue': '${date}T00:00:00Z'},
 });

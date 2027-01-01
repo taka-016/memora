@@ -8,6 +8,8 @@ test('未購入と初回購入だけを補完し、初回購入日時が不明�
     ['unbought', { purchaseCount: 0, purchasedAt: null }],
     ['first', { purchaseCount: 1, purchasedAt }],
     ['legacy', { purchasedAt }],
+    ['legacyWithNull', { purchaseCount: 1, purchasedAt, firstPurchasedAt: null }],
+    ['unboughtLegacy', { purchasedAt: null }],
     ['unknown', { purchaseCount: 2, purchasedAt }],
     ['cleared', { purchaseCount: 1, purchasedAt: null }],
     ['known', { purchaseCount: 2, purchasedAt, firstPurchasedAt: purchasedAt }],
@@ -18,7 +20,7 @@ test('未購入と初回購入だけを補完し、初回購入日時が不明�
   assert.deepEqual(updates.map(({ doc, firstPurchasedAt }) => [doc.id, firstPurchasedAt]), [
     ['unbought', null],
     ['first', purchasedAt],
-    ['legacy', purchasedAt],
+    ['unboughtLegacy', null],
   ]);
-  assert.deepEqual(unknown.map(({ id }) => id), ['unknown', 'cleared']);
+  assert.deepEqual(unknown.map(({ id }) => id), ['legacy', 'legacyWithNull', 'unknown', 'cleared']);
 });
