@@ -124,6 +124,9 @@ class ItineraryView extends HookWidget {
       collapsedDateGroupKeys.value = next;
     }
 
+    LocationDto? itemLocation(ItineraryItemDto item) =>
+        findLocationById(locations, item.locationId) ?? item.location;
+
     Future<void> showEditBottomSheet(ItineraryItemDto item) async {
       if (isSaving.value) return;
       await showModalBottomSheet<void>(
@@ -133,7 +136,7 @@ class ItineraryView extends HookWidget {
           return ItineraryItemEditBottomSheet(
             clock: clock,
             key: const Key('itinerary_edit_bottom_sheet'),
-            item: item,
+            item: item.copyWith(location: itemLocation(item)),
             groupId: groupId,
             tripStartDate: tripStartDate,
             locations: locations,
@@ -146,8 +149,7 @@ class ItineraryView extends HookWidget {
                 .toSet(),
             mapViewBuilder: mapViewBuilder,
             onSaved: (updatedItem) async {
-              final previousLocation =
-                  item.location ?? findLocationById(locations, item.locationId);
+              final previousLocation = itemLocation(item);
               final updated = List<ItineraryItemDto>.from(itemsState.value);
               final index = updated.indexWhere(
                 (current) => current.id == updatedItem.id,
@@ -222,9 +224,7 @@ class ItineraryView extends HookWidget {
     }
 
     List<String> subtitleParts(ItineraryItemDto item) {
-      final location =
-          item.location ?? findLocationById(locations, item.locationId);
-      final locationName = location?.name;
+      final locationName = itemLocation(item)?.name;
       return <String>[
         if (locationName?.isNotEmpty == true) locationName!,
         if (item.memo?.isNotEmpty == true) item.memo!,

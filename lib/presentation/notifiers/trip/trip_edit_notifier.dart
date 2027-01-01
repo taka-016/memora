@@ -104,7 +104,7 @@ class TripEditNotifier extends _$TripEditNotifier {
     TripEditSave onSave,
   ) async {
     final failure = ApplicationValidationException(
-      '${section}の保存を実行できませんでした。もう一度お試しください',
+      '$sectionの保存を実行できませんでした。もう一度お試しください',
     );
     if (state.isSaving) throw failure;
 
