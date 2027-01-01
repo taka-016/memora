@@ -23,7 +23,6 @@ private const val LAST_CALENDAR_UPDATE_NOTIFICATION_KEY = "memora_widget_calenda
 open class CalendarWidgetReceiver : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
         widgetIds.forEach { updateWidget(context, manager, it) }
-        AndroidWidgetUpdateFallbackReceiver.scheduleDateChange(context, manager)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -78,6 +77,7 @@ open class CalendarWidgetReceiver : AppWidgetProvider() {
             }
             AppWidgetManager.ACTION_APPWIDGET_UPDATE -> {
                 if (intent.isAutomaticCalendarWidgetUpdate()) {
+                    AndroidWidgetUpdateFallbackReceiver.scheduleDateChange(context, AppWidgetManager.getInstance(context))
                     AndroidWidgetUpdateFallbackScheduler.schedule(context)
                     AndroidWidgetUpdateFallbackScheduler.recoverIfOverdue(context)
                     requestCalendarRefresh(context)
