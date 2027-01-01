@@ -1,3 +1,5 @@
+import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
+import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/dtos/trip/task_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/exceptions/application_validation_exception.dart';
@@ -22,21 +24,98 @@ class TripEditNotifier extends _$TripEditNotifier {
   Future<bool> saveDraft(TripEntryDto draft, TripEditSave onSave) =>
       _runSave(() => onSave(draft));
 
-  Future<void> saveTasks(List<TaskDto> tasks, TripEditSave onSave) async {
-    const failure = ApplicationValidationException(
-      'タスクの保存を実行できませんでした。もう一度お試しください',
+  Future<void> saveTasks(List<TaskDto> tasks, TripEditSave onSave) {
+    final tasksToSave = List<TaskDto>.unmodifiable(tasks);
+    return _saveSection(
+      'タスク',
+      (trip) => trip.copyWith(tasks: tasksToSave),
+      onSave,
+    );
+  }
+
+  Future<void> saveItinerary(
+    List<ItineraryItemDto> items,
+    TripEditSave onSave,
+  ) {
+    final draft = state.draft;
+    final previous = {
+      for (final item in draft.itineraryItems ?? const <ItineraryItemDto>[])
+        item.id: item,
+    };
+    final updated = {for (final item in items) item.id: item};
+    final deletedIds = previous.keys.toSet().difference(updated.keys.toSet());
+    final changed = items.where((item) => previous[item.id] != item).toList();
+    final draftLocations = {
+      for (final location in draft.locations ?? const <LocationDto>[])
+        location.id: location,
+    };
+
+    return _saveSection('旅程', (trip) {
+      final tripItems = {
+        for (final item in trip.itineraryItems ?? const <ItineraryItemDto>[])
+          if (!deletedIds.contains(item.id)) item.id: item,
+      };
+      final locations = {
+        for (final location in trip.locations ?? const <LocationDto>[])
+          location.id: location,
+      };
+      final replacedLocationIds = <String>{};
+
+      for (final item in changed) {
+        final previousLocationId = previous[item.id]?.locationId;
+        final location = item.location;
+        final locationChanged =
+            previousLocationId != item.locationId ||
+            (location != null && location != draftLocations[location.id]);
+        final tripItem = tripItems[item.id];
+        if (!locationChanged && tripItem != null) {
+          tripItems[item.id] = item.copyWith(
+            locationId: tripItem.locationId,
+            location: tripItem.location,
+          );
+          continue;
+        }
+
+        tripItems[item.id] = item;
+        final replacedLocationId = tripItem?.locationId;
+        if (replacedLocationId != null &&
+            replacedLocationId != item.locationId) {
+          replacedLocationIds.add(replacedLocationId);
+        }
+        if (location != null) locations[location.id] = location;
+      }
+
+      replacedLocationIds.removeAll(
+        tripItems.values.map((item) => item.locationId),
+      );
+      for (final id in replacedLocationIds) {
+        locations.remove(id);
+      }
+      return trip.copyWith(
+        itineraryItems: tripItems.values.toList(),
+        locations: locations.values.toList(),
+      );
+    }, onSave);
+  }
+
+  Future<void> _saveSection(
+    String section,
+    TripEntryDto Function(TripEntryDto) update,
+    TripEditSave onSave,
+  ) async {
+    final failure = ApplicationValidationException(
+      '$sectionの保存を実行できませんでした。もう一度お試しください',
     );
     if (state.isSaving) throw failure;
 
-    final tasksToSave = List<TaskDto>.unmodifiable(tasks);
     final saved = state.saved;
     if (saved.id.isEmpty) {
-      updateDraft(state.draft.copyWith(tasks: tasksToSave));
+      updateDraft(update(state.draft));
       return;
     }
 
     final succeeded = await _runSave(() async {
-      final updated = saved.copyWith(tasks: tasksToSave);
+      final updated = update(saved);
       if (!await onSave(updated)) return false;
       if (!ref.mounted) return true;
 
@@ -46,10 +125,7 @@ class TripEditNotifier extends _$TripEditNotifier {
       );
       state = state.copyWith(
         saved: savedTrip,
-        draft: state.draft.copyWith(
-          tasks: tasksToSave,
-          version: savedTrip.version,
-        ),
+        draft: update(state.draft).copyWith(version: savedTrip.version),
       );
       return true;
     });

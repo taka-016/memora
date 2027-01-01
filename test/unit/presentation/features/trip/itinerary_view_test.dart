@@ -630,6 +630,49 @@ void main() {
       expect(lastChanged.single.location?.name, '守礼門');
     });
 
+    testWidgets('訪問場所の名称変更後は、同じ訪問場所を使う旅程項目でも新しい名称を保持する', (tester) async {
+      const oldLocation = LocationDto(
+        id: 'location-1',
+        tripId: 'trip-1',
+        groupId: 'group-1',
+        name: '旧名称',
+        latitude: 26.217,
+        longitude: 127.719,
+      );
+      final location = oldLocation.copyWith(name: '首里城');
+      const item = ItineraryItemDto(
+        id: 'item-1',
+        tripId: 'trip-1',
+        name: '観光',
+        locationId: 'location-1',
+        location: oldLocation,
+      );
+      List<ItineraryItemDto> changed = [];
+      await tester.pumpWidget(
+        _wrapWithApp(
+          ItineraryView(
+            mapViewBuilder: const GoogleMapViewBuilder(),
+            clock: FixedAppClock(DateTime(2026, 1, 1)),
+            tripId: 'trip-1',
+            items: const [item],
+            locations: [location],
+            onChanged: (items) => changed = items,
+          ),
+        ),
+      );
+
+      expect(find.text('首里城'), findsOneWidget);
+      await tester.tap(find.text('観光'));
+      await tester.pumpAndSettle();
+      expect(find.text('旧名称'), findsNothing);
+      final save = find.widgetWithText(ElevatedButton, '保存');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(changed.single.location, location);
+    });
+
     testWidgets('旅程項目はリスト上の削除ボタンで削除できること', (tester) async {
       List<ItineraryItemDto> lastChanged = [];
       final item = ItineraryItemDto(
@@ -853,10 +896,6 @@ void main() {
       await tester.tap(listItem);
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('itinerary_edit_bottom_sheet_handle')),
-        findsOneWidget,
-      );
       expect(find.text('キャンセル'), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, '保存'), findsOneWidget);
       expect(find.text('旅程編集'), findsNothing);

@@ -58,7 +58,7 @@ final class TripEditNotifierProvider
   }
 }
 
-String _$tripEditNotifierHash() => r'4cd073d06ae9e541e2a1307c773342725a441e78';
+String _$tripEditNotifierHash() => r'2cc9cbd2b84db1cbc13401000e1e343101c328af';
 
 final class TripEditNotifierFamily extends $Family
     with

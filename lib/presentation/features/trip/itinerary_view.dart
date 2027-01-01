@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:memora/application/exceptions/application_validation_exception.dart';
+import 'package:memora/core/app_logger.dart';
 import 'package:memora/presentation/shared/map_views/map_view_builder.dart';
 import 'package:memora/core/time/app_clock.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,7 +37,7 @@ class ItineraryView extends HookWidget {
   final ItineraryLocationCreated? onLocationCreated;
   final Future<void> Function(LocationDto location)? onLocationDeleted;
   final MapViewBuilder? mapViewBuilder;
-  final ValueChanged<List<ItineraryItemDto>> onChanged;
+  final FutureOr<void> Function(List<ItineraryItemDto>) onChanged;
   final VoidCallback? onClose;
 
   @override
@@ -45,18 +49,42 @@ class ItineraryView extends HookWidget {
     final collapsedDateGroupKeys = useState<Set<String>>({});
     final errorMessage = useState<String?>(null);
 
+    final isSaving = useState(false);
+
     useEffect(() {
       itemsState.value = sortItineraryItems(items);
       return null;
     }, [items]);
 
-    void notifyChange(List<ItineraryItemDto> updated) {
-      final sorted = sortItineraryItems(updated);
-      itemsState.value = sorted;
-      onChanged(sorted);
+    Future<bool> notifyChange(
+      List<ItineraryItemDto> updated, {
+      bool editingItem = false,
+    }) async {
+      if (!context.mounted || isSaving.value) return false;
+      isSaving.value = true;
+      errorMessage.value = null;
+      try {
+        final sorted = sortItineraryItems(updated);
+        await onChanged(sorted);
+        if (!context.mounted) return false;
+        itemsState.value = sorted;
+        return true;
+      } on ApplicationValidationException catch (error) {
+        if (editingItem) rethrow;
+        if (context.mounted) errorMessage.value = error.message;
+        return false;
+      } catch (error, stackTrace) {
+        logger.e('旅程の保存に失敗しました', error: error, stackTrace: stackTrace);
+        const message = '旅程の保存に失敗しました。旅行を開き直して再試行してください';
+        if (editingItem) throw const ApplicationValidationException(message);
+        if (context.mounted) errorMessage.value = message;
+        return false;
+      } finally {
+        if (context.mounted) isSaving.value = false;
+      }
     }
 
-    void addItem() {
+    Future<void> addItem() async {
       final result = buildItineraryItemFromInput(
         id: const Uuid().v7(),
         tripId: tripId ?? '',
@@ -75,13 +103,13 @@ class ItineraryView extends HookWidget {
       if (item == null) {
         return;
       }
-      errorMessage.value = null;
-      notifyChange([...itemsState.value, item]);
-      nameController.clear();
+      if (await notifyChange([...itemsState.value, item]) && context.mounted) {
+        nameController.clear();
+      }
     }
 
-    void deleteItem(ItineraryItemDto item) {
-      notifyChange(
+    Future<void> deleteItem(ItineraryItemDto item) async {
+      await notifyChange(
         itemsState.value.where((current) => current.id != item.id).toList(),
       );
     }
@@ -96,15 +124,21 @@ class ItineraryView extends HookWidget {
       collapsedDateGroupKeys.value = next;
     }
 
+    LocationDto? itemLocation(ItineraryItemDto item) =>
+        findLocationById(locations, item.locationId) ?? item.location;
+
     Future<void> showEditBottomSheet(ItineraryItemDto item) async {
+      if (isSaving.value) return;
       await showModalBottomSheet<void>(
         context: context,
+        enableDrag: false,
+        showDragHandle: false,
         isScrollControlled: true,
         builder: (context) {
           return ItineraryItemEditBottomSheet(
             clock: clock,
             key: const Key('itinerary_edit_bottom_sheet'),
-            item: item,
+            item: item.copyWith(location: itemLocation(item)),
             groupId: groupId,
             tripStartDate: tripStartDate,
             locations: locations,
@@ -116,27 +150,25 @@ class ItineraryView extends HookWidget {
                 .whereType<String>()
                 .toSet(),
             mapViewBuilder: mapViewBuilder,
-            onSaved: (updatedItem) {
-              final previousLocation =
-                  item.location ?? findLocationById(locations, item.locationId);
+            onSaved: (updatedItem) async {
+              final previousLocation = itemLocation(item);
               final updated = List<ItineraryItemDto>.from(itemsState.value);
               final index = updated.indexWhere(
                 (current) => current.id == updatedItem.id,
               );
-              if (index == -1) {
-                return;
-              }
+              if (index == -1) return false;
               updated[index] = updatedItem;
+              if (!await notifyChange(updated, editingItem: true)) return false;
               if (previousLocation != null &&
                   previousLocation.id != updatedItem.locationId) {
                 final isUsedByOtherItem = updated.any(
                   (current) => current.locationId == previousLocation.id,
                 );
                 if (!isUsedByOtherItem) {
-                  onLocationDeleted?.call(previousLocation);
+                  await onLocationDeleted?.call(previousLocation);
                 }
               }
-              notifyChange(updated);
+              return true;
             },
           );
         },
@@ -152,13 +184,15 @@ class ItineraryView extends HookWidget {
           ),
           const Spacer(),
           IconButton(
-            onPressed: () {
-              if (onClose != null) {
-                onClose!();
-              } else {
-                Navigator.of(context).maybePop();
-              }
-            },
+            onPressed: isSaving.value
+                ? null
+                : () {
+                    if (onClose != null) {
+                      onClose!();
+                    } else {
+                      Navigator.of(context).maybePop();
+                    }
+                  },
             icon: const Icon(Icons.close),
           ),
         ],
@@ -192,9 +226,7 @@ class ItineraryView extends HookWidget {
     }
 
     List<String> subtitleParts(ItineraryItemDto item) {
-      final location =
-          item.location ?? findLocationById(locations, item.locationId);
-      final locationName = location?.name;
+      final locationName = itemLocation(item)?.name;
       return <String>[
         if (locationName?.isNotEmpty == true) locationName!,
         if (item.memo?.isNotEmpty == true) item.memo!,
@@ -215,6 +247,7 @@ class ItineraryView extends HookWidget {
               child: TextField(
                 key: const Key('itinerary_name_field'),
                 controller: nameController,
+                enabled: !isSaving.value,
                 decoration: const InputDecoration(
                   labelText: '項目名',
                   border: OutlineInputBorder(),
@@ -222,19 +255,25 @@ class ItineraryView extends HookWidget {
               ),
             ),
             const SizedBox(width: 8),
-            ElevatedButton(onPressed: addItem, child: const Text('追加')),
+            ElevatedButton(
+              onPressed: isSaving.value ? null : addItem,
+              child: const Text('追加'),
+            ),
           ],
         ),
         const SizedBox(height: 16),
         Expanded(
-          child: ItineraryList(
-            items: itemsState.value,
-            collapsedDateGroupKeys: collapsedDateGroupKeys.value,
-            timeLabelBuilder: timeLabel,
-            subtitleBuilder: subtitleParts,
-            onToggleDateGroup: toggleDateGroup,
-            onTapItem: (item) => showEditBottomSheet(item),
-            onDeleteItem: deleteItem,
+          child: IgnorePointer(
+            ignoring: isSaving.value,
+            child: ItineraryList(
+              items: itemsState.value,
+              collapsedDateGroupKeys: collapsedDateGroupKeys.value,
+              timeLabelBuilder: timeLabel,
+              subtitleBuilder: subtitleParts,
+              onToggleDateGroup: toggleDateGroup,
+              onTapItem: (item) => showEditBottomSheet(item),
+              onDeleteItem: deleteItem,
+            ),
           ),
         ),
       ],
