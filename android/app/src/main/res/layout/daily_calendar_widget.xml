@@ -16,7 +16,7 @@
         <LinearLayout android:id="@+id/daily_navigation" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
             android:layout_marginStart="4dp" android:layout_marginEnd="4dp"
             android:gravity="center_vertical" android:baselineAligned="false">
-            <TextView android:id="@+id/calendar_today" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="match_parent"
+            <TextView android:id="@+id/calendar_today" android:layout_width="0dp" android:layout_weight="1.5" android:layout_height="match_parent"
                 android:gravity="center" android:includeFontPadding="false" android:text="今日" android:textSize="16sp" android:textColor="?attr/widgetTextColor"/>
             <ImageView android:id="@+id/calendar_previous" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:scaleType="fitCenter" android:src="@drawable/calendar_widget_previous" android:tint="?attr/widgetIconColor" android:contentDescription="前日"/>
