@@ -6,6 +6,7 @@ class ShoppingListItemDto {
     required this.quantity,
     required this.isListed,
     required this.purchasedAt,
+    this.firstPurchasedAt,
     required this.version,
     this.purchaseCount = 0,
     this.createdAt,
@@ -18,6 +19,7 @@ class ShoppingListItemDto {
   final String quantity;
   final bool isListed;
   final DateTime? purchasedAt;
+  final DateTime? firstPurchasedAt;
   final int version;
   final int purchaseCount;
   final DateTime? createdAt;

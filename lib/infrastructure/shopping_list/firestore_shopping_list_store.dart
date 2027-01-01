@@ -42,14 +42,23 @@ class FirestoreShoppingListStore
     'purchasedAt': item.purchasedAt == null
         ? null
         : Timestamp.fromDate(item.purchasedAt!),
+    ShoppingListFirestoreMapper.firstPurchasedAtField:
+        item.firstPurchasedAt == null
+        ? null
+        : Timestamp.fromDate(item.firstPurchasedAt!),
     'purchaseCount': item.purchaseCount,
     'version': item.version,
   };
 
   ShoppingListItemDto _dto(Map<String, dynamic> data) {
+    const firstPurchasedAtField =
+        ShoppingListFirestoreMapper.firstPurchasedAtField;
     return ShoppingListFirestoreMapper.fromFields({
       ...data,
       'purchasedAt': (data['purchasedAt'] as Timestamp?)?.toDate(),
+      if (data.containsKey(firstPurchasedAtField))
+        firstPurchasedAtField: (data[firstPurchasedAtField] as Timestamp?)
+            ?.toDate(),
       'createdAt': (data['createdAt'] as Timestamp?)?.toDate(),
       'updatedAt': (data['updatedAt'] as Timestamp?)?.toDate(),
     });
