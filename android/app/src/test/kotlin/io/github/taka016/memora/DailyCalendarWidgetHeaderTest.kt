@@ -71,6 +71,10 @@ class DailyCalendarWidgetHeaderTest {
             assertEquals("幅 ${width}dp の日付", "12/31(木) 大安", date.text.toString())
             assertEquals("幅 ${width}dp の文字サイズ", if (compact) 14f else 18f, date.textSize, 0.01f)
             assertEquals("幅 ${width}dp の省略文字数", 0, date.layout.getEllipsisCount(0))
+            if (!compact) {
+                val today = widget.findViewById<TextView>(R.id.calendar_today)
+                assertEquals("幅 ${width}dp の今日ボタンの行数", 1, today.layout.lineCount)
+            }
         }
     }
 }
