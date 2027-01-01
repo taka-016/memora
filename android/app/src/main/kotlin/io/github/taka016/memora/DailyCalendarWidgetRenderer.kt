@@ -5,15 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 internal object DailyCalendarWidgetRenderer {
-    private val dateFormat = DateTimeFormatter.ofPattern("M月d日(E)", Locale.JAPANESE)
-
     fun update(context: Context, manager: AppWidgetManager, widgetId: Int) {
         val appearance = WidgetAppearance.forWidget(manager, widgetId)
         val views = RemoteViews(context.packageName, appearance.dailyCalendarLayout)
@@ -29,7 +26,7 @@ internal object DailyCalendarWidgetRenderer {
         ))
         val settings = CalendarWidgetDisplaySettings.read(context)
         val day = month?.days?.firstOrNull { it.date == selected }
-        val dateText = calendarWidgetDateLabel(selected.format(dateFormat), day, settings)
+        val dateText = calendarWidgetDateLabel(selected.format(calendarWidgetSelectedDateFormat), day, settings)
         val color = (day ?: CalendarWidgetDay(selected, emptyList())).dateColor(appearance)
         views.setTextViewText(R.id.calendar_selected_date, dateText)
         views.setTextViewText(R.id.daily_compact_date, dateText)
@@ -78,8 +75,9 @@ internal object DailyCalendarWidgetRenderer {
         val options = manager.getAppWidgetOptions(widgetId)
         val portrait = copyViews(views)
         val landscape = copyViews(views)
-        resize(context, portrait, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110), cache?.itineraryLoadError.orEmpty())
-        resize(context, landscape, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 110), cache?.itineraryLoadError.orEmpty())
+        val itineraryLoadError = cache?.itineraryLoadError.orEmpty()
+        resize(context, portrait, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110), itineraryLoadError)
+        resize(context, landscape, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 110), itineraryLoadError)
         manager.updateAppWidget(widgetId, RemoteViews(landscape, portrait))
         if (Build.VERSION.SDK_INT < 31) {
             manager.notifyAppWidgetViewDataChanged(widgetId, R.id.calendar_events)
@@ -90,10 +88,12 @@ internal object DailyCalendarWidgetRenderer {
     private fun copyViews(views: RemoteViews): RemoteViews =
         if (Build.VERSION.SDK_INT >= 28) RemoteViews(views) else views.clone()
 
-    private fun resize(context: Context, views: RemoteViews, width: Int, itineraryLoadError: String) {
+    private fun resize(
+        context: Context, views: RemoteViews, width: Int, itineraryLoadError: String,
+    ) {
         val compact = width < 220
         views.setTextViewTextSize(
-            R.id.calendar_today, android.util.TypedValue.COMPLEX_UNIT_SP,
+            R.id.calendar_today, TypedValue.COMPLEX_UNIT_SP,
             if (compact) 13f else 16f,
         )
         val headerHeight = if (compact) 40 else 48
