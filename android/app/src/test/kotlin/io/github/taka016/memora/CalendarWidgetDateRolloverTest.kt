@@ -3,6 +3,9 @@ package io.github.taka016.memora
 import android.app.AlarmManager
 import android.app.Application
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import es.antonborri.home_widget.HomeWidgetPlugin
 import java.time.LocalDate
@@ -16,13 +19,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+@Config(sdk = [35], manifest = Config.NONE, application = Application::class)
 class CalendarWidgetDateRolloverTest {
     @Test
     fun `キャッシュ公開による再描画で配信待ちの日付変更アラームを置き換えない`() {
         val context = RuntimeEnvironment.getApplication()
-        val manager = AppWidgetManager.getInstance(context)
-        val widgetId = shadowOf(manager).createWidget(CalendarWidgetReceiver::class.java, R.layout.calendar_widget)
+        val widgetId = 1
+        bindWidget(context, widgetId, CalendarWidgetReceiver::class.java)
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val alarms = shadowOf(alarmManager)
         AndroidWidgetUpdateFallbackReceiver().onReceive(context, Intent(Intent.ACTION_TIMEZONE_CHANGED))
@@ -30,7 +33,15 @@ class CalendarWidgetDateRolloverTest {
         val dueAt = System.currentTimeMillis() - 1
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, requireNotNull(dateChange.operation))
 
-        CalendarWidgetReceiver().receive(context, Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
+        val receiver = object : CalendarWidgetReceiver() {
+            override fun updateWidget(
+                context: Context,
+                manager: AppWidgetManager,
+                widgetId: Int,
+                forceFull: Boolean,
+            ) = Unit
+        }
+        receiver.receive(context, Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
             putExtra(HomeWidgetPlugin.TRIGGERED_FROM_HOME_WIDGET, true)
         })
@@ -41,9 +52,10 @@ class CalendarWidgetDateRolloverTest {
     @Test
     fun `タイムゾーン変更時に全対象を再描画して次の現地日付変更を予約する`() {
         val context = RuntimeEnvironment.getApplication()
-        val manager = shadowOf(AppWidgetManager.getInstance(context))
-        val monthly = manager.createWidget(CalendarWidgetReceiver::class.java, R.layout.calendar_widget)
-        val daily = manager.createWidget(DailyCalendarDarkWidgetReceiver::class.java, R.layout.daily_calendar_widget_dark)
+        val monthly = 1
+        val daily = 2
+        bindWidget(context, monthly, CalendarWidgetReceiver::class.java)
+        bindWidget(context, daily, DailyCalendarDarkWidgetReceiver::class.java)
         val zone = ZoneId.systemDefault()
         val nextDay = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
 
@@ -81,5 +93,16 @@ class CalendarWidgetDateRolloverTest {
             .apply()
         assertEquals(today, CalendarWidgetData.selectedDate(context, 1))
         assertEquals(today, CalendarWidgetData.selectedDate(context, 3))
+    }
+
+    private fun bindWidget(
+        context: Context,
+        widgetId: Int,
+        providerClass: Class<out CalendarWidgetReceiver>,
+    ) {
+        val manager = shadowOf(AppWidgetManager.getInstance(context))
+        manager.addBoundWidget(widgetId, AppWidgetProviderInfo().apply {
+            provider = ComponentName(context, providerClass)
+        })
     }
 }
