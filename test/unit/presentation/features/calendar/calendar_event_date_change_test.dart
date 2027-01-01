@@ -30,7 +30,7 @@ void main() {
     await calendarTapVisible(tester, find.text('確定'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     expect(find.text('終了日時は開始日時以降にしてください'), findsOneWidget);
     expect(harness.savedEvents, isEmpty);
@@ -81,7 +81,7 @@ void main() {
         await calendarTapVisible(tester, find.text('すべての予定'));
         await tester.pump();
       }
-      await calendarTapVisible(tester, find.text('変更する'));
+      await calendarTapVisible(tester, find.widgetWithText(FilledButton, '保存'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final saved =

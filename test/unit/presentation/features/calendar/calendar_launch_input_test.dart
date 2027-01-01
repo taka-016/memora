@@ -39,7 +39,7 @@ void main() {
       expect(find.widgetWithText(TextFormField, '外部からの予定'), findsOneWidget);
       expect(find.text('削除'), findsNothing);
       expect(harness.savedEvents, isEmpty);
-      await calendarTapVisible(tester, find.text('保存'));
+      await calendarTapVisible(tester, find.text('作成'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       final saved = harness.savedEvents.single;

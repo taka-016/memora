@@ -447,7 +447,7 @@ class MemberEditModal extends HookConsumerWidget {
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: isOperationInProgress ? null : handleSave,
-                child: Text(isEditing ? '更新' : '作成'),
+                child: Text(isEditing ? '保存' : '作成'),
               ),
             ],
           ),

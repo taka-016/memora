@@ -36,7 +36,7 @@ void main() {
       find.widgetWithText(TextFormField, 'タイトル'),
       '画面から追加',
     );
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedEvents.single.title, '画面から追加');
     expect(find.byType(CalendarEventInputPage), findsNothing);
@@ -132,7 +132,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextFormField).first, '個人の予定');
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedEvents.single.memberId, 'long');
   });
@@ -144,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('家族の予定'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, '家族旅行');
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedEvents.single.labelType, 'group');
     expect(harness.savedEvents.single.labelId, isEmpty);
@@ -197,7 +197,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('グループ・メンバーの色は「グループ管理」で設定できます。'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextFormField, '名前'), '仕事');
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedLabels.single.name, '仕事');
     expect(harness.savedLabels.single.labelType, 'custom');
@@ -324,7 +324,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('開始日: 2026/10/2'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextFormField, 'タイトル'), '家族旅行');
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(
       find.descendant(
@@ -375,7 +375,7 @@ void main() {
     expect(find.widgetWithText(TextFormField, '色（#RRGGBB）'), findsNothing);
     await calendarTapVisible(tester, find.byTooltip('赤'));
     await tester.pump();
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     final saved =
         verify(harness.saveLabel.execute(captureAny)).captured.single
@@ -404,7 +404,7 @@ void main() {
     await tester.pumpAndSettle();
     await calendarTapVisible(tester, find.byTooltip('予定を追加'));
     await tester.pumpAndSettle();
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     expect(find.text('タイトルを入力してください'), findsOneWidget);
     verifyZeroInteractions(harness.create);
@@ -668,7 +668,7 @@ void main() {
       find.widgetWithText(TextFormField, 'タイトル'),
       '一覧から追加',
     );
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListTile, '一覧から追加'), findsOneWidget);
     expect(harness.savedEvents.single.startDateTime, DateTime.utc(2026, 10, 2));
@@ -873,7 +873,7 @@ void main() {
     Navigator.of(pickerContext).pop(const TimeOfDay(hour: 23, minute: 30));
     await tester.pumpAndSettle();
     expect(find.text('終了日: 2026/10/3'), findsOneWidget);
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(
       harness.savedEvents.single.endDateTime,

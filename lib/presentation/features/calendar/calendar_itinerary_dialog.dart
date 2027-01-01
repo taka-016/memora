@@ -100,6 +100,7 @@ class CalendarItineraryDialog extends ConsumerWidget {
                           clock: ref.watch(appClockProvider),
                           requireDateTimes: true,
                           confirmDiscard: true,
+                          isCreating: itemId == null,
                           isSaving: state.isSaving,
                           saveError: state.error,
                           onSaved: notifier.save,

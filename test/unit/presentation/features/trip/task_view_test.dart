@@ -95,7 +95,7 @@ void main() {
       );
 
       await tester.enterText(find.byKey(const Key('task_name_field')), '航空券手配');
-      await tester.tap(find.text('追加'));
+      await tester.tap(find.text('作成'));
       await tester.pumpAndSettle();
 
       expect(find.text('航空券手配'), findsOneWidget);
@@ -137,7 +137,7 @@ void main() {
         matching: find.byType(TextField),
       );
       await tester.enterText(childInput, 'ホテル予約');
-      await tester.tap(find.descendant(of: card, matching: find.text('追加')));
+      await tester.tap(find.descendant(of: card, matching: find.text('作成')));
       await tester.pump();
       expect(tester.widget<TextField>(childInput).readOnly, isTrue);
       saving.complete();
@@ -172,7 +172,7 @@ void main() {
       await tester.pump();
       final card = find.byKey(const Key('parent_item_parent'));
       await tester.enterText(find.widgetWithText(TextField, '子タスク名'), 'ホテル予約');
-      await tester.tap(find.descendant(of: card, matching: find.text('追加')));
+      await tester.tap(find.descendant(of: card, matching: find.text('作成')));
       await tester.pumpAndSettle();
 
       final saved = changes.single;
@@ -895,7 +895,7 @@ void main() {
       await tester.tap(find.byKey(const Key('task_paste_confirm_button')));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('追加'));
+      await tester.tap(find.text('作成'));
       await tester.pump();
       expect(changes, isEmpty);
 

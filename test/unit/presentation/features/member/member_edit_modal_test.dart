@@ -41,7 +41,7 @@ void main() {
       );
       await tester.enterText(find.widgetWithText(TextFormField, '表示名'), '編集中');
       for (var attempt = 0; attempt < 2; attempt++) {
-        await tester.tap(find.text('更新'));
+        await tester.tap(find.text('保存'));
         await tester.pump();
         expect(find.text('メンバー編集'), findsOneWidget);
         expect(find.text('編集中'), findsOneWidget);
@@ -374,7 +374,7 @@ void main() {
         find.widgetWithText(TextButton, 'キャンセル'),
       );
       final updateButton = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, '更新'),
+        find.widgetWithText(ElevatedButton, '保存'),
       );
       expect(cancelButton.onPressed, isNull);
       expect(updateButton.onPressed, isNull);
@@ -411,7 +411,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pump();
 
       final cancelButton = tester.widget<TextButton>(
@@ -421,7 +421,7 @@ void main() {
         find.widgetWithText(ElevatedButton, '招待'),
       );
       final updateButton = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, '更新'),
+        find.widgetWithText(ElevatedButton, '保存'),
       );
       expect(cancelButton.onPressed, isNull);
       expect(inviteButton.onPressed, isNull);

@@ -79,6 +79,7 @@
 
 ### Presentation層
 
+- 新規登録を確定するボタンは「作成」、既存データの編集を確定するボタンは「保存」と表記する。確認ダイアログの確定ボタンにも適用する。
 - 新規のfamily Provider・Notifierは原則Riverpodコード生成。Repository、QueryService、UseCase、外部Serviceなどを返すだけの依存注入Providerは手書き可。コード生成はauto disposeが既定。既存Providerの移行時は、常時保持なら `@Riverpod(keepAlive: true)`、retry設定があれば `@Riverpod(retry: ...)` で維持する。
 - ViewがRiverpodで監視する機能状態と、関連するUseCaseの順序・再試行・データ更新は `XxxNotifier` が管理する。不変の `XxxState` を分離し、`Notifier<XxxState>` を基本に、部分成功や複数の操作状態を明示する。
 - Notifierの公開操作はStateの整合性・ライフサイクルに関わる処理に限る。Stateから独立した取得や単発操作を、UseCaseをViewから隠す目的だけで集約しない。

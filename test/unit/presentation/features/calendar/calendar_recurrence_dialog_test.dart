@@ -87,7 +87,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('2週間ごとの木・土曜日、10回'), findsOneWidget);
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final saved =
@@ -200,7 +200,10 @@ void main() {
       await calendarTapVisible(tester, find.text('この予定とこれ以降'));
       await tester.pump();
       expect(find.text('以前「この予定のみ」で変更した予定は残ります。'), findsOneWidget);
-      await calendarTapVisible(tester, find.text(deleting ? '削除する' : '変更する'));
+      await calendarTapVisible(
+        tester,
+        find.widgetWithText(FilledButton, deleting ? '削除する' : '保存'),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       verify(
@@ -327,7 +330,10 @@ void main() {
       if (until) {
         await calendarTapVisible(tester, find.text('すべての予定'));
         await tester.pump();
-        await calendarTapVisible(tester, find.text('変更する'));
+        await calendarTapVisible(
+          tester,
+          find.widgetWithText(FilledButton, '保存'),
+        );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         final saved =
@@ -390,7 +396,7 @@ void main() {
     await calendarTapVisible(tester, find.text('決定').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final saved =
@@ -436,7 +442,7 @@ void main() {
     await tester.pumpAndSettle();
     await calendarTapVisible(tester, find.text('すべての予定'));
     await tester.pump();
-    await calendarTapVisible(tester, find.text('変更する'));
+    await calendarTapVisible(tester, find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
 
     expect(find.text('予定の照会'), findsOneWidget);
@@ -490,7 +496,7 @@ void main() {
     await calendarTapVisible(tester, find.text('この予定とこれ以降'));
     await tester.pump();
     expect(find.text('以前「この予定のみ」で変更した予定は残ります。'), findsOneWidget);
-    await calendarTapVisible(tester, find.text('変更する'));
+    await calendarTapVisible(tester, find.widgetWithText(FilledButton, '保存'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     verify(

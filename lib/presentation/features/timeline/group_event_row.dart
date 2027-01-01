@@ -64,7 +64,7 @@ class _GroupEventYearCell extends ConsumerWidget {
         await showGroupEventEditModal(
           context: context,
           selectedYear: year,
-          initialMemo: eventAtOpen?.memo ?? '',
+          initialMemo: eventAtOpen?.memo,
           onSave: (memo) =>
               notifier.save(year: year, memo: memo, eventAtOpen: eventAtOpen),
         );

@@ -44,6 +44,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
     required this.onClose,
     this.onCancelled,
     this.requireDateTimes = false,
+    this.isCreating = false,
     this.isSaving = false,
     this.saveError = '',
     this.confirmDiscard = false,
@@ -61,6 +62,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
   final VoidCallback onClose;
   final VoidCallback? onCancelled;
   final bool requireDateTimes;
+  final bool isCreating;
   final bool isSaving;
   final String saveError;
   final bool confirmDiscard;
@@ -705,7 +707,7 @@ class ItineraryItemEditForm extends HookConsumerWidget {
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: isSaving ? null : save,
-                child: const Text('保存'),
+                child: Text(isCreating ? '作成' : '保存'),
               ),
             ],
           ),

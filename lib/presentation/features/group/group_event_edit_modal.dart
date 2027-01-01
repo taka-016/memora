@@ -5,7 +5,7 @@ import 'package:memora/core/app_logger.dart';
 Future<void> showGroupEventEditModal({
   required BuildContext context,
   required int selectedYear,
-  required String initialMemo,
+  required String? initialMemo,
   required Future<void> Function(String memo) onSave,
 }) async {
   await showDialog<void>(
@@ -28,7 +28,7 @@ class _GroupEventEditDialog extends HookWidget {
   });
 
   final int selectedYear;
-  final String initialMemo;
+  final String? initialMemo;
   final Future<void> Function(String memo) onSave;
 
   @override
@@ -92,7 +92,7 @@ class _GroupEventEditDialog extends HookWidget {
                   dimension: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('保存'),
+              : Text(initialMemo == null ? '作成' : '保存'),
         ),
       ],
     );

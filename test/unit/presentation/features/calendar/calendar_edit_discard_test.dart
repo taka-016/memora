@@ -88,7 +88,7 @@ void main() {
       find.widgetWithText(TextFormField, 'タイトル'),
       '保存する予定',
     );
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await pumpDialog(tester);
     expect(find.text('変更内容の確認'), findsNothing);
     expect(harness.savedEvents.single.notificationMinutesBefore, [0]);

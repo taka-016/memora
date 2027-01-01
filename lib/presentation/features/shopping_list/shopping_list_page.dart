@@ -98,7 +98,7 @@ class ShoppingListPage extends HookConsumerWidget {
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: canAdd ? add : null,
-                  child: const Text('追加'),
+                  child: const Text('作成'),
                 ),
               ],
             ),

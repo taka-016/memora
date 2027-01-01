@@ -151,7 +151,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('label_color_preview')));
     await tester.tap(find.text('決定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('更新'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(saved!.color, '#123456');
     expect(tester.takeException(), isNull);
@@ -200,7 +200,7 @@ void main() {
       );
       await tester.tap(find.text('決定'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
       expect(
         memberColor ? saved!.members.single.color : saved!.color,
@@ -247,7 +247,7 @@ void main() {
     );
     await tester.tap(find.text('決定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('更新'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(saved!.color, '#2196F3');
   });
@@ -275,7 +275,7 @@ void main() {
     expect(find.text('旅行仲間の予定'), findsNWidgets(2));
     await tester.tap(find.text('決定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('更新'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(saved!.name, '旅行仲間');
   });
@@ -351,7 +351,7 @@ void main() {
     expect(memberPreview.style!.color, Colors.black);
     await tester.tap(find.text('決定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('更新'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(saved!.textColor, '#FFFFFF');
     expect(saved!.members.single.textColor, '#000000');
@@ -384,7 +384,7 @@ void main() {
     );
     await tester.tap(find.text('決定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('更新'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(saved!.textColor, '#000000');
     expect(saved!.color, '#F44336');
@@ -459,7 +459,7 @@ void main() {
     await tester.tap(find.byTooltip('黄'));
     await tester.tap(find.text('決定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('更新'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(saved!.color, '#F44336');
     expect(saved!.members.single.color, '#FFEB3B');
@@ -560,8 +560,8 @@ void main() {
             .onReorderItem!(2, 1);
         await tester.pump();
       }
-      await tester.ensureVisible(find.text('更新'));
-      await tester.tap(find.text('更新'));
+      await tester.ensureVisible(find.text('保存'));
+      await tester.tap(find.text('保存'));
       await tester.pump();
       expect(saved, isNotNull);
       expect(saved!.originalMembers, members);
@@ -690,7 +690,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), '');
       await tester.pump();
 
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pump();
 
       expect(savedGroup, isNotNull);
@@ -1278,7 +1278,7 @@ void main() {
       expect(find.text('テストメモ'), findsOneWidget);
 
       // 更新ボタンが表示されることを確認
-      expect(find.text('更新'), findsOneWidget);
+      expect(find.text('保存'), findsOneWidget);
     });
 
     testWidgets('管理者バッジが管理者メンバーに表示される', (WidgetTester tester) async {
@@ -1434,7 +1434,7 @@ void main() {
 
       // グループ名を入力して保存
       await tester.enterText(find.byType(TextFormField).first, 'テストグループ');
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pump();
 
       // 保存されたグループの管理者権限が更新されていることを確認

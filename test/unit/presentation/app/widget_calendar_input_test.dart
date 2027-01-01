@@ -165,7 +165,7 @@ void main() {
           await tester.pumpAndSettle();
         }
         if (save) {
-          await calendarTapVisible(tester, find.text('保存'));
+          await calendarTapVisible(tester, find.text('作成'));
         } else {
           await calendarTapVisible(tester, find.text('キャンセル'));
           await tester.pumpAndSettle();

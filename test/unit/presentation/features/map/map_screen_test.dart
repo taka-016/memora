@@ -741,7 +741,7 @@ void main() {
         find.widgetWithText(TextFormField, '沖縄旅行2024'),
         '更新後の沖縄旅行',
       );
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       verify(mockUpdateTripEntryUsecase.execute(any)).called(1);

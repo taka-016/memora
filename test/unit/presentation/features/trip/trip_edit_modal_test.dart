@@ -101,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('task_name_field')), 'ホテル予約');
-      await tester.tap(find.text('追加'));
+      await tester.tap(find.text('作成'));
       await tester.pumpAndSettle();
 
       expect(saved.single.name, '沖縄旅行');
@@ -110,7 +110,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       expect(saved.last.name, '旅行名の下書き');
@@ -150,7 +150,7 @@ void main() {
         find.byKey(const Key('itinerary_name_field')),
         '朝食',
       );
-      await tester.tap(find.text('追加'));
+      await tester.tap(find.text('作成'));
       await tester.pumpAndSettle();
 
       expect(saved.single.name, '沖縄旅行');
@@ -159,7 +159,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       expect(saved.last.name, '旅行名の下書き');
@@ -306,7 +306,7 @@ void main() {
       await tester.tap(tasksButton);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('task_name_field')), 'ホテル予約');
-      await tester.tap(find.text('追加'));
+      await tester.tap(find.text('作成'));
       await tester.pump();
       expect(saveStarted, isTrue);
 
@@ -444,7 +444,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('旅行編集'), findsOneWidget);
-      expect(find.text('更新'), findsOneWidget);
+      expect(find.text('保存'), findsOneWidget);
     });
 
     testWidgets('入力した旅行情報を保存できること', (tester) async {
@@ -527,7 +527,7 @@ void main() {
         find.widgetWithText(TextFormField, 'テスト旅行'),
         '編集中のテスト旅行',
       );
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       expect(saveCallCount, 1);

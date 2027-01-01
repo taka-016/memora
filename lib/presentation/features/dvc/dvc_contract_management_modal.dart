@@ -203,7 +203,7 @@ Future<void> showDvcContractManagementModal({
                             }
                           }
                         },
-                  child: const Text('更新'),
+                  child: Text(contracts.isEmpty ? '作成' : '保存'),
                 ),
               ],
             ),

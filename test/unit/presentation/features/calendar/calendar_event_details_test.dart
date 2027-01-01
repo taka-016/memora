@@ -82,8 +82,8 @@ void main() {
       await tester.enterText(field(entry.key), entry.value);
     }
     await tester.pump();
-    await tester.ensureVisible(find.text('保存'));
-    await tester.tap(find.text('保存'));
+    await tester.ensureVisible(find.text('作成'));
+    await tester.tap(find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedEvents.single.endDateTime, DateTime.utc(2026, 10, 3));
     expect(harness.savedEvents.single.memo, '一行目\n二行目');

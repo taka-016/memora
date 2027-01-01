@@ -7,7 +7,7 @@ Future<void> showMemberEventEditModal({
   required String memberId,
   required String memberName,
   required int selectedYear,
-  required String initialMemo,
+  required String? initialMemo,
   required Future<void> Function(String memo) onSave,
 }) async {
   await showDialog<void>(
@@ -36,7 +36,7 @@ class _MemberEventEditDialog extends HookWidget {
   final String memberId;
   final String memberName;
   final int selectedYear;
-  final String initialMemo;
+  final String? initialMemo;
   final Future<void> Function(String memo) onSave;
 
   @override
@@ -100,7 +100,7 @@ class _MemberEventEditDialog extends HookWidget {
                   dimension: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('保存'),
+              : Text(initialMemo == null ? '作成' : '保存'),
         ),
       ],
     );

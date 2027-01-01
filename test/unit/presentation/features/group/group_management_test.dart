@@ -148,7 +148,7 @@ void main() {
             find.widgetWithText(TextFormField, 'グループ名'),
             '管理者が更新',
           );
-          await tester.tap(find.text('更新'));
+          await tester.tap(find.text('保存'));
           await tester.pumpAndSettle();
           final saved = verify(mockGroupRepository.updateGroup(captureAny))
               .captured
@@ -309,7 +309,7 @@ void main() {
       );
 
       // 更新ボタンをタップ
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       // Assert - 更新処理が呼ばれることを確認
@@ -341,7 +341,7 @@ void main() {
         find.widgetWithText(TextFormField, 'グループ名').first,
         'Updated Group Name',
       );
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       expect(find.text('グループ編集'), findsOneWidget);

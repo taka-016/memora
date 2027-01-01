@@ -156,7 +156,7 @@ Future<void> showDvcLimitedPointRegistrationModal({
                             }
                           }
                         },
-                  child: const Text('登録'),
+                  child: const Text('作成'),
                 ),
               ],
             ),
