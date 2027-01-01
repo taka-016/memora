@@ -6,6 +6,7 @@ import 'package:memora/application/dtos/member/member_dto.dart';
 import 'package:memora/application/dtos/group/group_dto.dart';
 import 'package:memora/application/usecases/android_widget/watch_android_widget_launch_uri_usecase.dart';
 import 'package:memora/composition_root/providers/android_widget_providers.dart';
+import 'package:memora/composition_root/providers/app_providers.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/startup_common_data_providers.dart';
 import 'package:memora/presentation/notifiers/startup/startup_common_data_notifier.dart';
@@ -194,7 +195,7 @@ class AndroidWidgetLaunchNotifier extends Notifier<AndroidWidgetLaunchState> {
           groupId: groupId,
           groups: groups,
           create: create,
-          date: DateTime.tryParse(uri.queryParameters['date'] ?? ''),
+          date: _resolveDate(uri),
           eventId: uri.queryParameters['eventId'],
           tripId: uri.queryParameters['tripId'],
           itineraryItemId: uri.queryParameters['itineraryItemId'],
@@ -207,6 +208,18 @@ class AndroidWidgetLaunchNotifier extends Notifier<AndroidWidgetLaunchState> {
     if (ref.mounted && version == _requestVersion) {
       state = state.copyWith(isResolving: false, resolution: resolution);
     }
+  }
+
+  DateTime? _resolveDate(Uri uri) {
+    final renderedDay = DateTime.tryParse(
+      uri.queryParameters['renderedDay'] ?? '',
+    );
+    if (renderedDay != null) {
+      final now = ref.read(appClockProvider).now().toLocal();
+      final today = DateTime(now.year, now.month, now.day);
+      if (renderedDay != today) return today;
+    }
+    return DateTime.tryParse(uri.queryParameters['date'] ?? '');
   }
 
   AndroidWidgetLaunchResolution? takeResolution(String memberId) {

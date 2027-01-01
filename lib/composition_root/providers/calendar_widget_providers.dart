@@ -155,15 +155,11 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
         if (cache == null) return;
         final synchronized = cache['synchronized'] != false;
         final now = clock.now().toIso8601String();
-        await storage.save(
-          {
-            ...cache,
-            'lastUpdatedAt':
-                cache['lastUpdatedAt'] ?? (synchronized ? now : ''),
-            if (synchronized) 'synchronizedAt': now,
-          },
-          retainMonthsWithin: date == null && !redrawPublishedMonths ? 2 : null,
-        );
+        await storage.save({
+          ...cache,
+          'lastUpdatedAt': cache['lastUpdatedAt'] ?? (synchronized ? now : ''),
+          if (synchronized) 'synchronizedAt': now,
+        });
         if (request == generation) {
           forceRequested = false;
           redrawPublishedMonths = false;
