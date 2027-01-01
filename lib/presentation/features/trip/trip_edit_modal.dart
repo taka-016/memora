@@ -93,22 +93,17 @@ class TripEditModal extends HookConsumerWidget {
       errorMessage.value = null;
     }
 
-    void updateDraftItineraryItems(List<ItineraryItemDto> itineraryItems) {
-      updateDraftTripEntry(
-        currentDraft().copyWith(
-          itineraryItems: List<ItineraryItemDto>.from(itineraryItems),
-        ),
-      );
+    Future<LocationDto> resolveTripLocation(LocationDto location) async {
+      final locationName =
+          location.name ??
+          await ref
+              .read(getNearbyLocationNameUsecaseProvider)
+              .execute(location.coordinate);
+      return location.copyWith(name: locationName);
     }
 
     Future<LocationDto> saveTripLocation(LocationDto location) async {
-      final getNearbyLocationNameUsecase = ref.read(
-        getNearbyLocationNameUsecaseProvider,
-      );
-      final locationName =
-          location.name ??
-          await getNearbyLocationNameUsecase.execute(location.coordinate);
-      final locationToSave = location.copyWith(name: locationName);
+      final locationToSave = await resolveTripLocation(location);
       if (!context.mounted) return locationToSave;
       updateDraftTripEntry(
         currentDraft().copyWith(
@@ -311,10 +306,9 @@ class TripEditModal extends HookConsumerWidget {
             tripStartDate: editState.draft.startDate,
             items: currentItineraryItems(),
             locations: currentLocations(),
-            onLocationCreated: saveTripLocation,
-            onLocationDeleted: deleteTripLocation,
+            onLocationCreated: resolveTripLocation,
             mapViewBuilder: mapViewBuilder,
-            onChanged: updateDraftItineraryItems,
+            onChanged: (items) => notifier.saveItinerary(items, onSave),
             onClose: () => expandedSection.value = null,
           );
         case null:
