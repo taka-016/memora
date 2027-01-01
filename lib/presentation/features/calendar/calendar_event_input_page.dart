@@ -668,7 +668,7 @@ class _CalendarEventInputPageState
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, scope),
-                child: Text(deleting ? '削除する' : '変更する'),
+                child: Text(deleting ? '削除する' : _saveButtonLabel),
               ),
             ],
           );
