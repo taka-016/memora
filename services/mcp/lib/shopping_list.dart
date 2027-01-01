@@ -16,7 +16,8 @@ class ShoppingList {
   static const schema = {
     'name': name,
     'description':
-        '買い物リストで購入が必要な品物と数量、購入済み履歴を取得する。品物ごとに作成日時、更新日時、最終購入日時と購入回数を返す。'
+        '買い物リストで購入が必要な品物と数量、購入済み履歴を取得する。品物ごとに作成日時、更新日時、初回購入日時（firstPurchasedAt）、最終購入日時と購入回数を返す。'
+        '未購入または初回購入日時が不明な品物ではfirstPurchasedAtはnull。'
         '所属が1件ならグループ名は省略可。groupNamesが返ったら利用者に確認する。'
         '履歴の続きを取得するにはnextHistoryCursorを同じグループのhistoryCursorに指定する。',
     'annotations': {'readOnlyHint': true},
@@ -76,6 +77,7 @@ class ShoppingList {
     'name': item.name,
     'createAt': item.createdAt?.toUtc().toIso8601String(),
     'updateAt': item.updatedAt?.toUtc().toIso8601String(),
+    'firstPurchasedAt': item.firstPurchasedAt?.toUtc().toIso8601String(),
     'purchasedAt': item.purchasedAt?.toUtc().toIso8601String(),
     'purchaseCount': item.purchaseCount,
   };

@@ -159,6 +159,7 @@ void main() {
         'createAt': '2026-01-01T00:00:00.000Z',
         'updateAt': null,
         'purchasedAt': null,
+        'firstPurchasedAt': null,
         'purchaseCount': 0,
       },
       {
@@ -168,11 +169,14 @@ void main() {
         'createAt': '2026-01-01T00:00:00.000Z',
         'updateAt': '2026-01-03T00:00:00.000Z',
         'purchasedAt': '2026-01-03T00:00:00.000Z',
+        'firstPurchasedAt': '2026-01-01T00:00:00.000Z',
         'purchaseCount': 2,
       },
     ]);
     final history = result?['history'] as List;
     expect(history, hasLength(30));
+    expect(history[1]['purchaseCount'], 1);
+    expect(history[1]['firstPurchasedAt'], isNull);
     expect(history.first, {
       'id': '茶',
       'name': '茶',
@@ -180,6 +184,7 @@ void main() {
       'updateAt': '2026-01-03T00:00:00.000Z',
       'purchaseCount': 2,
       'purchasedAt': '2026-01-03T00:00:00.000Z',
+      'firstPurchasedAt': '2026-01-01T00:00:00.000Z',
     });
     final cursor = result?['nextHistoryCursor'];
     expect(cursor, isA<String>());
@@ -191,6 +196,7 @@ void main() {
         'createAt': '2026-01-01T00:00:00.000Z',
         'updateAt': '2026-01-02T00:00:00.000Z',
         'purchasedAt': '2026-01-02T00:00:00.000Z',
+        'firstPurchasedAt': '2026-01-02T00:00:00.000Z',
         'purchaseCount': 1,
       },
     ]);
@@ -238,6 +244,9 @@ Map<String, Object> _shoppingRow(
       ? {'nullValue': null}
       : {'timestampValue': '${date}T00:00:00Z'},
   'createdAt': {'timestampValue': '2026-01-01T00:00:00Z'},
+  if (name == '茶')
+    'firstPurchasedAt': {'timestampValue': '2026-01-01T00:00:00Z'},
   if (name == '茶') 'purchaseCount': {'integerValue': '2'},
+  if (name == '米') 'purchaseCount': {'integerValue': '1'},
   if (date != null) 'updatedAt': {'timestampValue': '${date}T00:00:00Z'},
 });

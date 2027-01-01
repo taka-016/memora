@@ -3,6 +3,7 @@ import 'package:memora_core/application/dtos/shopping_list_item_dto.dart';
 class ShoppingListFirestoreMapper {
   static ShoppingListItemDto fromFields(Map<String, Object?> data) {
     final purchasedAt = data[purchasedAtField] as DateTime?;
+    final purchaseCount = data['purchaseCount'] as int?;
     return ShoppingListItemDto(
       id: data['id'] as String,
       groupId: data['groupId'] as String,
@@ -10,8 +11,10 @@ class ShoppingListFirestoreMapper {
       quantity: data['quantity'] as String,
       isListed: data['isListed'] as bool,
       purchasedAt: purchasedAt,
-      purchaseCount:
-          data['purchaseCount'] as int? ?? (purchasedAt == null ? 0 : 1),
+      firstPurchasedAt: data.containsKey(firstPurchasedAtField)
+          ? data[firstPurchasedAtField] as DateTime?
+          : (purchaseCount == 1 ? purchasedAt : null),
+      purchaseCount: purchaseCount ?? (purchasedAt == null ? 0 : 1),
       createdAt: data['createdAt'] as DateTime?,
       updatedAt: data['updatedAt'] as DateTime?,
       version: data['version'] as int,
@@ -21,6 +24,7 @@ class ShoppingListFirestoreMapper {
   static const collection = 'shopping_list_items';
   static const listedField = 'isListed';
   static const purchasedAtField = 'purchasedAt';
+  static const firstPurchasedAtField = 'firstPurchasedAt';
 
   static int compareUnchecked<T extends Comparable<T>>(
     Map<String, Object?> first,

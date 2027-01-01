@@ -236,6 +236,7 @@ erDiagram
         string name "NOT NULL"
         string quantity "未入力は空文字"
         boolean isListed "一覧表示中はtrue"
+        timestamp firstPurchasedAt "初回購入日時、未購入または不明ならnull"
         timestamp purchasedAt "最終購入日時、履歴がなければnull"
         integer purchaseCount "購入回数、0以上"
         integer version "NOT NULL、1以上"

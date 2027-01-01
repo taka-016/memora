@@ -73,7 +73,7 @@ void main() {
     ]);
   });
 
-  test('購入完了のたびに購入回数を増やし、再登録では維持する', () async {
+  test('購入完了・再登録・取り消しで初回購入日時と購入回数を保存する', () async {
     final reference = MockDocumentReference();
     final snapshot = MockDocumentSnapshot();
     final transaction = MockTransaction();
@@ -96,6 +96,7 @@ void main() {
         verify(transaction.set(reference, captureAny)).captured.single as Map;
     expect(created['updatedAt'], FieldValue.serverTimestamp());
     expect(created['purchaseCount'], 0);
+    expect(created['firstPurchasedAt'], null);
 
     final checked = item.check(DateTime.utc(2026, 11, 29));
     when(snapshot.data()).thenReturn({...created, 'version': item.version});
@@ -105,6 +106,10 @@ void main() {
             as Map;
     expect(updated['updatedAt'], FieldValue.serverTimestamp());
     expect(updated['purchaseCount'], 1);
+    expect(
+      updated['firstPurchasedAt'],
+      Timestamp.fromDate(DateTime.utc(2026, 11, 29)),
+    );
 
     when(snapshot.data()).thenReturn({
       ...updated.cast<String, dynamic>(),
@@ -116,6 +121,10 @@ void main() {
             as Map;
     expect(registered['updatedAt'], FieldValue.serverTimestamp());
     expect(registered['purchaseCount'], 1);
+    expect(
+      registered['firstPurchasedAt'],
+      Timestamp.fromDate(DateTime.utc(2026, 11, 29)),
+    );
 
     final relisted = checked.register('');
     when(snapshot.data()).thenReturn({
@@ -128,6 +137,10 @@ void main() {
         verify(transaction.update(reference, captureAny)).captured.single
             as Map;
     expect(purchasedAgain['purchaseCount'], 2);
+    expect(
+      purchasedAgain['firstPurchasedAt'],
+      Timestamp.fromDate(DateTime.utc(2026, 11, 29)),
+    );
 
     when(snapshot.data()).thenReturn({
       ...purchasedAgain.cast<String, dynamic>(),
@@ -141,5 +154,9 @@ void main() {
         verify(transaction.update(reference, captureAny)).captured.single
             as Map;
     expect(undone['purchaseCount'], 1);
+    expect(
+      undone['firstPurchasedAt'],
+      Timestamp.fromDate(DateTime.utc(2026, 11, 29)),
+    );
   });
 }
