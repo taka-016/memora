@@ -6,14 +6,13 @@ function planBackfill(docs) {
   const unknown = [];
   for (const doc of docs) {
     const { groupId, name, purchasedAt, firstPurchasedAt, purchaseCount } = doc.data();
-    const count = purchaseCount ?? (purchasedAt == null ? 0 : 1);
     if (firstPurchasedAt != null) continue;
-    if (count === 1 && purchasedAt != null) {
+    if (purchaseCount === 1 && purchasedAt != null && firstPurchasedAt === undefined) {
       updates.push({ doc, firstPurchasedAt: purchasedAt });
-    } else if (count === 0 && purchasedAt == null) {
+    } else if ((purchaseCount ?? 0) === 0 && purchasedAt == null) {
       if (firstPurchasedAt === undefined) updates.push({ doc, firstPurchasedAt: null });
     } else {
-      unknown.push({ id: doc.id, groupId, name, purchaseCount: count });
+      unknown.push({ id: doc.id, groupId, name, purchaseCount: purchaseCount ?? null });
     }
   }
   return { updates, unknown };
