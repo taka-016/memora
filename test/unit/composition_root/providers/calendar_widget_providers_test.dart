@@ -90,7 +90,7 @@ void main() {
     addTearDown(container.dispose);
   });
   test('定期更新では各カレンダーウィジェットを今日へ移動して今月の予定を取得する', () async {
-    activeStorage = const HomeWidgetCalendarCacheStorage();
+    activeStorage = HomeWidgetCalendarCacheStorage(clock: FixedAppClock(today));
     final directory = await Directory.systemTemp.createTemp('calendar-widget-');
     final previousPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _CalendarTestPathProvider(directory.path);
@@ -147,6 +147,8 @@ void main() {
     expect(await activeStorage.loadSelectedDate(), today);
     expect(preferences['memora_calendar_date_1'], '2026-12-01');
     expect(preferences['memora_calendar_date_2'], '2026-12-01');
+    expect(preferences['memora_calendar_selection_day_1'], '2026-12-01');
+    expect(preferences['memora_calendar_selection_day_2'], '2026-12-01');
     expect(preferences['memora_calendar_group_2'], current.cacheScope);
     expect(preferences, isNot(contains('memora_calendar_date_3')));
   });
