@@ -1,6 +1,8 @@
 package io.github.taka016.memora
 
 import android.app.Application
+import android.appwidget.AppWidgetManager
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.TextView
@@ -10,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -17,6 +20,30 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = Application::class, qualifiers = "mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DailyCalendarWidgetHeaderTest {
+    @Test
+    @Config(sdk = [25])
+    @GraphicsMode(GraphicsMode.Mode.LEGACY)
+    fun `Android 7でも横幅に余裕があれば従来の日付の文字サイズで表示する`() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = AppWidgetManager.getInstance(context)
+        val widgetManager = shadowOf(manager)
+        val widgetId = widgetManager.createWidget(DailyCalendarWidgetReceiver::class.java, R.layout.daily_calendar_widget)
+
+        for ((width, dateId, size) in listOf(
+            Triple(200, R.id.daily_compact_date, 14f),
+            Triple(400, R.id.calendar_selected_date, 18f),
+        )) {
+            manager.updateAppWidgetOptions(widgetId, Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, width)
+            })
+            DailyCalendarWidgetRenderer.update(context, manager, widgetId)
+
+            val date = widgetManager.getViewFor(widgetId).findViewById<TextView>(dateId)
+            assertEquals("幅 ${width}dp の文字サイズ", size, date.textSize, 0.01f)
+        }
+    }
+
     @Test
     fun `横幅2ブロックの日別予定ウィジェットで月日と曜日と六曜が省略されない`() {
         val context = RuntimeEnvironment.getApplication()
