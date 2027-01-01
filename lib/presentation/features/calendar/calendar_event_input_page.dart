@@ -452,6 +452,8 @@ class _CalendarEventInputPageState
           child: child,
         );
 
+  String get _saveButtonLabel => widget.event == null ? '作成' : '保存';
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     if (_saving || _groupId == null) return;
@@ -493,7 +495,7 @@ class _CalendarEventInputPageState
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('保存する'),
+              child: Text(_saveButtonLabel),
             ),
           ],
         ),
@@ -1154,9 +1156,9 @@ class _CalendarEventInputPageState
                           ? null
                           : _save,
                       child: Text(
-                        widget.event == null
-                            ? (state.isSaving ? '作成中' : '作成')
-                            : (state.isSaving ? '保存中' : '保存'),
+                        state.isSaving
+                            ? '${_saveButtonLabel}中'
+                            : _saveButtonLabel,
                       ),
                     ),
                   ],
