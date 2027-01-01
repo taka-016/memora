@@ -19,6 +19,26 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class CalendarWidgetDateRolloverTest {
     @Test
+    fun `キャッシュ公開による再描画で配信待ちの日付変更アラームを置き換えない`() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = AppWidgetManager.getInstance(context)
+        val widgetId = shadowOf(manager).createWidget(CalendarWidgetReceiver::class.java, R.layout.calendar_widget)
+        val alarmManager = context.getSystemService(AlarmManager::class.java)
+        val alarms = shadowOf(alarmManager)
+        AndroidWidgetUpdateFallbackReceiver().onReceive(context, Intent(Intent.ACTION_TIMEZONE_CHANGED))
+        val dateChange = alarms.scheduledAlarms.single { it.type == AlarmManager.RTC_WAKEUP }
+        val dueAt = System.currentTimeMillis() - 1
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, requireNotNull(dateChange.operation))
+
+        CalendarWidgetReceiver().receive(context, Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+            putExtra(HomeWidgetPlugin.TRIGGERED_FROM_HOME_WIDGET, true)
+        })
+
+        assertEquals(dueAt, alarms.scheduledAlarms.single { it.type == AlarmManager.RTC_WAKEUP }.triggerAtTime)
+    }
+
+    @Test
     fun `タイムゾーン変更時に全対象を再描画して次の現地日付変更を予約する`() {
         val context = RuntimeEnvironment.getApplication()
         val manager = shadowOf(AppWidgetManager.getInstance(context))
