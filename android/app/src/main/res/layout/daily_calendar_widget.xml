@@ -9,7 +9,9 @@
             android:layout_height="24dp" android:visibility="gone" android:gravity="center_vertical">
             <TextView android:id="@+id/daily_compact_date" android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="match_parent" android:gravity="center" android:maxLines="1"
-                android:textSize="14sp" android:textColor="?attr/widgetTextColor" android:ellipsize="end"/>
+                android:textSize="8sp" android:textColor="?attr/widgetTextColor" android:ellipsize="end"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="6sp"
+                android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp"/>
             <ImageView android:id="@+id/daily_compact_refresh" android:layout_width="24dp" android:layout_height="match_parent"
                 android:scaleType="fitCenter" android:src="@drawable/ic_widget_refresh" android:tint="?attr/widgetRefreshIconColor" android:contentDescription="更新"/>
         </LinearLayout>
@@ -21,7 +23,9 @@
                 android:scaleType="fitCenter" android:src="@drawable/calendar_widget_previous" android:tint="?attr/widgetIconColor" android:contentDescription="前日"/>
             <TextView android:id="@+id/calendar_selected_date" android:text="?attr/widgetPreviewDate" android:layout_width="0dp" android:layout_weight="3.6"
                 android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false"
-                android:textSize="18sp" android:textColor="?attr/widgetTextColor" android:maxLines="1" android:ellipsize="end"/>
+                android:textSize="10sp" android:textColor="?attr/widgetTextColor" android:maxLines="1" android:ellipsize="end"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="6sp"
+                android:autoSizeMaxTextSize="18sp" android:autoSizeStepGranularity="1sp"/>
             <ImageView android:id="@+id/calendar_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:scaleType="fitCenter" android:src="@drawable/calendar_widget_next" android:tint="?attr/widgetIconColor" android:contentDescription="翌日"/>
             <ImageView android:id="@+id/calendar_add" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="match_parent"
