@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:memora/application/dtos/trip/itinerary_item_dto.dart';
+import 'package:memora/application/dtos/trip/location_dto.dart';
 import 'package:memora/application/dtos/trip/trip_entry_dto.dart';
 import 'package:memora/application/dtos/trip/task_dto.dart';
 import 'package:memora/presentation/features/trip/trip_edit_modal.dart';
@@ -115,6 +116,117 @@ void main() {
       expect(saved.last.name, '旅行名の下書き');
       expect(saved.last.tasks!.single.name, 'ホテル予約');
       expect(saved.last.version, 4);
+    });
+
+    testWidgets('旅程項目の追加は旅行の下書きと分けて即時保存され、次の保存にバージョンを引き継ぐ', (tester) async {
+      final saved = <TripEntryDto>[];
+      await tester.pumpWidget(
+        _createDialogApp(
+          tripEntry: const TripEntryDto(
+            version: 3,
+            id: 'trip-1',
+            groupId: 'test-group-id',
+            year: 2024,
+            name: '沖縄旅行',
+          ),
+          onSave: (trip) async {
+            saved.add(trip);
+            return true;
+          },
+        ),
+      );
+      await tester.tap(find.text('モーダルを開く'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '沖縄旅行'),
+        '旅行名の下書き',
+      );
+      final itineraryButton = find.widgetWithText(ElevatedButton, '旅程');
+      await tester.ensureVisible(itineraryButton);
+      await tester.tap(itineraryButton);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('itinerary_name_field')),
+        '朝食',
+      );
+      await tester.tap(find.text('追加'));
+      await tester.pumpAndSettle();
+
+      expect(saved.single.name, '沖縄旅行');
+      expect(saved.single.itineraryItems!.single.name, '朝食');
+      expect(saved.single.version, 3);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('更新'));
+      await tester.pumpAndSettle();
+
+      expect(saved.last.name, '旅行名の下書き');
+      expect(saved.last.itineraryItems!.single.name, '朝食');
+      expect(saved.last.version, 4);
+    });
+
+    testWidgets('旅程項目の訪問場所を解除する保存に失敗しても、入力を保持して再試行できる', (tester) async {
+      const location = LocationDto(
+        id: 'location-1',
+        tripId: 'trip-1',
+        groupId: 'test-group-id',
+        name: '首里城',
+        latitude: 26.217,
+        longitude: 127.719,
+      );
+      final saves = <TripEntryDto>[];
+      await tester.pumpWidget(
+        _createDialogApp(
+          tripEntry: const TripEntryDto(
+            id: 'trip-1',
+            version: 3,
+            groupId: 'test-group-id',
+            year: 2024,
+            locations: [location],
+            itineraryItems: [
+              ItineraryItemDto(
+                id: 'item-1',
+                tripId: 'trip-1',
+                name: '観光',
+                locationId: 'location-1',
+                location: location,
+              ),
+            ],
+          ),
+          onSave: (trip) async {
+            saves.add(trip);
+            return saves.length > 1;
+          },
+        ),
+      );
+      await tester.tap(find.text('モーダルを開く'));
+      await tester.pumpAndSettle();
+      final itineraryButton = find.widgetWithText(ElevatedButton, '旅程');
+      await tester.ensureVisible(itineraryButton);
+      await tester.tap(itineraryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('観光'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, '指定を解除'));
+      final saveButton = find.widgetWithText(ElevatedButton, '保存');
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+
+      expect(saveButton, findsOneWidget);
+      expect(find.textContaining('旅程の保存を実行できませんでした'), findsOneWidget);
+      expect(saves.single.locations, isEmpty);
+      expect(saves.single.itineraryItems!.single.locationId, isNull);
+
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+
+      expect(saveButton, findsNothing);
+      expect(saves.last.version, 3);
+      expect(saves.last.locations, isEmpty);
+      expect(saves.last.itineraryItems!.single.locationId, isNull);
     });
 
     testWidgets('旅行の作成待ちにはタスク管理を開いたり作成を再実行したりできない', (tester) async {
