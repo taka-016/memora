@@ -85,6 +85,9 @@ void main() {
         getAndroidWidgetCalendarCacheUsecaseProvider.overrideWithValue(cache),
         calendarWidgetCacheStorageProvider.overrideWith((_) => activeStorage),
         appClockProvider.overrideWithValue(FixedAppClock(today)),
+        androidWidgetDeviceNowProvider.overrideWithValue(
+          FixedAppClock(today).now,
+        ),
       ],
     );
     addTearDown(container.dispose);

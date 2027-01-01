@@ -56,8 +56,11 @@ void main() {
   ProviderContainer createContainer(_FakeAndroidWidgetLaunchUriSource source) {
     return ProviderContainer(
       overrides: [
+        androidWidgetDeviceNowProvider.overrideWithValue(
+          FixedAppClock(DateTime(2026, 12, 1)).now,
+        ),
         appClockProvider.overrideWithValue(
-          FixedAppClock(DateTime(2026, 12, 1)),
+          FixedAppClock(DateTime(2026, 11, 30)),
         ),
         watchAndroidWidgetLaunchUriUsecaseProvider.overrideWithValue(
           WatchAndroidWidgetLaunchUriUsecase(source),
@@ -122,7 +125,7 @@ void main() {
       expect(resolution.groupId, isNull);
     });
 
-    test('日付変更後に前日のウィジェットから追加を開くと今日を渡す', () async {
+    test('端末の日付変更後に前日のウィジェットから追加を開くと端末の今日を渡す', () async {
       final source = _FakeAndroidWidgetLaunchUriSource(
         initialUri: Uri.parse(
           'memoraWidget://openCalendar?date=2026-11-02&create=true&renderedDay=2026-11-30',
