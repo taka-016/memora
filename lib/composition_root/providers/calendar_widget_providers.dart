@@ -129,7 +129,7 @@ final refreshCalendarWidgetProvider = Provider<_RefreshCalendarWidget>((ref) {
       if (!ref.mounted || request != generation) return;
       final usecase = ref.read(getAndroidWidgetCalendarCacheUsecaseProvider);
       final clock = ref.read(appClockProvider);
-      final now = clock.now();
+      final now = ref.read(androidWidgetDeviceNowProvider)();
       final month = refreshToday
           ? DateTime(now.year, now.month, now.day)
           : date ?? await storage.loadSelectedDate() ?? now;
