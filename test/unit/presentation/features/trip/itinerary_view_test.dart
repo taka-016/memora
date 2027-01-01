@@ -162,7 +162,7 @@ void main() {
         find.byKey(const Key('itinerary_name_field')),
         '朝食',
       );
-      await tester.tap(find.widgetWithText(ElevatedButton, '追加'));
+      await tester.tap(find.widgetWithText(ElevatedButton, '作成'));
       await tester.pumpAndSettle();
 
       expect(lastChanged, hasLength(1));
@@ -222,7 +222,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.widgetWithText(ElevatedButton, '追加'));
+      await tester.tap(find.widgetWithText(ElevatedButton, '作成'));
       await tester.pumpAndSettle();
 
       expect(find.text('旅程項目名を入力してください'), findsOneWidget);

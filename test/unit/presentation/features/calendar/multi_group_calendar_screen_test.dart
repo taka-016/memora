@@ -254,7 +254,7 @@ void main() {
     expect(find.byType(CalendarEventInputPage), findsOneWidget);
     expect(
       tester
-          .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, '保存'))
+          .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, '作成'))
           .onPressed,
       isNull,
     );

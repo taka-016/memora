@@ -82,8 +82,8 @@ void main() {
       await tester.enterText(field(entry.key), entry.value);
     }
     await tester.pump();
-    await tester.ensureVisible(find.text('保存'));
-    await tester.tap(find.text('保存'));
+    await tester.ensureVisible(find.text('作成'));
+    await tester.tap(find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedEvents.single.endDateTime, DateTime.utc(2026, 10, 3));
     expect(harness.savedEvents.single.memo, '一行目\n二行目');
@@ -153,8 +153,8 @@ void main() {
     await tester.ensureVisible(find.text('東京タワー'));
     await tester.tap(find.text('東京タワー'));
     await tester.pump();
-    await tester.ensureVisible(find.text('保存'));
-    await tester.tap(find.text('保存'));
+    await tester.ensureVisible(find.text('作成'));
+    await tester.tap(find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedEvents.single.latitude, 35.0);
     expect(harness.savedEvents.single.longitude, 139.0);

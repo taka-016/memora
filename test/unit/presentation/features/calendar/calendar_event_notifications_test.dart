@@ -30,7 +30,7 @@ void main() {
     expect(find.text('10分前、1時間前'), findsOneWidget);
     await tester.ensureVisible(find.byType(TextFormField).first);
     await tester.enterText(find.byType(TextFormField).first, '通知のある予定');
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(harness.savedEvents.single.notificationMinutesBefore, [10, 60]);

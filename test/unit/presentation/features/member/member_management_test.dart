@@ -194,7 +194,7 @@ void main() {
     });
 
     for (final creating in [true, false]) {
-      testWidgets('${creating ? '作成' : '更新'}の保存待ち・拒否・再試行で入力を保持し成功後だけ閉じる', (
+      testWidgets('${creating ? '作成' : '保存'}の保存待ち・拒否・再試行で入力を保持し成功後だけ閉じる', (
         tester,
       ) async {
         when(
@@ -229,7 +229,7 @@ void main() {
           find.widgetWithText(TextFormField, '表示名'),
           '保存する名前',
         );
-        final save = find.text(creating ? '作成' : '更新');
+        final save = find.text(creating ? '作成' : '保存');
         await tester.tap(save);
         await tester.pump();
         expect(find.byType(MemberEditModal), findsOneWidget);
@@ -382,7 +382,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('連携済みのメンバー'));
       await tester.pumpAndSettle();
-      expect(find.text('更新'), findsOneWidget);
+      expect(find.text('保存'), findsOneWidget);
       expect(find.text('招待'), findsNothing);
     });
 

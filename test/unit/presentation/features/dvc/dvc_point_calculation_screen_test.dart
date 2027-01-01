@@ -258,7 +258,7 @@ void main() {
         find.byKey(const Key('dvc_usage_point_field')),
         '21',
       );
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
       expect(find.text('利用可能ポイントを超えています'), findsOneWidget);
       expect(usageRepository.savedUsages, isEmpty);
@@ -266,7 +266,7 @@ void main() {
         find.byKey(const Key('dvc_usage_point_field')),
         '20',
       );
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
       expect(usageRepository.savedUsages.single.contractId, 'c2');
       expect(usageRepository.savedUsages.single.usedPoint, 20);
@@ -293,11 +293,11 @@ void main() {
         find.byKey(const Key('dvc_usage_point_field')),
         '10',
       );
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
       expect(find.text('ポイント利用登録'), findsOneWidget);
       usageRepository.onSave = null;
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
       expect(usageRepository.expectedContractVersions, [3, 3]);
     });
@@ -309,7 +309,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('契約登録'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, '更新'));
+      await tester.tap(find.widgetWithText(TextButton, '保存'));
       await tester.pumpAndSettle();
       expect(contractRepository.savedContracts.single.id, 'c1');
       expect(contractRepository.originalContracts.single.id, 'c1');
@@ -352,7 +352,7 @@ void main() {
       expect(find.text('先に契約を登録してください'), findsOneWidget);
       expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, '登録'))
+            .widget<TextButton>(find.widgetWithText(TextButton, '作成'))
             .onPressed,
         isNull,
       );
@@ -365,7 +365,7 @@ void main() {
       expect(find.text('先に契約を登録してください'), findsOneWidget);
       expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, '登録'))
+            .widget<TextButton>(find.widgetWithText(TextButton, '作成'))
             .onPressed,
         isNull,
       );
@@ -398,7 +398,7 @@ void main() {
         find.byKey(const Key('dvc_limited_point_field')),
         '30',
       );
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
       expect(limitedRepository.savedLimitedPoints.single.contractId, 'c2');
     });
@@ -417,13 +417,13 @@ void main() {
         find.byKey(const Key('dvc_usage_memo_field')),
         '入力したメモ',
       );
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
       expect(find.text('ポイント利用登録'), findsOneWidget);
       expect(find.text('入力したメモ'), findsOneWidget);
       expect(find.text('保存に失敗しました。入力内容を確認して再度お試しください'), findsOneWidget);
       usageRepository.onSave = null;
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
       expect(find.text('ポイント利用登録'), findsNothing);
     });
@@ -493,7 +493,7 @@ void main() {
         find.byKey(const Key('dvc_usage_point_field')),
         '10',
       );
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('dvc_point_table')), findsOneWidget);
@@ -530,7 +530,7 @@ void main() {
       await tester.tap(deleteButton);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(TextButton, '更新'));
+      await tester.tap(find.widgetWithText(TextButton, '保存'));
       await tester.pumpAndSettle();
 
       expect(contractRepository.deletedGroupIds, isEmpty);
@@ -571,7 +571,7 @@ void main() {
           .deletePointUsage('usage-in-progress');
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(TextButton, '登録'));
+      await tester.tap(find.widgetWithText(TextButton, '作成'));
       await tester.pump();
 
       expect(find.text('期間限定ポイント登録'), findsOneWidget);

@@ -899,7 +899,7 @@ void main() {
       );
 
       // 更新ボタンをタップ
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       // Assert - 更新処理が呼ばれることを確認
@@ -950,7 +950,7 @@ void main() {
         find.widgetWithText(TextFormField, '北海道旅行'),
         '編集中の北海道旅行',
       );
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       expect(find.text('旅行編集'), findsOneWidget);
@@ -997,7 +997,7 @@ void main() {
 
       expect(find.text('旅行編集'), findsOneWidget);
 
-      await tester.tap(find.text('更新'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
       expect(find.text('旅行編集'), findsOneWidget);

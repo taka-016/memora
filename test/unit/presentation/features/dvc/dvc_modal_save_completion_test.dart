@@ -137,7 +137,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('削除'));
         } else {
-          await tester.tap(find.text(kind == '契約' ? '更新' : '登録'));
+          await tester.tap(find.text(kind == '契約' ? '保存' : '作成'));
         }
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));

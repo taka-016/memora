@@ -87,7 +87,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('2週間ごとの木・土曜日、10回'), findsOneWidget);
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final saved =
@@ -390,7 +390,7 @@ void main() {
     await calendarTapVisible(tester, find.text('決定').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final saved =

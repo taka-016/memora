@@ -1447,6 +1447,7 @@ void main() {
         find.byKey(Key('group_event_edit_dialog_$currentYear')),
         findsOneWidget,
       );
+      expect(find.widgetWithText(TextButton, '作成'), findsOneWidget);
     });
 
     testWidgets('メンバーイベントの全行更新が失敗しても表示中のイベントを編集できる', (

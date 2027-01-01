@@ -61,6 +61,7 @@ void main() {
         find.byKey(const Key('group_event_edit_field_2026')),
       );
       expect(textField.controller?.text, '運動会');
+      expect(find.widgetWithText(TextButton, '保存'), findsOneWidget);
     });
 
     testWidgets('保存時は前後空白を除去してonSaveを呼ぶ', (tester) async {
@@ -83,7 +84,7 @@ void main() {
         '  太郎の運動会  ',
       );
 
-      await tester.tap(find.byKey(const Key('group_event_save_button_2026')));
+      await tester.tap(find.widgetWithText(TextButton, '保存'));
       await tester.pumpAndSettle();
 
       expect(savedMemo, '太郎の運動会');

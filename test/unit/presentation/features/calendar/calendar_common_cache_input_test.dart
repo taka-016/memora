@@ -86,8 +86,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('旅行').last);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('保存'));
-    await tester.tap(find.text('保存'));
+    await tester.ensureVisible(find.text('作成'));
+    await tester.tap(find.text('作成'));
     await tester.pump();
     expect(closed, isFalse);
     common.pending.completeError(

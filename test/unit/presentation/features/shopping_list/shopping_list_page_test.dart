@@ -59,7 +59,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, '牛乳');
     await tester.pump();
-    await tester.tap(find.text('追加'));
+    await tester.tap(find.text('作成'));
     await tester.pumpAndSettle();
     expect(find.text('牛乳'), findsOneWidget);
 

@@ -44,7 +44,7 @@ void main() {
 
     tester.view.physicalSize = const Size(550, 800);
     await tester.pumpAndSettle();
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     expect(find.text('開始日と終了日を選択してください').hitTestable(), findsOneWidget);
     expect(harness.savedEvents, [original]);
@@ -52,13 +52,13 @@ void main() {
     await _selectDate(tester, '開始日', '20261005');
     await _selectDate(tester, '終了日', '20261005');
     await _selectTime(tester, '開始時刻を選択', const TimeOfDay(hour: 13, minute: 0));
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pump();
     expect(find.text('開始時刻と終了時刻を選択してください').hitTestable(), findsOneWidget);
     expect(harness.savedEvents, [original]);
 
     await _selectTime(tester, '終了時刻を選択', const TimeOfDay(hour: 14, minute: 0));
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
     expect(harness.savedEvents, [
       original,
@@ -96,7 +96,7 @@ void main() {
 
     await _selectDate(tester, '開始日', '20261009');
     await _selectDate(tester, '終了日', '20261009');
-    await calendarTapVisible(tester, find.text('保存'));
+    await calendarTapVisible(tester, find.text('作成'));
     await tester.pumpAndSettle();
 
     expect(harness.savedEvents, hasLength(2));

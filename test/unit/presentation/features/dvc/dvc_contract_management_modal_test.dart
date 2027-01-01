@@ -30,6 +30,7 @@ void main() {
     await tester.tap(find.text('契約管理を開く'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.widgetWithText(TextButton, '作成'), findsOneWidget);
     await tester.ensureVisible(find.byType(DropdownMenu<int>));
     await tester.tap(find.byType(DropdownMenu<int>));
     await tester.pumpAndSettle();
@@ -126,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('契約A'), findsNothing);
     expect(find.text('契約B'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, '更新'));
+    await tester.tap(find.widgetWithText(TextButton, '保存'));
     await tester.pumpAndSettle();
     expect(saved!.map((v) => v.id), ['B']);
   });
