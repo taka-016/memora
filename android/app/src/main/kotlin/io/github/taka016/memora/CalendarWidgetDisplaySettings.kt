@@ -4,7 +4,11 @@ import android.content.Context
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.json.JSONObject
+
+internal val calendarWidgetSelectedDateFormat = DateTimeFormatter.ofPattern("M/d(E)", Locale.JAPANESE)
 
 internal data class CalendarWidgetDisplaySettings(
     val weekStartsOnMonday: Boolean = false,

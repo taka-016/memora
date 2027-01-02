@@ -34,7 +34,7 @@ internal object CalendarWidgetRenderer {
 
     private val states = mutableMapOf<Int, RenderedState>()
     private val monthViews = mutableMapOf<Int, MonthViews>()
-    private val dateFormat = DateTimeFormatter.ofPattern("M月d日（E）", Locale.JAPANESE)
+    private val dayDescriptionDateFormat = DateTimeFormatter.ofPattern("M月d日（E）", Locale.JAPANESE)
     private val dayIds = intArrayOf(
         R.id.calendar_day_0, R.id.calendar_day_1, R.id.calendar_day_2,
         R.id.calendar_day_3, R.id.calendar_day_4, R.id.calendar_day_5, R.id.calendar_day_6,
@@ -275,7 +275,7 @@ internal object CalendarWidgetRenderer {
         }
         val selectedDay = state.month.days.firstOrNull { it.date == state.selected }
         views.setTextViewText(R.id.calendar_selected_date,
-            calendarWidgetDateLabel(state.selected.format(dateFormat), selectedDay, state.settings))
+            calendarWidgetDateLabel(state.selected.format(calendarWidgetSelectedDateFormat), selectedDay, state.settings))
         views.setTextColor(R.id.calendar_selected_date,
             (selectedDay ?: CalendarWidgetDay(state.selected, emptyList())).dateColor(state.appearance))
         val updateText = calendarWidgetUpdateText(state.lastUpdatedAt, state.itineraryLoadError)
@@ -323,7 +323,7 @@ internal object CalendarWidgetRenderer {
     ) {
         views.setInt(id, "setBackgroundColor", if (selected) appearance.selected else appearance.background)
         views.setContentDescription(
-            id, "${day.date.format(dateFormat)}、予定${day.events.size}件${if (selected) "、選択中" else ""}${day.displayEvents.joinToString(separator = "、", prefix = if (day.displayEvents.isEmpty()) "" else "、") { it.title }}",
+            id, "${day.date.format(dayDescriptionDateFormat)}、予定${day.events.size}件${if (selected) "、選択中" else ""}${day.displayEvents.joinToString(separator = "、", prefix = if (day.displayEvents.isEmpty()) "" else "、") { it.title }}",
         )
     }
 
