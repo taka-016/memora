@@ -5,12 +5,19 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:home_widget/home_widget.dart';
-import 'package:memora/infrastructure/services/home_widget_installed_kinds.dart';
+import 'package:memora/core/time/app_clock.dart';
 import 'package:memora/infrastructure/services/home_widget_load_state_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
 class HomeWidgetCalendarCacheStorage {
-  const HomeWidgetCalendarCacheStorage();
+  const HomeWidgetCalendarCacheStorage({this.clock});
+
+  final AppClock? clock;
+
+  String get _selectionDay => (clock?.now() ?? DateTime.now())
+      .toLocal()
+      .toIso8601String()
+      .substring(0, 10);
 
   Future<void> synchronize(Future<void> Function() action) =>
       LocalCalendarWidgetLock().run('refresh', action);
@@ -56,6 +63,7 @@ class HomeWidgetCalendarCacheStorage {
     return changed;
   }
 
+  static const _selectionDayKey = 'memora_widget_calendar_selection_day';
   static const selectedDateKey = 'memora_widget_calendar_selected_date';
   static const qualifiedAndroidName =
       'io.github.taka016.memora.CalendarWidgetReceiver';
@@ -114,19 +122,12 @@ class HomeWidgetCalendarCacheStorage {
 
   Future<DateTime?> loadSelectedDate() async {
     final value = await HomeWidget.getWidgetData<String>(selectedDateKey);
-    return DateTime.tryParse(value ?? '');
-  }
-
-  Future<void> selectDateForAllWidgets(String scope, DateTime date) async {
-    final widgetIds = await loadInstalledAndroidCalendarWidgetIds();
-    final value = date.toIso8601String().substring(0, 10);
-    await Future.wait([
-      HomeWidget.saveWidgetData<String>(selectedDateKey, value),
-      for (final id in widgetIds) ...[
-        HomeWidget.saveWidgetData<String>('memora_calendar_group_$id', scope),
-        HomeWidget.saveWidgetData<String>('memora_calendar_date_$id', value),
-      ],
-    ]);
+    final selectionDay = await HomeWidget.getWidgetData<String>(
+      _selectionDayKey,
+    );
+    return selectionDay == _selectionDay
+        ? DateTime.tryParse(value ?? '')
+        : null;
   }
 
   Future<void> save(
@@ -136,7 +137,8 @@ class HomeWidgetCalendarCacheStorage {
     final previous = retainMonthsWithin == 0 ? null : await _load();
     final previousMonths = previous?['months'];
     final incomingMonths = cache['months'] as Map<String, Object?>?;
-    final refreshedMonth = DateTime.parse(cache['month'] as String);
+    final refreshedMonthKey = cache['month'] as String;
+    final refreshedMonth = DateTime.parse(refreshedMonthKey);
     int distance(DateTime date, DateTime month) {
       return ((date.year - month.year) * 12 + date.month - month.month).abs();
     }
@@ -162,9 +164,14 @@ class HomeWidgetCalendarCacheStorage {
         ).compareTo(distance(DateTime.parse(b), selected));
         return result != 0 ? result : a.compareTo(b);
       });
+    final publishedKeys = keys.take(7).toList();
+    if (months.containsKey(refreshedMonthKey) &&
+        !publishedKeys.contains(refreshedMonthKey)) {
+      publishedKeys[publishedKeys.length - 1] = refreshedMonthKey;
+    }
     final publishedCache = {
       ...cache,
-      'months': {for (final key in keys.take(7)) key: months[key]},
+      'months': {for (final key in publishedKeys) key: months[key]},
     };
     final directory = await getApplicationSupportDirectory();
     final folder = Directory('${directory.path}/home_widget');
@@ -199,6 +206,7 @@ class HomeWidgetCalendarCacheStorage {
     );
     await HomeWidget.saveWidgetData<String>(cacheKey, null);
     await HomeWidget.saveWidgetData<String>(selectedDateKey, null);
+    await HomeWidget.saveWidgetData<String>(_selectionDayKey, null);
   }
 
   Future<void> update() async {

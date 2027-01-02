@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:memora/infrastructure/services/home_widget_calendar_cache_storage.dart';
+import 'package:memora/infrastructure/time/fixed_app_clock.dart';
 
 import 'package:flutter/services.dart';
 
@@ -210,9 +211,22 @@ void main() {
     expect(File(path).existsSync(), isFalse);
   });
 
+  test('現地日付が変わったら前日の共通の選択日を使わない', () async {
+    final storage = HomeWidgetCalendarCacheStorage(
+      clock: FixedAppClock(DateTime(2026, 11, 11)),
+    );
+    values[HomeWidgetCalendarCacheStorage.selectedDateKey] = '2026-02-01';
+    values['memora_widget_calendar_selection_day'] = '2000-01-01';
+
+    expect(await storage.loadSelectedDate(), isNull);
+  });
+
   test('カレンダーは取得済み月を結合し選択月に近い最大7か月を保持する', () async {
-    const storage = HomeWidgetCalendarCacheStorage();
+    final storage = HomeWidgetCalendarCacheStorage(
+      clock: FixedAppClock(DateTime(2026, 11, 11)),
+    );
     values[HomeWidgetCalendarCacheStorage.selectedDateKey] = '2026-07-01';
+    values['memora_widget_calendar_selection_day'] = '2026-11-11';
     for (final firstMonth in [2, 5, 8]) {
       final months = <String, Object?>{};
       for (var month = firstMonth; month < firstMonth + 3; month++) {
@@ -235,6 +249,34 @@ void main() {
     expect(await storage.loadSelectedDate(), DateTime(2026, 7, 1));
   });
 
+  test('共通の選択月から離れていても取得した表示月を公開する', () async {
+    final storage = HomeWidgetCalendarCacheStorage(
+      clock: FixedAppClock(DateTime(2027, 1, 1)),
+    );
+    values[HomeWidgetCalendarCacheStorage.selectedDateKey] = '2027-07-01';
+    values['memora_widget_calendar_selection_day'] = '2027-01-01';
+    await storage.save({
+      'cacheScope': 'group',
+      'month': '2027-07-01',
+      'months': {
+        for (var month = 4; month <= 10; month++)
+          '2027-${month.toString().padLeft(2, '0')}-01': {'days': <Object?>[]},
+      },
+    });
+
+    await storage.save({
+      'cacheScope': 'group',
+      'month': '2027-01-01',
+      'months': {
+        '2027-01-01': {'days': <Object?>[]},
+      },
+    });
+
+    final published = await storage.loadPublishedMonths('group');
+    expect(published, hasLength(7));
+    expect(published, containsAll([DateTime(2027, 1), DateTime(2027, 7)]));
+  });
+
   test('利用者や表示対象が変わったら以前の月を結合しない', () async {
     const storage = HomeWidgetCalendarCacheStorage();
     for (final scope in ['a:g1', 'a:g2', 'b:g2']) {
@@ -252,8 +294,11 @@ void main() {
   });
 
   test('カレンダー更新は選択月から2か月以内の取得済み月と設定を維持する', () async {
-    const storage = HomeWidgetCalendarCacheStorage();
+    final storage = HomeWidgetCalendarCacheStorage(
+      clock: FixedAppClock(DateTime(2026, 11, 11)),
+    );
     values[HomeWidgetCalendarCacheStorage.selectedDateKey] = '2026-11-03';
+    values['memora_widget_calendar_selection_day'] = '2026-11-11';
     Map<String, Object?> month(String key) => {
       'groupId': 'group',
       'month': key,

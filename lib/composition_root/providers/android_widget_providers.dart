@@ -11,6 +11,10 @@ import 'package:memora/composition_root/providers/calendar_widget_providers.dart
 import 'package:memora/infrastructure/services/home_widget_android_widget_launch_uri_source.dart';
 import 'package:memora/infrastructure/services/home_widget_installed_kinds.dart';
 
+final androidWidgetDeviceNowProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
 final androidWidgetCacheStorageProvider = Provider<AndroidWidgetCacheStorage>((
   ref,
 ) {

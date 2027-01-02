@@ -9,15 +9,6 @@ Future<Set<AndroidWidgetKind>> loadInstalledAndroidWidgetKinds() async {
   return {for (final widget in widgets) ?_widgetKind(widget)};
 }
 
-Future<List<int>> loadInstalledAndroidCalendarWidgetIds() async {
-  final widgets = await HomeWidget.getInstalledWidgets();
-  return [
-    for (final widget in widgets)
-      if (_widgetKind(widget) == AndroidWidgetKind.calendar)
-        ?widget.androidWidgetId,
-  ];
-}
-
 AndroidWidgetKind? _widgetKind(HomeWidgetInfo widget) =>
     switch (widget.androidClassName?.split('.').last) {
       'CalendarWidgetReceiver' ||

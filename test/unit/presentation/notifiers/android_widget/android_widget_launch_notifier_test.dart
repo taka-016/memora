@@ -1,4 +1,6 @@
 import 'package:memora/composition_root/providers/android_widget_providers.dart';
+import 'package:memora/composition_root/providers/app_providers.dart';
+import 'package:memora/infrastructure/time/fixed_app_clock.dart';
 import 'package:memora/composition_root/providers/group_providers.dart';
 import 'package:memora/composition_root/providers/trip_providers.dart';
 
@@ -54,6 +56,12 @@ void main() {
   ProviderContainer createContainer(_FakeAndroidWidgetLaunchUriSource source) {
     return ProviderContainer(
       overrides: [
+        androidWidgetDeviceNowProvider.overrideWithValue(
+          FixedAppClock(DateTime(2026, 12, 1)).now,
+        ),
+        appClockProvider.overrideWithValue(
+          FixedAppClock(DateTime(2026, 11, 30)),
+        ),
         watchAndroidWidgetLaunchUriUsecaseProvider.overrideWithValue(
           WatchAndroidWidgetLaunchUriUsecase(source),
         ),
@@ -115,6 +123,33 @@ void main() {
       expect(resolution.date, DateTime(2026, 11, 2));
       expect(resolution.create, isTrue);
       expect(resolution.groupId, isNull);
+    });
+
+    test('端末の日付変更後に前日のウィジェットから追加を開くと端末の今日を渡す', () async {
+      final source = _FakeAndroidWidgetLaunchUriSource(
+        initialUri: Uri.parse(
+          'memoraWidget://openCalendar?date=2026-11-02&create=true&renderedDay=2026-11-30',
+        ),
+      );
+      final container = createContainer(source);
+      addTearDown(() async {
+        container.dispose();
+        await source.controller.close();
+      });
+      when(getGroupsUsecase.execute(member))
+          .thenAnswer((_) async => [testGroup]);
+      container.read(androidWidgetLaunchNotifierProvider);
+      await pumpEventQueue();
+
+      final notifier = container.read(
+        androidWidgetLaunchNotifierProvider.notifier,
+      );
+      await notifier.resolvePendingLaunch(member);
+      final resolution = notifier.takeResolution(
+        member.id,
+      ) as AndroidWidgetCalendarLaunchDestination;
+      expect(resolution.date, DateTime(2026, 12, 1));
+      expect(resolution.create, isTrue);
     });
 
     test('追加要求はURIの元グループを無視して日付だけを渡す', () async {

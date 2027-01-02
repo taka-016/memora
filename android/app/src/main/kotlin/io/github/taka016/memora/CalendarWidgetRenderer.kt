@@ -269,7 +269,7 @@ internal object CalendarWidgetRenderer {
                 setDaySelection(views, dayIds[index], day, true, state.appearance)
                 views.setOnClickPendingIntent(dayIds[index], HomeWidgetLaunchIntent.getActivity(
                     context, MainActivity::class.java,
-                    calendarLaunchUri(null, day.date, create = true),
+                    calendarLaunchUri(null, day.date, create = true, renderedDay = state.today),
                 ))
             }
         }
@@ -303,13 +303,13 @@ internal object CalendarWidgetRenderer {
             views.setRemoteAdapter(R.id.calendar_events, items.build())
         }
         val open = HomeWidgetLaunchIntent.getActivity(
-            context, MainActivity::class.java, calendarLaunchUri(null, state.selected),
+            context, MainActivity::class.java, calendarLaunchUri(null, state.selected, renderedDay = state.today),
         )
         views.setOnClickPendingIntent(R.id.calendar_month, open)
         views.setOnClickPendingIntent(R.id.calendar_selected_date, open)
         views.setOnClickPendingIntent(R.id.calendar_add, HomeWidgetLaunchIntent.getActivity(
             context, MainActivity::class.java,
-            calendarLaunchUri(null, state.selected, create = true),
+            calendarLaunchUri(null, state.selected, create = true, renderedDay = state.today),
         ))
         views.setScrollPosition(R.id.calendar_events, 0)
     }
@@ -336,8 +336,15 @@ internal object CalendarWidgetRenderer {
         if (Build.VERSION.SDK_INT >= 28) RemoteViews(views) else views.clone()
 }
 
-internal fun calendarLaunchUri(groupId: String?, date: LocalDate, create: Boolean = false): Uri =
+internal fun calendarLaunchUri(
+    groupId: String?,
+    date: LocalDate,
+    create: Boolean = false,
+    renderedDay: LocalDate? = null,
+): Uri =
     Uri.Builder().scheme("memoraWidget").authority("openCalendar")
         .apply { if (!groupId.isNullOrEmpty()) appendQueryParameter("groupId", groupId) }
         .appendQueryParameter("date", date.toString())
-        .appendQueryParameter("create", create.toString()).build()
+        .appendQueryParameter("create", create.toString())
+        .apply { if (renderedDay != null) appendQueryParameter("renderedDay", renderedDay.toString()) }
+        .build()

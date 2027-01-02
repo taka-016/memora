@@ -17,7 +17,7 @@ void main() {
             date, {
             force = false,
             afterMutation = false,
-            moveToToday = false,
+            refreshToday = false,
           }) async {
             expect(afterMutation, isTrue);
             expect(force, isTrue);

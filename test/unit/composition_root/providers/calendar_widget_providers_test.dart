@@ -85,12 +85,15 @@ void main() {
         getAndroidWidgetCalendarCacheUsecaseProvider.overrideWithValue(cache),
         calendarWidgetCacheStorageProvider.overrideWith((_) => activeStorage),
         appClockProvider.overrideWithValue(FixedAppClock(today)),
+        androidWidgetDeviceNowProvider.overrideWithValue(
+          FixedAppClock(today).now,
+        ),
       ],
     );
     addTearDown(container.dispose);
   });
-  test('定期更新では各カレンダーウィジェットを今日へ移動して今月の予定を取得する', () async {
-    activeStorage = const HomeWidgetCalendarCacheStorage();
+  test('定期更新では当日の選択を保持して今月の予定を取得する', () async {
+    activeStorage = HomeWidgetCalendarCacheStorage(clock: FixedAppClock(today));
     final directory = await Directory.systemTemp.createTemp('calendar-widget-');
     final previousPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _CalendarTestPathProvider(directory.path);
@@ -105,22 +108,13 @@ void main() {
     final preferences = <String, Object?>{
       HomeWidgetCalendarCacheStorage.scopeKey: current.cacheScope,
       HomeWidgetCalendarCacheStorage.selectedDateKey: '2026-11-01',
+      'memora_widget_calendar_selection_day': '2026-12-01',
       'memora_calendar_date_1': '2026-08-15',
       'memora_calendar_group_1': current.cacheScope,
       'memora_calendar_date_2': '2026-11-01',
       'memora_calendar_group_2': '以前の表示対象',
     };
     messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'getInstalledWidgets') {
-        return [
-          {'widgetId': 1, 'androidClassName': '.CalendarWidgetReceiver'},
-          {
-            'widgetId': 2,
-            'androidClassName': '.DailyCalendarDarkWidgetReceiver',
-          },
-          {'widgetId': 3, 'androidClassName': '.ItineraryWidgetReceiver'},
-        ];
-      }
       final id = call.arguments['id'] as String;
       if (call.method == 'getWidgetData') return preferences[id];
       if (call.method == 'saveWidgetData') {
@@ -130,10 +124,34 @@ void main() {
       throw UnimplementedError(call.method);
     });
 
+    when(
+      cache.execute(
+        current.visibleGroups,
+        today,
+        ownerId: current.ownerId,
+        force: true,
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'cacheScope': current.cacheScope,
+        'month': '2026-12-01',
+        'months': {
+          '2026-12-01': {'days': <Object?>[]},
+        },
+      },
+    );
+    await activeStorage.save({
+      'cacheScope': current.cacheScope,
+      'month': '2026-08-01',
+      'months': {
+        '2026-08-01': {'days': <Object?>[]},
+      },
+    });
+
     await container.read(refreshCalendarWidgetProvider)(
       null,
       force: true,
-      moveToToday: true,
+      refreshToday: true,
     );
 
     verify(
@@ -144,11 +162,14 @@ void main() {
         force: true,
       ),
     ).called(1);
-    expect(await activeStorage.loadSelectedDate(), today);
-    expect(preferences['memora_calendar_date_1'], '2026-12-01');
-    expect(preferences['memora_calendar_date_2'], '2026-12-01');
-    expect(preferences['memora_calendar_group_2'], current.cacheScope);
-    expect(preferences, isNot(contains('memora_calendar_date_3')));
+    expect(await activeStorage.loadSelectedDate(), DateTime(2026, 11, 1));
+    expect(preferences['memora_calendar_date_1'], '2026-08-15');
+    expect(preferences['memora_calendar_date_2'], '2026-11-01');
+    expect(
+      await activeStorage.loadPublishedMonths(current.cacheScope),
+      unorderedEquals([DateTime(2026, 8), DateTime(2026, 12)]),
+    );
+    expect(preferences['memora_calendar_group_2'], '以前の表示対象');
   });
   test('1回の更新で表示用のグループ・メンバー情報を一度だけ取得する', () async {
     await container.read(refreshCalendarWidgetProvider)(month);

@@ -194,7 +194,7 @@ class AndroidWidgetLaunchNotifier extends Notifier<AndroidWidgetLaunchState> {
           groupId: groupId,
           groups: groups,
           create: create,
-          date: DateTime.tryParse(uri.queryParameters['date'] ?? ''),
+          date: _resolveDate(uri),
           eventId: uri.queryParameters['eventId'],
           tripId: uri.queryParameters['tripId'],
           itineraryItemId: uri.queryParameters['itineraryItemId'],
@@ -207,6 +207,18 @@ class AndroidWidgetLaunchNotifier extends Notifier<AndroidWidgetLaunchState> {
     if (ref.mounted && version == _requestVersion) {
       state = state.copyWith(isResolving: false, resolution: resolution);
     }
+  }
+
+  DateTime? _resolveDate(Uri uri) {
+    final renderedDay = DateTime.tryParse(
+      uri.queryParameters['renderedDay'] ?? '',
+    );
+    if (renderedDay != null) {
+      final now = ref.read(androidWidgetDeviceNowProvider)();
+      final today = DateTime(now.year, now.month, now.day);
+      if (renderedDay != today) return today;
+    }
+    return DateTime.tryParse(uri.queryParameters['date'] ?? '');
   }
 
   AndroidWidgetLaunchResolution? takeResolution(String memberId) {

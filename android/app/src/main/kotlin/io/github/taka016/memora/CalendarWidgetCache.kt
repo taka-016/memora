@@ -55,6 +55,7 @@ internal data class CalendarWidgetCache(
 
 internal object CalendarWidgetData {
     private const val CACHE_KEY = "memora_widget_calendar_cache"
+    private const val SELECTION_DAY_KEY = "memora_widget_calendar_selection_day"
     private const val SELECTED_DATE_KEY = "memora_widget_calendar_selected_date"
     private const val TARGET_GROUP_KEY = "memora_widget_calendar_selection_scope"
     private var path: String? = null
@@ -156,32 +157,41 @@ internal object CalendarWidgetData {
 
     fun selectedDate(context: Context, widgetId: Int): LocalDate {
         val prefs = HomeWidgetPlugin.getData(context)
-        val date = if (prefs.getString(groupKey(widgetId), null) == scope(context)) {
-            prefs.getString(dateKey(widgetId), null)
-                ?: prefs.getString(SELECTED_DATE_KEY, null)
-        } else {
+        val today = LocalDate.now()
+        val todayValue = today.toString()
+        val widgetDate = prefs.getString(dateKey(widgetId), null)
+        val date = if (widgetDate != null && prefs.getString(groupKey(widgetId), null) == scope(context)) {
+            if (prefs.getString(selectionDayKey(widgetId), null) != todayValue) return today
+            widgetDate
+        } else if (prefs.getString(SELECTION_DAY_KEY, null) == todayValue) {
             prefs.getString(SELECTED_DATE_KEY, null)
+        } else {
+            null
         }
-        return runCatching { LocalDate.parse(date) }.getOrNull() ?: LocalDate.now()
+        return runCatching { LocalDate.parse(date) }.getOrNull() ?: today
     }
 
-    fun selectDate(context: Context, widgetId: Int, date: LocalDate) {
+    fun selectDate(context: Context, widgetId: Int, date: LocalDate, today: LocalDate = LocalDate.now()) {
         HomeWidgetPlugin.getData(context).edit()
             .putString(dateKey(widgetId), date.toString())
+            .putString(selectionDayKey(widgetId), today.toString())
             .putString(groupKey(widgetId), scope(context))
             .putString(SELECTED_DATE_KEY, date.toString())
+            .putString(SELECTION_DAY_KEY, today.toString())
             .apply()
     }
 
     fun forgetWidget(context: Context, widgetId: Int) {
         HomeWidgetPlugin.getData(context).edit()
-            .remove(dateKey(widgetId)).remove(groupKey(widgetId)).apply()
+            .remove(dateKey(widgetId)).remove(groupKey(widgetId))
+            .remove(selectionDayKey(widgetId)).apply()
     }
 
     fun emptyMonth(month: LocalDate, weekStartsOnMonday: Boolean = false): CalendarWidgetMonth =
         calendarWidgetMonthForDisplay(CalendarWidgetMonth(month, emptyList()), weekStartsOnMonday)
 
     private fun dateKey(widgetId: Int) = "memora_calendar_date_$widgetId"
+    private fun selectionDayKey(widgetId: Int) = "memora_calendar_selection_day_$widgetId"
     private fun groupKey(widgetId: Int) = "memora_calendar_group_$widgetId"
     private fun parseColor(value: String): Int =
         runCatching { Color.parseColor(value) }.getOrDefault(Color.GRAY)
